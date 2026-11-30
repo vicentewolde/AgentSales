@@ -12,6 +12,7 @@ Resumen de cómo se integra cada canal. Antes de implementar un publisher, el su
 | Discord | Webhook de canal (Execute Webhook) | F9 (T14) | Bajo |
 | X | API v2 con OAuth 2.0 y PKCE (pago por uso) | F9 (T16) | Medio-alto |
 | LinkedIn | Posts API (`/rest/posts`), perfil personal, a mano por defecto | F9 (T15) | Medio-alto (términos) |
+| YouTube | Data API v3 (`videos.insert`, subida resumible), solo marcas propias | F9.8 | Medio (cuota y revisiones de Google) |
 
 ## Instagram
 
@@ -42,17 +43,17 @@ Detalle en `docs/integraciones/instagram-contenido-propio.md` §13 y spec F9 §4
 
 ## Las redes de los posts (F9): resumen
 
-Las cinco se construyeron contra simulaciones (msw); ningún test llama a la red real. Cada una exige su **prueba de entrada** (spec F9 §4.8, la hace el operador a mano) antes de la primera publicación real; hasta entonces se usa solo en `dry-run`. En `dry-run` ninguna escribe en la red (ADR-0016): conectar y renovar el token sí hablan con la red (leen la cuenta o rotan el token; no publican), X deja en la bitácora el costo que tendría y Discord la nota del video que no cabe, y TikTok queda en un traspaso simulado (`awaiting_manual_confirm` sin subir nada). Las variables de cada app están en `docs/07-checklist-cuentas.md` y `docs/08-guia-operador.md`.
+Las seis (con YouTube, F9.8) se construyeron contra simulaciones (msw); ningún test llama a la red real. Cada una exige su **prueba de entrada** (spec F9 §4.8, la hace el operador a mano) antes de la primera publicación real; hasta entonces se usa solo en `dry-run`. En `dry-run` ninguna escribe en la red (ADR-0016): conectar y renovar el token sí hablan con la red (leen la cuenta o rotan el token; no publican), X deja en la bitácora el costo que tendría y Discord la nota del video que no cabe, TikTok queda en un traspaso simulado (`awaiting_manual_confirm` sin subir nada) y YouTube no llama a Google (desconectar sí revoca el token, ADR-0045 punto 7). Las variables de cada app están en `docs/07-checklist-cuentas.md` y `docs/08-guia-operador.md`.
 
-| | Instagram | Discord | LinkedIn | X | TikTok |
-|---|---|---|---|---|---|
-| Conectar | Botón de Cuentas (servidor) o `--token-stdin` (Mac) | `accounts connect discord --webhook-stdin` (solo la CLI) | OAuth: botón o `accounts connect linkedin` | OAuth con PKCE: botón o `accounts connect x` | OAuth (Login Kit): botón o `accounts connect tiktok` |
-| Modo | Siempre por API | `api` (puede pasar a `manual`) | **`manual` por defecto** (D5) | `api` (puede pasar a `manual`) | `api`, pero siempre termina a mano: el video llega como borrador |
-| Token | 60 días, se renueva solo | No vence (la URL del webhook) | 60 días **sin renovación**: la agenda avisa 7 días antes | 2 h, se renueva al publicar y en `tokens.refresh` | 24 h, se renueva igual (refresh de 365 días) |
-| Límites | 2.200 caracteres, 30 hashtags; imagen, carrusel (2 a 10) o reel | 2.000 caracteres; hasta 10 archivos de 20 MiB (24 MiB por mensaje) | 3.000 caracteres con escapes; hasta 20 imágenes o un video MP4 | 280 ponderados; hasta 4 imágenes o 1 video | Solo video; 5 borradores pendientes por 24 h |
-| Costo | Gratis | Gratis | Gratis | US$0,015 por post, US$0,20 con enlace; tope del mes por cuenta (US$10) | Gratis |
-| Retirar | A mano | A mano | `retire --delete` por la API (cuenta en `api`) o a mano | `retire --delete` por la API (cuenta en `api`) o a mano | A mano (no hay borrado por la API) |
-| Prueba | S1 | S5 | S2 y S3 | S4 | S6 |
+| | Instagram | Discord | LinkedIn | X | TikTok | YouTube |
+|---|---|---|---|---|---|---|
+| Conectar | Botón de Cuentas (servidor) o `--token-stdin` (Mac) | `accounts connect discord --webhook-stdin` (solo la CLI) | OAuth: botón o `accounts connect linkedin` | OAuth con PKCE: botón o `accounts connect x` | OAuth (Login Kit): botón o `accounts connect tiktok` | OAuth de Google: botón o `accounts connect youtube` (solo marcas propias, el administrador) |
+| Modo | Siempre por API | `api` (puede pasar a `manual`) | **`manual` por defecto** (D5) | `api` (puede pasar a `manual`) | `api`, pero siempre termina a mano: el video llega como borrador | `api`; la privacidad es de la cuenta: `unlisted` hasta E3 (`accounts youtube-privacy`) |
+| Token | 60 días, se renueva solo | No vence (la URL del webhook) | 60 días **sin renovación**: la agenda avisa 7 días antes | 2 h, se renueva al publicar y en `tokens.refresh` | 24 h, se renueva igual (refresh de 365 días) | 1 h, se renueva igual; en *Testing* el refresh vence a los 7 días |
+| Límites | 2.200 caracteres, 30 hashtags; imagen, carrusel (2 a 10) o reel | 2.000 caracteres; hasta 10 archivos de 20 MiB (24 MiB por mensaje) | 3.000 caracteres con escapes; hasta 20 imágenes o un video MP4 | 280 ponderados; hasta 4 imágenes o 1 video | Solo video; 5 borradores pendientes por 24 h | Solo video; título (primera línea) hasta 100 y descripción hasta 5.000; 100 subidas por día |
+| Costo | Gratis | Gratis | Gratis | US$0,015 por post, US$0,20 con enlace; tope del mes por cuenta (US$10) | Gratis | Gratis (dentro de la cuota) |
+| Retirar | A mano | A mano | `retire --delete` por la API (cuenta en `api`) o a mano | `retire --delete` por la API (cuenta en `api`) o a mano | A mano (no hay borrado por la API) | `retire --delete` por la API (`videos.delete`) o a mano |
+| Prueba | S1 | S5 | S2 y S3 | S4 | S6 | E2 y E3 |
 
 ## Portal Inmobiliario (vía Mercado Libre)
 
@@ -124,6 +125,16 @@ Detalle en `docs/integraciones/tiktok.md` (§0, lo que hace hoy AgentSales) y sp
 - **Conexión:** Login Kit (OAuth) con `pnpm -s cli accounts connect tiktok --broker <slug>`, que abre `/api/oauth/tiktok/start?broker=<slug>` en el navegador (con la sesión del panel); el `state` va firmado con la plataforma y la marca en la cookie `__Host-agentsales_oauth_tt` y sirve una vez. Permiso `tiktok.connect` (el corredor o la marca conecta la suya). Credenciales `{ accessToken, refreshToken }` cifradas; el token de 24 h se renueva con el refresh token (365 días, puede rotar) al publicar y en `tokens.refresh`, con `ensureRotatingAccessToken`. Variables: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` y `TIKTOK_REDIRECT_URI`.
 - **Publicar:** init con `FILE_UPLOAD`, el video (la variante `ig_reel`, 9:16) leído de R2 por trozos de 10 MiB con `Range` y subido en orden, y la consulta del estado (sin webhooks). Al llegar a `SEND_TO_USER_INBOX` la publicación queda en `awaiting_manual_confirm` hasta que el operador pega el enlace del video (`publications confirm`). `FAILED` la deja fallida (el reintento sube desde cero); el tope de 5 envíos pendientes por 24 h reprograma. En `dry-run` no se llama a TikTok. **Retirar:** TikTok no tiene cómo borrar por la API (D9 de F9.5): se borra a mano en la app y se marca con `publications retire <id>`; con `--delete` responde `TIKTOK_DELETE_UNSUPPORTED` sin llamar.
 - **Estado:** construido y probado solo con simulaciones (msw). **La prueba S6 del operador (spec F9 §4.8) es obligatoria antes de publicar de verdad.**
+
+## YouTube (F9.8, contenido de marca)
+
+Detalle en `docs/integraciones/youtube.md`, ADR-0045 y spec `docs/specs/fase-9.8-youtube.md`.
+
+- **Mecanismo:** YouTube Data API v3, `videos.insert` con subida resumible del **video original** del post (el que midió el procesamiento). Solo posts de video y solo **marcas propias** (`brokers.own`). Short o largo lo decide el video: vertical o cuadrado y de hasta 3 minutos sale como Short (se guarda el enlace `/shorts/<id>`); si no, `watch?v=<id>`.
+- **Texto:** uno por red e idioma, como siempre: la **primera línea es el título** (hasta 100 caracteres, sin `<` ni `>`) y el resto, con los hashtags al final, la **descripción** (hasta 5.000). La revisión controla los dos largos (`YOUTUBE_TITLE`, `TOO_LONG`) y el panel los muestra aparte. Publicidad pagada = no, explícito.
+- **Conexión:** OAuth 2.0 de servidor web con scope `youtube.force-ssl` (subir, leer el estado y borrar), con `pnpm -s cli accounts connect youtube --broker <slug>` o el botón de Cuentas, que abre `/api/oauth/youtube/start?broker=<slug>`; el `state` va en la cookie `__Host-agentsales_oauth_yt`. Permiso `youtube.connect`, solo del administrador. Credenciales `{ accessToken, refreshToken }` cifradas; el token de 1 h se renueva con `ensureRotatingAccessToken`. La cuenta guarda en `meta` el nombre del canal y la **privacidad** (`unlisted` al conectar; `accounts youtube-privacy <id> public` solo después de E3). Variables: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` y `YOUTUBE_REDIRECT_URI` (vacía: sale de `PUBLIC_URL`).
+- **Publicar:** sesión resumible y PUT; si se corta al final, se consulta la sesión antes de repetir y, si no se sabe, queda `outcome_unknown`. «Procesando» reintenta con espera (`YOUTUBE_STILL_PROCESSING`); sin cuota (`YOUTUBE_QUOTA_EXCEEDED`), al día siguiente. En `dry-run` no se llama a Google. **Retirar:** `publications retire <id> --delete` borra el video (`videos.delete`), solo en `live`. **Desconectar** revoca el token en Google (lo exige la política de YouTube API Services); si Google no responde, la cuenta sigue conectada y se reintenta.
+- **Estado:** construido y probado solo con simulaciones (msw). **Las pruebas E2 y E3 del operador (nota §8) son obligatorias antes de publicar de verdad.**
 
 ## Imágenes para posts sin medios: Pixabay y Google (F9.5-T25, ADR-0038)
 

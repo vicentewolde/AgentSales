@@ -6,7 +6,7 @@ Convención: **DOC** = página oficial leída (developers.google.com o support.g
 
 ## 0. Qué hace hoy AgentSales
 
-Nada. YouTube **no está construido** (ni código, ni variables, ni cuenta en la base). Esta nota es el insumo para decidir si entra como una red más de los posts de F9. Cuando se construya, valen las mismas reglas que para las otras redes: `dry-run` por defecto, ningún test llama a la API real, y publicar de verdad solo después de una **prueba de entrada** (sección 8) que hace el operador a mano.
+Desde F9.8 (ADR-0045, spec `docs/specs/fase-9.8-youtube.md`) YouTube es una red más de los posts de video, **solo en marcas propias**: conectar con el OAuth de Google (`youtube.force-ssl`, `accounts connect youtube` o el botón de Cuentas), la privacidad por cuenta (`unlisted` al conectar, `accounts youtube-privacy`), la subida resumible del video original con título (la primera línea del texto) y descripción, borrar con `retire --delete` y revocar al desconectar. En el panel, el editor muestra el título aparte y la vista previa lo pone arriba del video (9:16 si sale como Short). Todo construido y probado solo contra simulaciones; **E2 y E3 (sección 8) siguen pendientes**. Lo que sigue de esta nota fue el insumo para decidir; en el código valen las mismas reglas que para las otras redes: `dry-run` por defecto, ningún test llama a la API real, y publicar de verdad solo después de una **prueba de entrada** (sección 8) que hace el operador a mano.
 
 ## 1. Resumen
 
