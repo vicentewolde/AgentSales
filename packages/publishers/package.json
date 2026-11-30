@@ -24,6 +24,11 @@
       "types": "./dist/src/tiktok/index.d.ts",
       "default": "./dist/src/tiktok/index.js"
     },
+    "./youtube": {
+      "@agentsales/source": "./src/youtube/index.ts",
+      "types": "./dist/src/youtube/index.d.ts",
+      "default": "./dist/src/youtube/index.js"
+    },
     "./marketplace": {
       "@agentsales/source": "./src/marketplace/index.ts",
       "types": "./dist/src/marketplace/index.d.ts",
