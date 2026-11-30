@@ -2,7 +2,8 @@
 
 > Este archivo es la memoria de trabajo entre sesiones. Claude lo lee al empezar y lo actualiza al terminar cada tarea. Mantenerlo corto: el historial detallado vive en git y en `CHANGELOG.md`.
 
-**Actualizado:** 2026-11-24
+**Actualizado:** 2026-11-30
+**30-nov · F9.8 YouTube (en curso):** spec `docs/specs/fase-9.8-youtube.md`, ADR-0045 y nota `docs/integraciones/youtube.md`. Videos de los posts de marca (solo marcas propias, AgentPey primero) en YouTube como Short o video largo, con borrar desde AgentSales. Tareas T01 a T04. **Tuyo:** los trámites de Google Cloud (nota §8) y, antes de publicar de verdad, la prueba E3 (un video no listado que se vea en incógnito).
 **24-nov:** la app de Meta pasa a llamarse AgentPey; @agentpey conectada por la API de Instagram (OAuth del servidor) y X de AgentPey en modo API. Primeras publicaciones automáticas: X a las 14:20 y un carrusel de Instagram a las 15:56. Kit de App Review reescrito para AgentPey. **25-nov:** páginas legales con el nombre AgentPey y los posts de marca (falta desplegar).
 **Semana del 17 al 21 de noviembre (fusionado en main):** Neon bloqueado el 17-nov por la transferencia del plan gratis (complemento de US$10 contratado por el operador). Menos consultas y respaldo semanal (#286); el encendido programado avisa si Fly rechaza el token (#287); apagado solo del worker (#277) revertido a siempre encendido (#288) porque el cron de GitHub corría ~3 veces al día; láminas con cifras grandes (#289). **21-nov:** la API enciende el worker cuando hay trabajo (#291, ADR-0044); láminas del servidor con el pie de sitio, Instagram y X (solo esas tres cosas, también en carruseles) y posts de imagen con sus puntos (#290, `CARD_RENDER_VERSION` 5); quitar una foto o video de un post, revisor sin falsa alarma con hashtags pegados y hashtags fijos por idioma (#292, migración aditiva 0029).
 **Desplegado:** hasta #289. **Falta desplegar** #290, #291 y #292 (con «despliega» del operador).
