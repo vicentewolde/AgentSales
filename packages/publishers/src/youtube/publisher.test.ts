@@ -376,6 +376,26 @@ describe("createYouTubePublisher · subida resumible (F9.8-T03)", () => {
     expect(google.counts.start).toBe(0);
   });
 
+  it("un reintento cuya consulta de la sesión no llega: el error sube reintentable, sin subir nada", async () => {
+    const google = fakeGoogle({ query: () => googleError(503, "backendError") });
+    const previous = {
+      send: { startedAt: "2026-11-30T14:00:00.000Z" },
+      youtube: {
+        startedAt: "2026-11-30T14:00:00.000Z",
+        sessionUrl: SESSION,
+        total: TOTAL,
+        inFlight: true,
+        videoId: null,
+      },
+    };
+    await expect(publisher().publish(input(), context(previous))).rejects.toMatchObject({
+      code: "YOUTUBE_UNAVAILABLE",
+      retriable: true,
+    });
+    expect(google.uploads).toHaveLength(0);
+    expect(google.counts.start).toBe(0);
+  });
+
   it("un reintento con la sesión incompleta la reanuda sin abrir otra", async () => {
     fakeR2();
     const google = fakeGoogle({ query: () => resume(19) });

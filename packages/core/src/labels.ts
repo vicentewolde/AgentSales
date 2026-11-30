@@ -339,6 +339,10 @@ export function accountDisconnectText(
   if (platform === "fb_marketplace" && !automation) {
     return "Se desconecta la cuenta de Facebook (en el servidor no hay un perfil del navegador que borrar): sus publicaciones pendientes no saldrán hasta activar Marketplace a mano.";
   }
+  // F9.8 (ADR-0045 punto 7): desconectar revoca el acceso en Google, como pide YouTube.
+  if (platform === "youtube") {
+    return "Se revoca el acceso en Google: sus publicaciones pendientes no saldrán hasta reconectarla.";
+  }
   return platform === "fb_marketplace"
     ? "Se borra el perfil de Chromium con la sesión de Facebook: para volver, inicias sesión de nuevo."
     : "Sus publicaciones pendientes no saldrán hasta reconectarla.";

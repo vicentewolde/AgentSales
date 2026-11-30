@@ -50,7 +50,7 @@ function defaultCredentials(platform: Platform): PlatformCredentials {
   if (platform === "discord") {
     return { webhookUrl: "https://discord.com/api/webhooks/123456/token-webhook-prueba" };
   }
-  if (platform === "x" || platform === "tiktok") {
+  if (platform === "x" || platform === "tiktok" || platform === "youtube") {
     return { accessToken: POST_SCENARIO_TOKEN, refreshToken: "refresh-post-prueba" };
   }
   return { accessToken: POST_SCENARIO_TOKEN };
@@ -152,6 +152,8 @@ export async function createPostPublicationScenario(
       sortOrder: images.length,
       isCover: false,
     });
+    // Las medidas del original, como las deja el procesamiento: el que sube YouTube (F9.8).
+    await media.updateMeasurements(original.id, { width: 1080, height: 1920, durationS });
     ({ media: reel } = await media.upsertDerivative({
       role: "processed",
       variant: "ig_reel",

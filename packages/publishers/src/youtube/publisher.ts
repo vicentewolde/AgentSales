@@ -2,10 +2,10 @@ import {
   type AbortSignalLike,
   AppError,
   checkPublishInput,
+  type DirectPublisher,
   isAppError,
   type PublicationOperations,
   type PublishContext,
-  type Publisher,
   type PublishInput,
   type PublishIssue,
   type PublishMediaItem,
@@ -309,7 +309,7 @@ const isRejected = (status: VideoStatus) =>
  *    video ya está en el canal), con una nota.
  * Ningún error, nota ni log lleva un token, la URL de subida ni la de R2.
  */
-export function createYouTubePublisher(options: YouTubePublisherOptions = {}): Publisher {
+export function createYouTubePublisher(options: YouTubePublisherOptions = {}): DirectPublisher {
   let content = options.content;
   const readStream = options.readStream ?? readVideoStream;
   const retryDelays = options.uploadRetryDelaysMs ?? YOUTUBE_UPLOAD_RETRY_DELAYS_MS;
@@ -317,7 +317,7 @@ export function createYouTubePublisher(options: YouTubePublisherOptions = {}): P
   const sleep = options.sleep ?? abortableSleep;
   const now = options.now ?? (() => new Date());
 
-  const publisher: Publisher = {
+  const publisher: DirectPublisher = {
     platform: "youtube",
     formats: ["post"],
     validate: validateYouTubeInput,
@@ -405,8 +405,9 @@ export function createYouTubePublisher(options: YouTubePublisherOptions = {}): P
       let state: UploadState | null = null;
       let session: YouTubeProgress | null = progress;
       if (videoId === null && session?.sessionUrl != null) {
-        // Un intento anterior dejó la sesión: se consulta antes de subir nada.
-        const resumed = await query(session.sessionUrl, session.inFlight);
+        // Un intento anterior dejó la sesión: se consulta antes de subir nada. Si la consulta no
+        // llega, el error sube (reintentable) sin tocar nada: el próximo intento consulta de nuevo.
+        const resumed = await query(session.sessionUrl, false);
         if (resumed.kind === "expired" && session.inFlight) {
           throw YOUTUBE_ERRORS.outcomeUnknown("session_expired_in_flight");
         }
