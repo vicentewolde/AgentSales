@@ -7,13 +7,17 @@ import type {
 import {
   CONTENT_RUN_GUIDANCE_MAX,
   CONTENT_STATUS_TEXT,
+  codePointLength,
   hasContentErrors,
+  joinedPostText,
   LANGUAGE_TEXT,
   linksIn,
   PLATFORM_TEXT,
   type PostPlatform,
   postPublishesOn,
   postTextLength,
+  splitYouTubeText,
+  YOUTUBE_TITLE_MAX_LENGTH,
 } from "@agentsales/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { useEditPostContent, usePostApproval, useRequestPostDraft } from "../../queries/posts.js";
@@ -81,6 +85,9 @@ export function PostCounter({
 }) {
   const { length, max } = postTextLength(platform, { body: body.trim(), hashtags });
   const over = length > max;
+  if (platform === "youtube") {
+    return <YouTubeCounter body={body} hashtags={hashtags} length={length} max={max} id={id} />;
+  }
   return (
     <p
       id={id}
@@ -90,6 +97,53 @@ export function PostCounter({
       {platform === "x" && " (conteo de X: un enlace cuenta 23 y un emoji 2)"}
       {over ? ` · se pasa por ${length - max}` : ""}
     </p>
+  );
+}
+
+/**
+ * YouTube (F9.8, ADR-0045 punto 3): la primera línea es el título (hasta 100 caracteres) y el
+ * resto, con los hashtags al final, la descripción (hasta 5.000). Se parte con `splitYouTubeText`,
+ * la misma función de la revisión y del publisher; el título se muestra aparte.
+ */
+function YouTubeCounter({
+  body,
+  hashtags,
+  length,
+  max,
+  id,
+}: {
+  body: string;
+  hashtags: readonly string[];
+  length: number;
+  max: number;
+  id?: string | undefined;
+}) {
+  const { title } = splitYouTubeText(joinedPostText({ body: body.trim(), hashtags }));
+  const titleLength = codePointLength(title);
+  const titleOver = titleLength > YOUTUBE_TITLE_MAX_LENGTH;
+  const over = length > max;
+  const tone = (bad: boolean) => (bad ? "font-semibold text-danger-700" : "text-fg-subtle");
+  return (
+    <div id={id} className="space-y-0.5 text-xs tabular-nums">
+      <p className="text-fg-muted">
+        En YouTube, la primera línea es el título y el resto, la descripción.
+      </p>
+      <p className={tone(title === "" || titleOver)}>
+        {title === "" ? (
+          "Falta el título: escríbelo en la primera línea."
+        ) : (
+          <>
+            Título: <span className="font-medium text-fg">{title}</span> · {titleLength} /{" "}
+            {YOUTUBE_TITLE_MAX_LENGTH} caracteres
+            {titleOver ? ` · se pasa por ${titleLength - YOUTUBE_TITLE_MAX_LENGTH}` : ""}
+          </>
+        )}
+      </p>
+      <p className={tone(over)}>
+        Descripción: {length} / {max.toLocaleString("es-CL")} caracteres
+        {over ? ` · se pasa por ${length - max}` : ""}
+      </p>
+    </div>
   );
 }
 

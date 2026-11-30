@@ -183,6 +183,15 @@ La cuenta nace **a mano** (D5). Nada de esto lo hace Claude.
 - [x] **S6** (pasó el 2026-10-21, `docs/integraciones/tiktok.md` §10): autorizar tu cuenta, subir un video de R2 y ver el borrador en la bandeja de la app; anotar si el refresh token rota. Si una cuenta personal no puede autorizar, probar una Creator o Business; si el borrador no llega sin auditoría, TikTok pasa al piloto. Resultado en `docs/integraciones/tiktok.md` §0.
 - [ ] (Después) **La revisión de Production** con el video demo y el texto de la revisión. Al aprobarse, el par del `.env` y de Fly pasa a ser el de Production.
 
+### YouTube (F9.8, E2 y E3)
+Solo marcas propias (AgentPey primero). Pasos completos en `docs/integraciones/youtube.md` §8 y en la guía (`docs/08-guia-operador.md`, «Conectar las redes de los posts»).
+- [ ] **Proyecto de Google Cloud** en console.cloud.google.com (por ejemplo "AgentPey") con la **YouTube Data API v3** activada. Gratis dentro de la cuota (100 subidas por día).
+- [ ] **Pantalla de consentimiento** (*Google Auth Platform*): **Externa**, nombre AgentPey, correo de soporte, dominio `agentpey.com`, privacidad `https://agentsales.agentpey.com/legal/privacidad.html` y términos `https://agentsales.agentpey.com/legal/terminos.html` (ya dicen YouTube API Services; se publican con el despliegue de T04); el scope `youtube.force-ssl`; en **Usuarios de prueba**, el correo dueño del canal.
+- [ ] **Cliente OAuth tipo Aplicación web** con la redirect `https://agentsales.agentpey.com/api/oauth/youtube/callback` (y `http://localhost:8787/api/oauth/youtube/callback` si vas a conectar desde el Mac). Copia el Client ID y el Secret a `YOUTUBE_CLIENT_ID` y `YOUTUBE_CLIENT_SECRET` en `.env`, `.env.production` y los secretos de Fly (`docs/10-despliegue.md`, paso 2); `YOUTUBE_REDIRECT_URI` puede quedar vacía (sale de `PUBLIC_URL`). Nunca en el chat.
+- [ ] **Conectar el canal** de AgentPey: en Cuentas, **Conectar YouTube**, o `pnpm -s cli accounts connect youtube --broker agentpey`; en Google, elige el canal de la marca. Los videos suben **no listados**.
+- [ ] **E2 y E3** (con tu instrucción en el chat): un post de video corto, no listado; abre el enlace en incógnito. Anota el resultado en la nota (§8).
+- [ ] Si se ve: **publicar la app** de Google a *Production* (en *Testing* el acceso vence a los 7 días) y, si quieres, `pnpm -s cli accounts youtube-privacy <id> public`.
+
 ## F9.5 · Imágenes para posts sin fotos (ADR-0038)
 Sin estas claves, «Conseguir imagen» ofrece solo las tarjetas de la marca (gratis).
 - [ ] **Pixabay:** crea una cuenta en pixabay.com y copia tu clave de API (pixabay.com/api/docs, con la sesión iniciada). Va en `.env` y, para el servidor, en `.env.production` y los secretos de Fly (`docs/10-despliegue.md`, paso 2). Gratis.

@@ -180,7 +180,7 @@ Se niega si alguna publicación está publicándose, programada, esperando tu cl
 El recorrido completo de un post de marca, en orden. Cada paso tiene su sección más abajo; todo se hace en el panel o en la CLI, con `pnpm dev` corriendo (o contra el servidor).
 
 1. **Las marcas:** `pnpm db:seed --operator-brands` crea `vinny` y `agentpey` (solo en tu instancia; `docs/07-checklist-cuentas.md`, "F9 · Contenido de marca"). Otra marca: `pnpm -s cli brokers create --kind brand …`.
-2. **Sus redes:** conecta cada cuenta (Instagram, Discord, LinkedIn, X, TikTok) y haz su prueba de entrada antes de publicar de verdad ("Conectar las redes de los posts").
+2. **Sus redes:** conecta cada cuenta (Instagram, Discord, LinkedIn, X, TikTok y, en una marca propia, YouTube) y haz su prueba de entrada antes de publicar de verdad ("Conectar las redes de los posts").
 3. **El perfil editorial:** idiomas, público, temas de la marca, hechos, cosas que evitar y cadencia ("Llenar el perfil editorial").
 4. **El plan:** la IA propone ideas con fecha; tú aceptas, editas o descartas cada una ("Pedir a la IA un plan de ideas"). O creas un post a mano ("Publicar un post de una marca").
 5. **Los textos:** al aceptar una idea (`post accept <id> --wait` los espera) o con `post draft` (pide textos nuevos: gasta IA otra vez) la IA redacta un texto por red e idioma; los revisas y corriges.
@@ -191,6 +191,7 @@ El recorrido completo de un post de marca, en orden. Cada paso tiene su sección
 - **"No se sabe si salió"** (`outcome_unknown`): miras la red y dices si salió o no (`publications resolve`).
    - **LinkedIn a mano:** a la hora el texto queda listo; lo publicas tú y confirmas con **«Ya lo publiqué»**, sin enlace si quieres (`publications confirm <id> --no-url`; ver «Publicar a diario desde AgentPey»).
    - **TikTok:** el video llega como borrador a la bandeja de la app; pegas el texto, lo publicas allá y confirmas con el enlace.
+   - **Reconectar YouTube** si la app de Google sigue en *Testing* (el acceso vence a los 7 días; la agenda y Cuentas lo avisan con `YOUTUBE_AUTH_EXPIRED`).
    - **Reconectar LinkedIn** cada 60 días (la agenda avisa 7 días antes).
 
 ## Llenar el perfil editorial de tus marcas (F9)
@@ -302,6 +303,7 @@ Cada texto, el de un post (en su pestaña de red e idioma) y el de una propiedad
 - **X:** el texto entero con los hashtags (X no lo corta: el contador dice si pasa de 280) y hasta 4 imágenes en grilla, o el video.
 - **LinkedIn:** el texto cortado como LinkedIn (unos 210 caracteres o tres líneas) con «…ver más», y la imagen o las imágenes. Los caracteres que LinkedIn exige escapar se ven normales, como los lee la gente.
 - **Discord:** el mensaje del webhook (su nombre, con la etiqueta APP), el texto **sin hashtags** (en Discord no se envían) y los adjuntos. `@everyone` y `@here` se ven como los escribiste, pero al enviar se neutralizan (no avisan a todo el canal), y la revisión no deja aprobar un texto que los tenga.
+- **YouTube:** el título (la primera línea) arriba, el video (vertical si sale como **Short**: vertical o cuadrado y de hasta 3 minutos; si no, apaisado) y la descripción debajo, con «más».
 - **TikTok:** el video vertical. **TikTok no recibe el texto:** el video llega como borrador a la bandeja de la app y ahí pegas el texto que aparece debajo, «Texto para pegar en la app».
 - **Portal Inmobiliario:** las fotos (la portada grande y las demás en miniatura), el título, el precio como en la planilla (`UF 5.800`) y la descripción entera.
 - **Marketplace:** las fotos, el título (con el aviso de que el formulario de Facebook no tiene título: solo lo usa el plan B), el precio en pesos como en el plan B, con la UF usada (si está en UF y todavía no se convirtió, lo dice) y la descripción entera.
@@ -450,6 +452,7 @@ En **Cuentas**, debajo del nombre de cada marca, la lista dice qué falta para p
   3. **Vuelve y toca «Ya lo publiqué».** No pide el enlace: la publicación queda **«Confirmada a mano, sin enlace»**. El enlace es opcional: sin él no podrás abrir el post desde Seguimiento. Puedes pegarlo antes, en el campo «Enlace de la publicación (opcional)» de la fila de Hoy o del post (cópialo de la barra de direcciones, haciendo clic en la fecha de la publicación; el enlace corto `lnkd.in` no vale), o **agregarlo después de confirmar**: en el post, la publicación confirmada sin enlace muestra «Agregar el enlace de la publicación» y «Guardar enlace» (solo en vivo y solo si no tenía; en simulación no se guarda nada y el post lo dice); en la terminal, `pbpaste | pnpm -s cli publications confirm <id> --url-stdin` hace lo mismo. Sin enlace, `pnpm -s cli publications confirm <id> --no-url`. Si no la publicaste: «No lo publiqué» (`publications not-published <id>`).
   - **Al actualizar:** despliega primero la API y después el panel (el panel nuevo lee los medios de cada publicación, que un servidor viejo no manda).
   - **NO VERIFICADO — prueba de un clic, sin publicar:** que LinkedIn abra el editor con el texto puesto por `?shareActive=true&text=…` lo dicen terceros; ninguna página oficial lo documenta. Una vez, en un post con LinkedIn esperando confirmación, toca **Copiar texto y abrir LinkedIn** y mira: **(a)** si se abre el editor «Crear una publicación», **(b)** si trae el texto, con sus saltos de línea y sus hashtags, y **(c)** si trae las tildes y los emojis bien, y **(d)** con un post con fotos, si la foto se arrastra al editor y si «Descargar imagen» baja el archivo de inmediato (NO VERIFICADO contra R2 real: el nombre y la descarga directa los pide la URL firmada con `response-content-disposition`). **No aprietes Publicar** en la prueba: cierra el editor y descarta el borrador. Si no abre el editor o no trae el texto, el botón sigue sirviendo: abre LinkedIn y el texto ya está en el portapapeles (pégalo con Cmd+V). Anota el resultado en `docs/integraciones/linkedin.md` (§0, «Abrir el editor con el texto»).
+- **YouTube** (marcas propias): el video sube **directo al canal** a su hora, con la privacidad de la cuenta (no listado hasta que la cambies); el enlace queda en Seguimiento (el de Short si es vertical y corto).
 - **TikTok:** el video llega como **borrador** a la app del teléfono; lo publicas desde ahí, con el texto de AgentSales, y lo confirmas con su enlace. **Publicar directo espera la auditoría de TikTok** (la revisión de Production con el video demo, que no se pidió todavía).
 - **Discord, X e Instagram** salen solos a su hora con el worker encendido (o por horario).
 
@@ -484,7 +487,7 @@ Hoy **no hay aviso por correo o WhatsApp** a la hora de cada publicación: lo qu
 
 Cada marca (o corredor) publica sus posts en las cuentas que **tú** conectes. Se conectan en **Cuentas** del panel o con la CLI, con `pnpm dev` corriendo (o contra el servidor). `pnpm -s cli accounts` muestra las conectadas y, debajo, **las redes que faltan con el comando de cada una**.
 
-> **Antes de publicar de verdad en una red, haz su prueba de entrada** (spec F9 §4.8): **S1** Instagram, **S2 y S3** LinkedIn, **S4** X, **S5** Discord y **S6** TikTok. Son obligatorias, a mano y con tus cuentas. El código se construyó contra simulaciones: hasta que hagas la prueba de una red y anotes el resultado en su nota de `docs/integraciones/`, esa red se usa solo en `dry-run`. Pasar a `live` lo decides tú, en el chat.
+> **Antes de publicar de verdad en una red, haz su prueba de entrada** (spec F9 §4.8): **S1** Instagram, **S2 y S3** LinkedIn, **S4** X, **S5** Discord, **S6** TikTok y **E2 y E3** YouTube (F9.8). Son obligatorias, a mano y con tus cuentas. El código se construyó contra simulaciones: hasta que hagas la prueba de una red y anotes el resultado en su nota de `docs/integraciones/`, esa red se usa solo en `dry-run`. Pasar a `live` lo decides tú, en el chat.
 
 ### Lo que va en el `.env` de la API
 
@@ -496,9 +499,10 @@ Cada red (salvo Discord) necesita **su app** creada en la plataforma, con su par
 | LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_REDIRECT_URI` | linkedin.com/developers, asociada a una **Página de empresa** que la verifica, con *Share on LinkedIn* y *Sign In with LinkedIn using OpenID Connect* | `<PUBLIC_URL>/api/oauth/linkedin/callback` (en el Mac, `http://localhost:8787/…`) |
 | X | `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REDIRECT_URI` | console.x.com, una "Web App" con OAuth 2.0 de lectura y escritura, con créditos y tope de gasto en Billing | `<PUBLIC_URL>/api/oauth/x/callback` (en el Mac, `http://127.0.0.1:8787/…`: X no acepta `localhost`) |
 | TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI` | developers.tiktok.com, con Login Kit y Content Posting API (`video.upload`); por ahora en un **Sandbox**, con el dominio verificado | `<PUBLIC_URL>/api/oauth/tiktok/callback` (TikTok exige `https`: solo en el servidor) |
+| YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REDIRECT_URI` | console.cloud.google.com: un proyecto con la **YouTube Data API v3**, la pantalla de consentimiento Externa (con tu correo como usuario de prueba) y un cliente OAuth **Aplicación web** (pasos en `docs/07-checklist-cuentas.md`, «YouTube») | `<PUBLIC_URL>/api/oauth/youtube/callback` (en el Mac, `http://localhost:8787/…`) |
 | Discord | ninguna | — (un webhook por canal) | — |
 
-La dirección de retorno se registra **igual** en la app de cada red. **Deja las tres `*_REDIRECT_URI` vacías** (`LINKEDIN_REDIRECT_URI=`): una variable vacía cuenta como no puesta, y AgentSales usa la de la última columna. Escríbela solo si registraste otra dirección. Nunca pegues una clave en el chat.
+La dirección de retorno se registra **igual** en la app de cada red. **Deja las `*_REDIRECT_URI` vacías** (`LINKEDIN_REDIRECT_URI=`): una variable vacía cuenta como no puesta, y AgentSales usa la de la última columna. Escríbela solo si registraste otra dirección. Nunca pegues una clave en el chat.
 
 ### Lo que pide cada consola
 
@@ -517,6 +521,9 @@ Ya hecho el 2026-10-20 y 21 para las tres (detalle en `docs/07-checklist-cuentas
 - **Discord:** se conecta el **webhook de un canal**. En Discord: Ajustes del servidor → Integraciones → Webhooks → Nuevo webhook (elige el canal) → **Copiar URL del webhook**. Después, en la terminal: `pbpaste | pnpm -s cli accounts connect discord --broker <slug> --webhook-stdin`. La URL es **el secreto del canal**: va del portapapeles a la API, nunca se escribe en la terminal ni se pega en el panel (por eso el panel solo muestra el comando para copiar). Un canal por marca: conectar otro webhook desconecta el anterior. Nota: `docs/integraciones/discord.md`.
 - **TikTok:** **solo desde el servidor** (TikTok exige `https`; en el Mac no conecta), con el par en sus secretos (`docs/10-despliegue.md`) y tu cuenta agregada como Target User del Sandbox. El botón **Conectar TikTok**, o `pnpm -s cli accounts connect tiktok --broker <slug>` con la sesión de la CLI en el servidor; autoriza y deja marcado el permiso de subir videos. Solo publica **video**, y llega como **borrador** a la bandeja de la app de TikTok: tú lo abres, pegas el texto que está en AgentSales, lo publicas y confirmas con el enlace (`pbpaste | pnpm -s cli publications confirm <id> --url-stdin`). Nota: `docs/integraciones/tiktok.md`.
 
+- **YouTube** (F9.8, solo **marcas propias**, y lo conectas tú como administrador): con el par en `.env` (o en los secretos del servidor), el botón **Conectar YouTube** en Cuentas de la marca, o `pnpm -s cli accounts connect youtube --broker <slug>`, que abre el inicio en el navegador donde tienes el panel (en el Mac, `http://localhost:5173`). En Google, elige **el canal de la marca** (no tu canal personal) y deja marcado el permiso de administrar tus videos (`youtube.force-ssl`: sube, mira el estado y borra). La tarjeta de la cuenta muestra el nombre del canal y la **privacidad**: los videos suben **no listados** (solo los ve quien tiene el enlace). Para que salgan públicos, después de E3: `pnpm -s cli accounts youtube-privacy <id> public` (pregunta antes; `unlisted` o `private` para volver). Mientras la app de Google esté en *Testing*, el acceso vence a los 7 días: publica la app a *Production* (pasos en `docs/07-checklist-cuentas.md`). **Desconectar** la cuenta también revoca el acceso en Google; tú (o la marca) también puedes revocarlo en myaccount.google.com/permissions.
+- **YouTube, el texto:** la **primera línea es el título** del video (hasta 100 caracteres, sin `<` ni `>`) y el resto, con los hashtags al final, la **descripción** (hasta 5.000). El editor del post muestra el título aparte con sus dos conteos, y la vista previa, el título arriba, el video (en vertical si sale como Short: vertical o cuadrado y de hasta 3 minutos) y la descripción debajo.
+
 Un corredor puede conectar **su propio** Instagram, LinkedIn, X y TikTok desde su usuario (solo los suyos); Discord, renovar, desconectar, el modo y el tope de gasto son tuyos (administrador).
 
 ### El modo a mano (`accounts mode`)
@@ -531,7 +538,7 @@ Una cuenta de LinkedIn, X, Discord o TikTok puede estar **a mano** o **por la AP
 
 - **Confirmar una publicación a mano** (LinkedIn a mano, TikTok, Marketplace): `pbpaste | pnpm -s cli publications confirm <id> --url-stdin` con el enlace copiado (no se imprime), o en el panel, **Lo publiqué**. **Solo LinkedIn se confirma sin enlace** (`publications confirm <id> --no-url`, o **Ya lo publiqué** en el panel): queda «Confirmada a mano, sin enlace»; las demás redes necesitan el enlace para identificar lo publicado.
 - **"No se sabe si salió"** (`outcome_unknown`): el envío se cortó y la red pudo haberlo publicado. Mira la red y di qué pasó: `pnpm -s cli publications resolve <id> --published` (con el enlace: `pbpaste | … --published --url-stdin`) o `--not-published`. AgentSales nunca la reintenta solo, para no publicarla dos veces. En X, un "texto repetido" también queda así: si no salió, cambia un poco el texto antes de reintentar. En el panel, el detalle del post (y, para una propiedad en Instagram o Portal, su sección Contenido, F9.5-T04b) muestra **Sí, salió** con el campo del enlace y **No salió**.
-- **Retirar un post publicado:** bórralo a mano en la red y márcalo con `pnpm -s cli publications retire <id>` (pregunta si ya lo borraste). **En LinkedIn o X con la cuenta por la API**, AgentSales lo puede borrar por ti: `pnpm -s cli publications retire <id> --delete` (pregunta antes: es definitivo; solo en `live`). Si el post de LinkedIn se publicó a mano y pegaste el enlace de "Copiar enlace", LinkedIn no acepta borrarlo por la API: la CLI te dice que lo borres a mano. En X, borrar puede tener un costo que todavía no está verificado (no se anota). **TikTok no deja borrar por la API:** borra el video a mano en la app de TikTok y después corre `publications retire <id>` sin `--delete` (con `--delete`, la CLI te lo recuerda).
+- **Retirar un post publicado:** bórralo a mano en la red y márcalo con `pnpm -s cli publications retire <id>` (pregunta si ya lo borraste). **En LinkedIn o X con la cuenta por la API, y en YouTube**, AgentSales lo puede borrar por ti: `pnpm -s cli publications retire <id> --delete` (pregunta antes: es definitivo; solo en `live`). Si el post de LinkedIn se publicó a mano y pegaste el enlace de "Copiar enlace", LinkedIn no acepta borrarlo por la API: la CLI te dice que lo borres a mano. En X, borrar puede tener un costo que todavía no está verificado (no se anota). **TikTok no deja borrar por la API:** borra el video a mano en la app de TikTok y después corre `publications retire <id>` sin `--delete` (con `--delete`, la CLI te lo recuerda).
 
 ### Qué hacer cuando una red falla
 
@@ -539,7 +546,7 @@ Debajo de cada publicación fallida, el panel (**Qué hacer:**), `post show`, `p
 
 | Lo que ves | Qué hacer |
 |---|---|
-| `LINKEDIN_NOT_CONFIGURED`, `X_NOT_CONFIGURED`, `TIKTOK_NOT_CONFIGURED` | Anota el par de la app en `.env` (tabla de arriba) y reinicia la API |
+| `LINKEDIN_NOT_CONFIGURED`, `X_NOT_CONFIGURED`, `TIKTOK_NOT_CONFIGURED`, `YOUTUBE_NOT_CONFIGURED` | Anota el par de la app en `.env` (tabla de arriba) y reinicia la API |
 | `*_AUTH_INVALID`, `TOKEN_REFRESH_REJECTED`, cuenta "vencida" | Reconecta la cuenta (el mismo botón o `accounts connect`) y reintenta |
 | `*_PERMISSION_DENIED`, `X_PERMISSION_MISSING` | Reconecta y acepta **todos** los permisos que pide la red |
 | `DISCORD_WEBHOOK_NOT_FOUND`, `DISCORD_WEBHOOK_INVALID` | El webhook se borró o cambió: crea otro en el canal y conéctalo de nuevo |
@@ -550,6 +557,9 @@ Debajo de cada publicación fallida, el panel (**Qué hacer:**), `post show`, `p
 | `TIKTOK_APP_RESTRICTED` | La app de TikTok todavía no tiene la auditoría: revisa S6 en `tiktok.md` |
 | `*_RATE_LIMITED`, `*_UNAVAILABLE`, `*_UNREACHABLE` | Es pasajero: el sistema reintenta solo; si no, reintenta más tarde |
 | `RETIRE_DELETE_UNSUPPORTED` | Esa red o esa cuenta no borra por la API: bórrala a mano y `publications retire <id>` |
+| `YOUTUBE_AUTH_EXPIRED` | El acceso a YouTube venció (en *Testing* dura 7 días): reconecta el canal y publica la app de Google a *Production* |
+| `YOUTUBE_QUOTA_EXCEEDED` | Se acabó el cupo del día de Google (100 subidas): se reintenta al día siguiente |
+| `YOUTUBE_NO_CHANNEL` | Esa cuenta de Google no tiene canal: crea el canal o elige el de la marca al conectar |
 | `TIKTOK_DELETE_UNSUPPORTED` | TikTok no deja borrar por la API: bórralo a mano en la app de TikTok y `publications retire <id>` (sin `--delete`) |
 
 ## Restaurar un respaldo de la base

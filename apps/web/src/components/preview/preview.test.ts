@@ -4,6 +4,7 @@ import {
   cutText,
   draftDiffers,
   INSTAGRAM_CUT,
+  isYouTubeShortVideo,
   LINKEDIN_CUT,
   mediaForText,
   postPreviewMedia,
@@ -200,6 +201,41 @@ describe("postPreviewMedia", () => {
     expect(postPreviewMedia("discord", "video", onlyX).video?.processing).toBe(false);
     expect(postPreviewMedia("instagram", "video", onlyX).video?.processing).toBe(true);
     expect(postPreviewMedia("tiktok", "video", images).video).toBeNull();
+  });
+
+  it("YouTube (F9.8): el original listo con su miniatura, y Short si es vertical y corto", () => {
+    const measured = (width: number, height: number, durationS: number) => ({
+      ...clip("yt", 1, ["thumb"]),
+      width,
+      height,
+      durationS,
+    });
+    expect(postPreviewMedia("youtube", "video", [measured(1080, 1920, 30)]).video).toEqual({
+      id: "yt",
+      src: null,
+      poster: "https://r2.example/yt-thumb.jpg",
+      processing: false,
+      short: true,
+    });
+    expect(postPreviewMedia("youtube", "video", [measured(1080, 1080, 180)]).video?.short).toBe(
+      true,
+    );
+    expect(postPreviewMedia("youtube", "video", [measured(1920, 1080, 30)]).video?.short).toBe(
+      false,
+    );
+    expect(postPreviewMedia("youtube", "video", [measured(1080, 1920, 181)]).video?.short).toBe(
+      false,
+    );
+    // Sin medidas no se sabe: ni Short ni listo (todavía no tiene miniatura).
+    const raw = clip("raw", 1, []);
+    expect(postPreviewMedia("youtube", "video", [raw]).video).toMatchObject({
+      processing: true,
+      short: false,
+    });
+    expect(postPreviewMedia("youtube", "image", media).problem).toBe(
+      "YouTube publica solo video: cambia el tipo del post y súbelo.",
+    );
+    expect(isYouTubeShortVideo({ width: null, height: 1920, durationS: 10 })).toBe(false);
   });
 
   it("avisa lo que el publisher rechazaría: TikTok sin video y un carrusel de menos de 2", () => {

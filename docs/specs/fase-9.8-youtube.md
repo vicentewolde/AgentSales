@@ -91,7 +91,7 @@ Detalle en ADR-0045:
 - **Depende de:** T01 a T03
 - **Descripción:** YouTube en el editor del post, la vista previa (título arriba y descripción), Seguimiento, Calendario y Agenda; páginas legales con YouTube API Services; `docs/03-plataformas.md`, `04-formato-publicaciones.md`, `07-checklist-cuentas.md`, `08-guia-operador.md`, `10-despliegue.md` (las tres variables), `CLAUDE.md` (comandos) y `ESTADO.md`.
 - **Hecho cuando:**
-  - [ ] pruebas del panel con YouTube; `legal.test.ts` exige la mención de YouTube
+  - [x] pruebas del panel con YouTube; `legal.test.ts` exige la mención de YouTube
   - [ ] `pnpm check` (CI) en verde
 
 ## 6. Criterios de aceptación de la fase
@@ -130,3 +130,4 @@ Detalle en ADR-0045:
 |---|---|
 | 2026-11-30 | Spec inicial con las decisiones del operador en el chat y la nota `docs/integraciones/youtube.md` |
 | 2026-11-30 | T01 a T03 (rama `feat/f98-t01-t03-youtube`), precisiones del código: la revisión usa el código `YOUTUBE_TITLE` (título vacío, de más de 100 o con `<`/`>`, también en la descripción) y `TOO_LONG` para la descripción (5.000 caracteres; el publisher además revisa los 5.000 **bytes** que cuenta la API); «`processing`» es `YOUTUBE_STILL_PROCESSING` reintentable con `waitMinutes`, como TikTok (el reintento solo vuelve a mirar el estado); el video que sube es el **original** medido por el procesamiento; `publicidad pagada = no` va explícito (`paidProductPlacementDetails`, obligatorio desde el 2026-11-16); si Google no responde al revocar, desconectar falla y la cuenta sigue conectada (se reintenta); `GET /accounts` dice `connect.youtube.allowed` (el administrador) y el panel ofrece YouTube solo en marcas propias |
+| 2026-11-30 | T04 (rama `feat/f98-t04-youtube-panel`): el editor muestra el título (la primera línea) aparte con sus conteos de 100 y 5.000; la vista previa de YouTube va en 9:16 si el video sale como Short (vertical o cuadrado y de hasta 3 minutos, la regla de `isYouTubeShort`) y en 16:9 si no; Seguimiento, Calendario y Agenda ya traían YouTube por `POST_PLATFORMS` (se agregó la prueba de la columna con el enlace). Las páginas legales nombran YouTube API Services, los Términos de YouTube, la Política de privacidad de Google y cómo revocar; la de borrar datos, también (las tres comparten la fecha del 30-nov en `legal.test.ts`) |

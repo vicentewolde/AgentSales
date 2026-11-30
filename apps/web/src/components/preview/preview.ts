@@ -37,7 +37,26 @@ export type PreviewVideo = {
   src: string | null;
   poster: string | null;
   processing?: boolean;
+  /**
+   * YouTube (F9.8): si lo trata como Short, con la misma regla del publisher (`isYouTubeShort`,
+   * `youtube.md` §4.2): vertical o cuadrado y de hasta 3 minutos, según lo que midió el
+   * procesamiento. Sin medidas, no.
+   */
+  short?: boolean;
 };
+
+/** YouTube trata como Short un video vertical o cuadrado de hasta 3 minutos (`youtube.md` §4.2). */
+const YOUTUBE_SHORT_MAX_SECONDS = 180;
+
+/** Si un video de un post sale como Short en YouTube (la regla de `isYouTubeShort`). */
+export const isYouTubeShortVideo = (
+  item: Pick<PostMediaItem, "width" | "height" | "durationS">,
+): boolean =>
+  item.width !== null &&
+  item.height !== null &&
+  item.durationS !== null &&
+  item.height >= item.width &&
+  item.durationS <= YOUTUBE_SHORT_MAX_SECONDS;
 
 /**
  * Si el borrador del editor es distinto del texto guardado (el cuerpo, el título si lo tiene, o
@@ -61,6 +80,9 @@ export const INSTAGRAM_CUT: TextCut = { chars: 125, lines: 2 };
 
 /** LinkedIn muestra unos 210 caracteres o tres líneas antes de «…ver más». */
 export const LINKEDIN_CUT: TextCut = { chars: 210, lines: 3 };
+
+/** YouTube muestra unas tres líneas de la descripción bajo el video antes de «…más». */
+export const YOUTUBE_CUT: TextCut = { chars: 200, lines: 3 };
 
 /**
  * El comienzo de un texto como lo muestra la red antes de «más», con `…` al final, o `null` si
@@ -151,7 +173,7 @@ export function mediaForText(
  * (Instagram una sola en un post de imagen y hasta 10 en un carrusel, X hasta 4, Discord hasta 10).
  * Un medio al que le falta su versión queda con `processing` («procesando…»). La foto que se ve es
  * la miniatura del medio. `problem` dice lo que el publisher rechazaría: un carrusel de Instagram
- * con menos de 2 imágenes, TikTok sin un post de video, Instagram con solo texto.
+ * con menos de 2 imágenes, TikTok o YouTube sin un post de video, Instagram con solo texto.
  */
 export function postPreviewMedia(
   platform: PostPlatform,
@@ -163,6 +185,9 @@ export function postPreviewMedia(
   const none = { images: [], video: null };
   if (platform === "tiktok" && kind !== "video") {
     return { ...none, problem: "TikTok publica solo video: cambia el tipo del post y súbelo." };
+  }
+  if (platform === "youtube" && kind !== "video") {
+    return { ...none, problem: "YouTube publica solo video: cambia el tipo del post y súbelo." };
   }
   if (kind === "text") {
     return {
@@ -176,7 +201,13 @@ export function postPreviewMedia(
     const ready = VIDEO_VARIANTS[platform].some((variant) => first.variants.includes(variant));
     return {
       images: [],
-      video: { id: first.id, src: null, poster: first.thumbUrl, processing: !ready },
+      video: {
+        id: first.id,
+        src: null,
+        poster: first.thumbUrl,
+        processing: !ready,
+        ...(platform === "youtube" ? { short: isYouTubeShortVideo(first) } : {}),
+      },
       problem: null,
     };
   }

@@ -335,6 +335,28 @@ describe("los posts en Seguimiento", () => {
     expect(screen.queryByText(/retirada/i)).toBeNull();
   });
 
+  it("YouTube (F9.8): su columna con el enlace del Short", () => {
+    render(
+      <MemoryRouter>
+        <TrackingPosts
+          posts={[
+            post("Cómo publicamos", {
+              youtube: [
+                pub({
+                  externalUrl: "https://www.youtube.com/shorts/AbCdEfGhIjK",
+                  publishedAt: new Date("2026-11-30T15:00:00Z"),
+                }),
+              ],
+            }),
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("columnheader", { name: "YouTube" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: /Ver lo publicado en YouTube/ });
+    expect(link.getAttribute("href")).toBe("https://www.youtube.com/shorts/AbCdEfGhIjK");
+  });
+
   it("una retirada de verdad sí se ve, y sin enlace o con uno inseguro no hay vínculo", () => {
     render(
       <MemoryRouter>

@@ -689,8 +689,8 @@ export function ProfileForm({
           />
         </label>
         <Help>
-          Van al final de cada texto en Instagram, X, LinkedIn y TikTok (no en Discord), los ponga o
-          no la IA. Si no caben en X, la revisión te avisa: el texto no se corta solo.
+          Van al final de cada texto en Instagram, X, LinkedIn, TikTok y YouTube (no en Discord),
+          los ponga o no la IA. Si no caben en X, la revisión te avisa: el texto no se corta solo.
         </Help>
         <FixedHashtagsNote fixed={fixedHashtags} />
         <FieldErrors issues={issues} prefix="defaultHashtags" />
