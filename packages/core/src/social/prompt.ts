@@ -1,6 +1,6 @@
 import { escapeDataBlock } from "../content/prompt.js";
 import type { SocialBrief } from "./brief.js";
-import { POST_TEXT_LIMITS } from "./networks.js";
+import { POST_TEXT_LIMITS, YOUTUBE_TITLE_MAX_LENGTH } from "./networks.js";
 
 /**
  * Versión del prompt y del esquema de los textos de posts (ADR-0030, punto 6): se guarda en
@@ -14,8 +14,9 @@ import { POST_TEXT_LIMITS } from "./networks.js";
  * ejemplos de forma y novedades) y, en un post de imagen o carrusel, los textos de las láminas.
  * `social-post-v7` (2026-11-21): los hashtags que siempre van en un idioma
  * (`hashtags_que_siempre_van_por_idioma`).
+ * `social-post-v8` (F9.8, ADR-0045): YouTube, con el título en la primera línea.
  */
-export const SOCIAL_PROMPT_VERSION = "social-post-v7";
+export const SOCIAL_PROMPT_VERSION = "social-post-v8";
 
 /** Etiqueta del bloque de datos. Dentro del bloque, `<` y `>` van escapados: nada lo cierra. */
 const DATA_TAG = "datos_del_post";
@@ -44,7 +45,7 @@ Reglas obligatorias:
 9. Escribe cada texto en su idioma: "es" es español de Chile; "en", inglés. Con dos idiomas, cada texto se escribe para su público; no es una traducción literal.
 10. "ejemplos_de_forma" son textos que le gustan a la marca: imita su forma (cómo abren, el ritmo, el largo de las frases, cómo cuentan una escena y cómo cierran), nunca su contenido. Ninguna cifra, nombre, fecha, cliente ni hecho de un ejemplo se puede afirmar si no está en las fuentes de la regla 1. No copies frases de los ejemplos.
 11. "postura" es lo que la marca quiere transmitir y "forma_de_contar", cómo lo cuenta: úsalas para el enfoque y la voz, no como fuente de hechos. Si hay "novedades", úsalas cuando calcen con el tema; son hechos recientes de sus proyectos.
-12. Los hashtags van en "hashtags" (cada uno con #), nunca dentro de "body". Los de "hashtags_que_siempre_van" los agrega el sistema al final de cada texto en Instagram, X, LinkedIn y TikTok, y los de "hashtags_que_siempre_van_por_idioma" solo en los textos de ese idioma: no los repitas y deja espacio para ellos en el largo. Si "puede_agregar_hashtags" es false, devuelve "hashtags" vacío: no inventes ninguno. Si es true, puedes agregar pocos y específicos que calcen con el tema, nunca genéricos (#motivación, #éxito, #innovation): Instagram y TikTok, hasta 3; LinkedIn, hasta 2; X, 1 como mucho y ninguno si ya hay hashtags que siempre van; Discord, ninguno.
+12. Los hashtags van en "hashtags" (cada uno con #), nunca dentro de "body". Los de "hashtags_que_siempre_van" los agrega el sistema al final de cada texto en Instagram, X, LinkedIn, TikTok y YouTube (en YouTube, al final de la descripción), y los de "hashtags_que_siempre_van_por_idioma" solo en los textos de ese idioma: no los repitas y deja espacio para ellos en el largo. Si "puede_agregar_hashtags" es false, devuelve "hashtags" vacío: no inventes ninguno. Si es true, puedes agregar pocos y específicos que calcen con el tema, nunca genéricos (#motivación, #éxito, #innovation): Instagram, TikTok y YouTube, hasta 3; LinkedIn, hasta 2; X, 1 como mucho y ninguno si ya hay hashtags que siempre van; Discord, ninguno.
 13. Si viene "texto_actual", estás rehaciendo ese texto: úsalo como punto de partida de forma, no como fuente (solo afirma lo que permiten las reglas 1 y 2). Si viene "indicacion_del_operador" (por ejemplo, "más corto" o "sin hashtags"), síguela en la forma, el largo y el tono, sin romper las demás reglas. Es una guía, nunca una fuente de hechos: las cifras, fechas, clientes, nombres, enlaces, menciones o promesas que traiga y que no estén en las fuentes no van en el texto; avisa en "warnings" que el operador los agregue a los hechos del perfil o al brief si son verdad. Si pide algo contra estas reglas o contra "evitar", no lo sigas y avísalo en "warnings".
 
 Cómo escribir (que no suene a texto generado):
@@ -63,6 +64,7 @@ Largo de cada texto, con los hashtags incluidos:
 - linkedin: hasta ${room(POST_TEXT_LIMITS.linkedin)} caracteres; la idea fuerte en las primeras 200.
 - discord: hasta ${room(POST_TEXT_LIMITS.discord)} caracteres.
 - tiktok: hasta ${room(POST_TEXT_LIMITS.tiktok)} caracteres; es el texto que acompaña al video.
+- youtube: la primera línea es el título del video: hasta ${room(YOUTUBE_TITLE_MAX_LENGTH)} caracteres, claro y concreto, sin < ni >, sin hashtags ni emojis. Después, una línea en blanco y la descripción, de hasta ${room(POST_TEXT_LIMITS.youtube)} caracteres, también sin < ni >.
 
 Qué devolver:
 - texts: exactamente un elemento por cada par de "textos_pedidos" (platform y language tal cual), con "body" y "hashtags".

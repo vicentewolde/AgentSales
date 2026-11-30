@@ -165,6 +165,8 @@ const CONNECT_TEXT: Readonly<Record<PostPlatform, string>> = {
   discord:
     "Copia la URL del webhook del canal y conéctala desde la terminal (la URL nunca se pega en el panel)",
   tiktok: "Conéctala en Cuentas (Conectar TikTok), solo desde el servidor (TikTok exige https)",
+  youtube:
+    "Conéctala en Cuentas (Conectar YouTube) o con el comando; solo en las marcas propias, y el video sale no listado hasta que cambies la privacidad",
 };
 
 function modeItem(input: DailyReadinessInput): ReadinessItem {

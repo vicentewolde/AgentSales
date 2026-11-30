@@ -29,15 +29,19 @@ import {
 } from "../post-media-language.js";
 import { operatorBriefOf, xLinksOf } from "./brief.js";
 import {
+  codePointLength,
   DISCORD_MAX_FILES,
   INSTAGRAM_HASHTAGS_LIMIT,
+  joinedPostText,
   linkKey,
   linkPattern,
   linksIn,
   postTextLength,
+  splitYouTubeText,
   X_LINK_POST_COST_USD,
   X_MAX_IMAGES,
   X_POST_COST_USD,
+  YOUTUBE_TITLE_MAX_LENGTH,
 } from "./networks.js";
 import {
   ALWAYS_HASHTAG_PLATFORMS,
@@ -402,6 +406,7 @@ const COMMON_CAPITALIZED: ReadonlySet<string> = new Set([
   "linkedin",
   "discord",
   "tiktok",
+  "youtube",
   "x",
   "i",
   "ia",
@@ -613,6 +618,7 @@ const PLATFORM_NAME: Readonly<Record<PostPlatform, string>> = {
   linkedin: "LinkedIn",
   discord: "Discord",
   tiktok: "TikTok",
+  youtube: "YouTube",
 };
 
 const usd = (value: number) => `US$${value.toFixed(value < 0.1 ? 3 : 2).replace(".", ",")}`;
@@ -624,6 +630,9 @@ function tooLongMessage(platform: PostPlatform, length: number, max: number): st
   }
   if (platform === "linkedin") {
     return `El texto tiene ${length} caracteres con los hashtags y los escapes de LinkedIn (máximo ${max})`;
+  }
+  if (platform === "youtube") {
+    return `La descripción (lo que va después de la primera línea) tiene ${length} caracteres con los hashtags (máximo ${max})`;
   }
   return `El texto tiene ${length} caracteres con los hashtags (máximo ${max})`;
 }
@@ -668,6 +677,9 @@ function mediaProblem(
   if (platform === "tiktok") {
     return unsupported("TikTok publica solo video: cambia el post a video y súbelo");
   }
+  if (platform === "youtube") {
+    return unsupported("YouTube publica solo video: cambia el post a video y súbelo");
+  }
   if (kind === "text") {
     return platform === "instagram"
       ? unsupported("Instagram necesita una imagen o un video: cambia el tipo del post y súbelos")
@@ -708,6 +720,25 @@ function mediaProblem(
     );
   }
   return null;
+}
+
+/**
+ * Lo que YouTube rechazaría del texto (F9.8, `youtube.md` §4.1): la primera línea es el título y
+ * no puede ir vacía, pasar de 100 caracteres ni llevar `<` o `>`; la descripción tampoco los lleva.
+ */
+export function youtubeTextProblems(text: string): string[] {
+  const { title, description } = splitYouTubeText(text);
+  const problems: string[] = [];
+  if (title === "") {
+    problems.push("Falta el título: en YouTube la primera línea del texto es el título del video");
+  } else if (codePointLength(title) > YOUTUBE_TITLE_MAX_LENGTH) {
+    problems.push(
+      `El título (la primera línea) tiene ${codePointLength(title)} caracteres: YouTube admite hasta ${YOUTUBE_TITLE_MAX_LENGTH}`,
+    );
+  }
+  if (/[<>]/.test(title)) problems.push("El título (la primera línea) no puede llevar < ni >");
+  if (/[<>]/.test(description)) problems.push("La descripción no puede llevar < ni >");
+  return problems;
 }
 
 /** `true` si el texto tiene `@everyone` o `@here`, aunque lo escondan con un truco tipográfico. */
@@ -784,7 +815,10 @@ export function unsupportedFacts(text: string, sources: string): string[] {
  * - `LINK_NOT_ALLOWED`: en X, un enlace que el operador no puso en el brief del post, o cualquier
  *   enlace si el post no tiene la marca explícita del operador (`xLinkAllowed`, F9-T16);
  * - `MEDIA_NOT_SUPPORTED`: Instagram con un post de solo texto, TikTok con un post que no es de
- *   video, un carrusel de Instagram con más de 10 imágenes, X con más de 4, Discord con más de 10.
+ *   video, un carrusel de Instagram con más de 10 imágenes, X con más de 4, Discord con más de 10;
+ *   YouTube (F9.8) con un post que no es de video;
+ * - `YOUTUBE_TITLE` (F9.8): en YouTube la primera línea es el título: vacío, de más de 100
+ *   caracteres o con `<` o `>` (también en la descripción); la descripción larga es `TOO_LONG`.
  * Advertencias: `MEDIA_REQUIREMENT` (F9.5-T21: faltan los medios del post, o a un carrusel de
  * Instagram le faltan imágenes para llegar a 2; el texto se aprueba igual, pero publicar y
  * programar esperan los medios), `LINK_COST` (X con un enlace: US$0,20 en vez de US$0,015), `AVOID_TERM` (algo de
@@ -824,6 +858,10 @@ export function checkPostContent(
         `${outside.join(" ")} no ${outside.length === 1 ? "está" : "están"} entre los hashtags que siempre van, y la IA no puede agregar otros: ${outside.length === 1 ? "quítalo" : "quítalos"}, o permite otros hashtags en Mi marca`,
       );
     }
+  }
+
+  if (platform === "youtube") {
+    for (const message of youtubeTextProblems(joinedPostText(text))) add("YOUTUBE_TITLE", message);
   }
 
   if (platform === "instagram") {

@@ -70,10 +70,11 @@ function pedidoTopic(pedido: string): string | null {
 /** Las vueltas que se agregan cuando un ángulo ya se usó (un plan tras otro no se repite). */
 const VARIANTS = ["", " (otra mirada)", " (en corto)", " (paso a paso)", " (lo esencial)"];
 
-/** Los formatos que se turnan en cada red (Instagram necesita imagen o video; TikTok, video). */
+/** Los formatos que se turnan en cada red (Instagram necesita imagen o video; TikTok y YouTube, video). */
 const KINDS: Readonly<Record<PostPlatform, readonly PostKind[]>> = {
   instagram: ["image", "carousel", "video"],
   tiktok: ["video"],
+  youtube: ["video"],
   x: ["text", "image", "carousel"],
   linkedin: ["text", "image", "carousel"],
   discord: ["text", "image", "carousel"],

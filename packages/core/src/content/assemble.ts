@@ -85,6 +85,8 @@ const SOCIAL_CAPTION_MODE: Readonly<Record<Platform, "appended" | "body">> = {
   linkedin: "appended",
   x: "appended",
   tiktok: "appended",
+  // F9.8 (ADR-0045): la primera línea es el título y los hashtags van al final de la descripción.
+  youtube: "appended",
   discord: "body",
   portal_inmobiliario: "body",
   fb_marketplace: "body",

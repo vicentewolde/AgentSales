@@ -54,6 +54,8 @@ export const PUBLICATION_PROGRESS_SCHEMAS = {
   linkedin: socialProgressSchema,
   discord: socialProgressSchema,
   tiktok: socialProgressSchema,
+  // F9.8: la URL de la subida resumible y el video ya subido van al lado del "enviando".
+  youtube: socialProgressSchema,
 } as const satisfies Readonly<Partial<Record<Platform, z.ZodType>>>;
 
 /**

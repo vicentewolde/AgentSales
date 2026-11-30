@@ -61,6 +61,14 @@ export const ENTRY_TESTS: Readonly<Record<PostPlatform, EntryTest>> = {
     onlyForApi: false,
     pendingNote: null,
   },
+  // F9.8 (ADR-0045): la subida resumible (E2) y que un video no listado se vea (E3).
+  youtube: {
+    codes: ["E2", "E3"],
+    doc: "docs/integraciones/youtube.md",
+    passedOn: null,
+    onlyForApi: true,
+    pendingNote: null,
+  },
 };
 
 /** `S2 y S3`, `S4`: los códigos de una prueba en palabras. */

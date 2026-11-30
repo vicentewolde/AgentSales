@@ -145,7 +145,7 @@ describe("normalizeEditorialProfile", () => {
       code: "EDITORIAL_PROFILE_FIELD_INVALID",
       field: "cadence.portal_inmobiliario",
       message:
-        "Cadencia: «portal_inmobiliario» no publica posts (usa instagram, x, linkedin, discord, tiktok)",
+        "Cadencia: «portal_inmobiliario» no publica posts (usa instagram, x, linkedin, discord, tiktok, youtube)",
     });
     expect(fieldsOf(valid({ cadence: { fb_marketplace: { postsPerWeek: 1 } } }))).toEqual([
       "cadence.fb_marketplace",

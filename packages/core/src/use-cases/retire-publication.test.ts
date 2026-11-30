@@ -373,8 +373,8 @@ describe("retirar borrando en X y TikTok (F9.5-T09)", () => {
 });
 
 describe("REMOTE_DELETE_PLATFORMS (F9.5-T09)", () => {
-  it("LinkedIn y X se borran por la API; TikTok no (D9)", () => {
-    expect([...REMOTE_DELETE_PLATFORMS].sort()).toEqual(["linkedin", "x"]);
+  it("LinkedIn, X y YouTube (F9.8) se borran por la API; TikTok no (D9)", () => {
+    expect([...REMOTE_DELETE_PLATFORMS].sort()).toEqual(["linkedin", "x", "youtube"]);
     expect(REMOTE_DELETE_PLATFORMS.has("tiktok")).toBe(false);
   });
 });

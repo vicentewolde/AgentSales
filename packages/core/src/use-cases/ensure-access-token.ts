@@ -326,10 +326,11 @@ export async function ensureAccessToken(
 /**
  * Las plataformas con access token de vida corta y refresh token que rota (ADR-0029 punto 11, spec
  * F9 §4.7): el intento asegura el token antes de publicar con `ensureRotatingAccessToken`. X tiene
- * un token de 2 h (F9-T16) y TikTok uno de 24 h (T26). Mercado Libre tiene su propio camino
+ * un token de 2 h (F9-T16), TikTok uno de 24 h (T26) y YouTube uno de 1 h (F9.8; Google no suele
+ * rotar el refresh token: su cliente devuelve el mismo si no llega otro). Mercado Libre tiene su propio camino
  * (`ensureAccessToken`), anterior a F9.
  */
-export const ROTATING_TOKEN_PLATFORMS: ReadonlySet<Platform> = new Set(["x", "tiktok"]);
+export const ROTATING_TOKEN_PLATFORMS: ReadonlySet<Platform> = new Set(["x", "tiktok", "youtube"]);
 
 export type RotatingTokenDeps = {
   platformAccounts: Pick<

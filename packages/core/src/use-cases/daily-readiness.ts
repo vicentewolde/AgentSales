@@ -105,7 +105,11 @@ export async function getDailyReadiness(
     broker,
     effectiveMode,
     server,
-    networks: brandNetworks.length > 0 ? brandNetworks : POST_PLATFORMS,
+    // F9.8: YouTube solo en las marcas propias (ADR-0045); a las demás no se les sugiere.
+    networks:
+      brandNetworks.length > 0
+        ? brandNetworks
+        : POST_PLATFORMS.filter((platform) => platform !== "youtube" || broker.operatorOwned),
     accounts,
     workerSchedule,
     workerRunning,

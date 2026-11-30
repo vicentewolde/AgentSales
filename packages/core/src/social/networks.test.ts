@@ -102,6 +102,7 @@ describe("postTextLength", () => {
       linkedin: 3000,
       discord: 2000,
       tiktok: 2200,
+      youtube: 5000,
     });
   });
 });

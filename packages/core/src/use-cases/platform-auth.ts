@@ -21,6 +21,10 @@ const ACCESS_REJECTED = new Set([
   // TikTok (F9-T26): el token rechazado después de renovarlo una vez, o el acceso que el usuario
   // quitó a la app (`auth_removed`).
   "TIKTOK_AUTH_INVALID",
+  // YouTube (F9.8): el token rechazado después de renovarlo, o el refresh token que Google ya no
+  // acepta (`invalid_grant`).
+  "YOUTUBE_AUTH_INVALID",
+  "YOUTUBE_AUTH_EXPIRED",
 ]);
 
 export const isAccessRejected = (error: unknown): boolean =>

@@ -479,6 +479,19 @@ describe("checkPostContent: medios", () => {
     expect(codes("tiktok", "Video.", withMedia("video", 0, 1))).toEqual([]);
   });
 
+  it("YouTube (F9.8): solo video, y la primera línea es un título válido", () => {
+    expect(codes("youtube", "Fotos.", withMedia("image", 1))).toEqual(["MEDIA_NOT_SUPPORTED"]);
+    expect(codes("youtube", "Video.\n\nLa descripción.", withMedia("video", 0, 1))).toEqual([]);
+    expect(codes("youtube", "", withMedia("video", 0, 1))).toEqual(["YOUTUBE_TITLE"]);
+    expect(codes("youtube", `${"a".repeat(101)}\nok`, withMedia("video", 0, 1))).toEqual([
+      "YOUTUBE_TITLE",
+    ]);
+    expect(codes("youtube", "Uno <dos>\nok", withMedia("video", 0, 1))).toEqual(["YOUTUBE_TITLE"]);
+    expect(codes("youtube", `Título\n${"a ".repeat(2600)}`, withMedia("video", 0, 1))).toEqual([
+      "TOO_LONG",
+    ]);
+  });
+
   it("un carrusel de Instagram lleva de 2 a 10 imágenes; una imagen suelta, al menos una (F9-T13)", () => {
     expect(codes("instagram", "Fotos.", withMedia("carousel", 1))).toEqual(["MEDIA_REQUIREMENT"]);
     expect(codes("instagram", "Fotos.", withMedia("carousel", 2))).toEqual([]);

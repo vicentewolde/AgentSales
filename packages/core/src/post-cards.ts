@@ -201,6 +201,7 @@ const LIMIT_REASON: Readonly<Record<PostPlatform, (max: number) => string>> = {
   discord: (max) =>
     `Discord admite hasta ${max === 1 ? "1 archivo" : `${max} archivos`} por mensaje`,
   tiktok: (max) => `TikTok admite hasta ${images(max)} por post`,
+  youtube: (max) => `YouTube admite hasta ${images(max)} por post`,
 };
 
 export type CardImageLimit = {

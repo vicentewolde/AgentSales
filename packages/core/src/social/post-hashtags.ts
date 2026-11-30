@@ -14,6 +14,8 @@ export const ALWAYS_HASHTAG_PLATFORMS: readonly PostPlatform[] = [
   "x",
   "linkedin",
   "tiktok",
+  // F9.8: al final de la descripción.
+  "youtube",
 ];
 
 /** La regla de hashtags de una marca: los que siempre van y si la IA puede agregar otros. */

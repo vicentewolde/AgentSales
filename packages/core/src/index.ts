@@ -771,6 +771,7 @@ export type {
 export type { WorkerHeartbeatRepository } from "./ports/worker-heartbeat-repository.js";
 // X (F9-T16): la cuenta, el tope de gasto, el costo, el enlace del post y la conexión por OAuth.
 export type { XAuth, XCodeExchange, XUser } from "./ports/x-auth.js";
+export type { YouTubeAuth, YouTubeChannel, YouTubeCodeExchange } from "./ports/youtube-auth.js";
 export {
   canDraftPost,
   type Post,
@@ -1162,6 +1163,13 @@ export {
   connectTikTokAccount,
 } from "./use-cases/connect-tiktok-account.js";
 export {
+  assertYouTubeAllowed,
+  type ConnectYouTubeAccountDeps,
+  connectYouTubeAccount,
+  type SetYouTubePrivacyDeps,
+  setYouTubePrivacy,
+} from "./use-cases/connect-youtube-account.js";
+export {
   type CreateBrokerInput,
   createBroker,
 } from "./use-cases/create-broker.js";
@@ -1169,6 +1177,7 @@ export { type DailyReadinessDeps, getDailyReadiness } from "./use-cases/daily-re
 export {
   type DisconnectAccountDeps,
   disconnectAccount,
+  type TokenRevoker,
 } from "./use-cases/disconnect-account.js";
 export {
   type DraftPostDeps,
@@ -1592,3 +1601,20 @@ export {
   xSpendLimitReached,
 } from "./x/cost.js";
 export { parseXPostUrl, type XPostRef, xPostUrl } from "./x/post-url.js";
+// YouTube (F9.8, ADR-0045): la cuenta, el enlace del video y conectar el canal.
+export {
+  YOUTUBE_DEFAULT_PRIVACY,
+  YOUTUBE_PRIVACY_STATUSES,
+  YOUTUBE_SCOPE,
+  YOUTUBE_SCOPES,
+  type YouTubeAccountMeta,
+  type YouTubePrivacy,
+  youtubeAccountMetaSchema,
+  youtubePrivacyOf,
+} from "./youtube/account.js";
+export {
+  isYouTubeVideoId,
+  parseYouTubeVideoUrl,
+  youtubeShortUrl,
+  youtubeWatchUrl,
+} from "./youtube/url.js";

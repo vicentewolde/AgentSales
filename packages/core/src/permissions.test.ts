@@ -23,6 +23,8 @@ const BROKER_CAN: Readonly<Record<Permission, boolean>> = {
   "linkedin.connect": true,
   // F9-T26: conectar su TikTok.
   "tiktok.connect": true,
+  // F9.8 (ADR-0045): YouTube solo en las marcas propias, nunca un corredor.
+  "youtube.connect": false,
   "broker.settings": false,
   "brokers.create": false,
   // F9.5-T14: borrar un corredor es solo del administrador.

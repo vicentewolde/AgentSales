@@ -59,6 +59,8 @@ export const CONTENT_CHECK_SEVERITIES = {
   HASHTAG_NOT_IN_LIST: "warning",
   // F9.7 B8: una palabra mal escrita de una lista acotada por idioma (`social/spelling.ts`).
   SPELLING: "warning",
+  // F9.8: en YouTube la primera línea es el título (vacío, de más de 100 o con `<`/`>`).
+  YOUTUBE_TITLE: "error",
 } as const satisfies Record<string, (typeof CONTENT_CHECK_SEVERITY_LEVELS)[number]>;
 export type ContentCheckCode = keyof typeof CONTENT_CHECK_SEVERITIES;
 export type ContentCheckSeverity = (typeof CONTENT_CHECK_SEVERITY_LEVELS)[number];

@@ -219,6 +219,7 @@ describe("sendOnce", () => {
       OUTCOME_UNKNOWN,
       "IG_PUBLISH_OUTCOME_UNKNOWN",
       "ML_PUBLISH_OUTCOME_UNKNOWN",
+      "YOUTUBE_PUBLISH_OUTCOME_UNKNOWN",
     ]);
     expect(isOutcomeUnknown(new AppError(OUTCOME_UNKNOWN))).toBe(true);
     expect(isOutcomeUnknown(new AppError("IG_PUBLISH_OUTCOME_UNKNOWN"))).toBe(true);

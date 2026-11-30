@@ -45,6 +45,8 @@ const REFRESHABLE_PLATFORMS: ReadonlySet<Platform> = new Set([
   "portal_inmobiliario",
   "x",
   "tiktok",
+  // F9.8 (ADR-0045): Google no rota el refresh token, pero la política es la misma.
+  "youtube",
 ]);
 
 export type RefreshAccountTokensDeps = {
@@ -138,7 +140,7 @@ export async function refreshAccountToken(
   if (!REFRESHABLE_PLATFORMS.has(account.platform)) {
     throw new AppError(
       "ACCOUNT_REFRESH_UNSUPPORTED",
-      `El acceso de ${account.platform} no se refresca: solo el de Instagram, el de Mercado Libre, el de X y el de TikTok`,
+      `El acceso de ${account.platform} no se refresca: solo el de Instagram, el de Mercado Libre, el de X, el de TikTok y el de YouTube`,
       { details: { accountId, platform: account.platform } },
     );
   }
@@ -175,6 +177,7 @@ function refreshConnected(
       return refreshMercadoLibre(deps, account, options);
     case "x":
     case "tiktok":
+    case "youtube":
       return refreshRotating(deps, account, options);
     case "fb_marketplace":
     // F9: LinkedIn no tiene refresco y Discord no vence.

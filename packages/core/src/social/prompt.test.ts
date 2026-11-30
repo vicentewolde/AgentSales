@@ -197,7 +197,7 @@ describe("buildSocialPrompt", () => {
   });
 
   it("tiene versión propia, distinta de la de avisos", () => {
-    expect(SOCIAL_PROMPT_VERSION).toBe("social-post-v7");
+    expect(SOCIAL_PROMPT_VERSION).toBe("social-post-v8");
     // v2 (F9.5-T05): el estilo de una persona, sin muletillas de IA y con hashtags medidos.
     expect(SOCIAL_SYSTEM_PROMPT).toContain("Sin clichés de marketing ni muletillas");
     // v5 (2026-11-15): los hashtags que siempre van los pone el sistema; la IA agrega otros solo si

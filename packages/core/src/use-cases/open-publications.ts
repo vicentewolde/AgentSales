@@ -10,6 +10,7 @@ import {
 import type { Content } from "../content.js";
 import { isPostPlatform, type Language, type Platform, type PublicationFormat } from "../enums.js";
 import { AppError } from "../errors.js";
+import { PLATFORM_TEXT } from "../labels.js";
 import type { Listing } from "../listing.js";
 import type { Media } from "../media.js";
 import type { LockedRepositories } from "../ports/listing-lock.js";
@@ -268,6 +269,17 @@ const xVideo = (media: readonly Media[], language?: Language): Media | null => {
   return first === undefined ? null : variantOf(media, first.id, "x_video");
 };
 
+/**
+ * El video de un post para YouTube (F9.8, ADR-0045 punto 2): el **original** tal cual, sin recortar
+ * ni reducir, así YouTube decide si es un Short (vertical o cuadrado, hasta 3 min) o un video largo.
+ * Espera a que el procesamiento lo haya medido (ancho y alto): con eso el publisher sabe qué enlace
+ * guardar (`/shorts/` o `watch`).
+ */
+const youtubeVideo = (media: readonly Media[], language?: Language): Media | null => {
+  const first = firstVideo(media, language);
+  return first === undefined || first.width === null || first.height === null ? null : first;
+};
+
 const postMediaMissing = (platform: Platform, message: string) =>
   new AppError("CONTENT_NOT_READY", message, { details: { platform } });
 
@@ -363,7 +375,7 @@ export function postPublicationPlan(
   if (kind === "text") {
     // TikTok sin video: inalcanzable mientras la revisión lo frene antes con `MEDIA_NOT_SUPPORTED`
     // (como el `kind !== "video"` de más abajo); queda como segunda barrera (F9.5-T21).
-    if (platform === "tiktok") {
+    if (platform === "tiktok" || platform === "youtube") {
       throw postMediaMissing(platform, "Esta red necesita una imagen o un video: súbelos al post");
     }
     return { format: "post", mediaIds: [] };
@@ -374,15 +386,20 @@ export function postPublicationPlan(
         ? discordVideo(media, language)
         : platform === "x"
           ? xVideo(media, language)
-          : postVideo(media, language);
+          : platform === "youtube"
+            ? youtubeVideo(media, language)
+            : postVideo(media, language);
     if (video === null) {
       throw postMediaMissing(platform, MISSING_VIDEO);
     }
     return { format: "post", mediaIds: [video.id] };
   }
   // Inalcanzable mientras la revisión frene antes con `MEDIA_NOT_SUPPORTED` (F9.5-T21).
-  if (platform === "tiktok") {
-    throw postMediaMissing(platform, "TikTok publica solo video: súbelo al post");
+  if (platform === "tiktok" || platform === "youtube") {
+    throw postMediaMissing(
+      platform,
+      `${PLATFORM_TEXT[platform]} publica solo video: súbelo al post`,
+    );
   }
   const images = postFullImages(media, language);
   if (images.length === 0) {

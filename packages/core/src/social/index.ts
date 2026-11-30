@@ -17,6 +17,7 @@ export {
   type PostCheckContext,
   profileSources,
   unsupportedFacts,
+  youtubeTextProblems,
 } from "./check.js";
 export {
   connectCommand,
@@ -51,6 +52,7 @@ export {
 } from "./draft-texts.js";
 export { ENTRY_TESTS, type EntryTest, entryTestCodesText } from "./entry-tests.js";
 export {
+  codePointLength,
   DISCORD_MAX_FILES,
   escapeLinkedInText,
   INSTAGRAM_HASHTAGS_LIMIT,
@@ -62,11 +64,14 @@ export {
   neutralizeDiscordMentions,
   POST_TEXT_LIMITS,
   postTextLength,
+  splitYouTubeText,
   X_LINK_POST_COST_USD,
   X_MAX_IMAGES,
   X_POST_COST_USD,
   X_URL_WEIGHT,
   xWeightedLength,
+  YOUTUBE_DESCRIPTION_MAX_LENGTH,
+  YOUTUBE_TITLE_MAX_LENGTH,
 } from "./networks.js";
 export {
   addDays,

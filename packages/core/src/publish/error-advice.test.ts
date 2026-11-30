@@ -115,6 +115,12 @@ const F9_CONNECT_AND_RETIRE = [
   "RETIRE_DELETE_UNSUPPORTED",
   // F9.5-T09 (D9).
   "TIKTOK_DELETE_UNSUPPORTED",
+  // F9.8: conectar YouTube.
+  "YOUTUBE_NOT_CONFIGURED",
+  "YOUTUBE_PERMISSION_DENIED",
+  "YOUTUBE_NO_CHANNEL",
+  "YOUTUBE_AUTH_EXPIRED",
+  "YOUTUBE_APP_CREDENTIALS_INVALID",
 ];
 
 // Raros o de programación: el genérico basta (reintentar o descartar).

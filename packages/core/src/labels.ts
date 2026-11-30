@@ -84,6 +84,8 @@ export const PLATFORM_TEXT: Readonly<Record<Platform, string>> = {
   linkedin: "LinkedIn",
   discord: "Discord",
   tiktok: "TikTok",
+  // F9.8 (ADR-0045).
+  youtube: "YouTube",
 };
 
 /** Los idiomas de un perfil editorial y de un texto (F9). */
