@@ -758,6 +758,17 @@ describe("postPublicationPlan: el video de Discord (F9-T14, D8)", () => {
     // Las demás redes no la usan.
     expect(postPublicationPlan("instagram", "video", all).mediaIds).toEqual([reel.id]);
     expect(postPublicationPlan("x", "video", all).mediaIds).not.toContain(light.id);
+    // F9.8: YouTube sube el original tal cual, cuando ya está medido.
+    expect(() => postPublicationPlan("youtube", "video", all)).toThrow(
+      expect.objectContaining({ code: "CONTENT_NOT_READY" }),
+    );
+    const measured = all.map((item) =>
+      item.id === original.id ? { ...item, width: 1080, height: 1920, durationS: 120 } : item,
+    );
+    expect(postPublicationPlan("youtube", "video", measured).mediaIds).toEqual([original.id]);
+    expect(() => postPublicationPlan("youtube", "image", measured)).toThrow(
+      expect.objectContaining({ code: "CONTENT_NOT_READY" }),
+    );
   });
 });
 

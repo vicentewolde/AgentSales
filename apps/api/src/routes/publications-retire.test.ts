@@ -234,3 +234,89 @@ describe("POST /publications/:id/retire con deleteRemote en X y TikTok (F9.5-T09
     expect(t.current(publication.id)?.status).toBe("published");
   });
 });
+
+// F9.8-T03: YouTube se borra por la API (`videos.delete`, el doble aquí; las respuestas 204 y 404 de
+// Google están en el contrato del publisher) solo en vivo y con la cuenta en modo `api`.
+describe("POST /publications/:id/retire con deleteRemote en YouTube (F9.8-T03)", () => {
+  const VIDEO_ID = "abcDEF12345";
+
+  async function youtubeSetup(
+    options: { publishMode?: PublishMode; mode?: "api" | "manual" } = {},
+  ) {
+    const t = await createPostPublicationScenario({
+      kind: "video",
+      images: 0,
+      video: true,
+      texts: [{ platform: "youtube", language: "es" }],
+      accounts: [
+        {
+          platform: "youtube",
+          meta: {
+            mode: options.mode ?? "api",
+            privacy: "unlisted",
+            accessTokenExpiresAt: new Date(Date.now() + 50 * 60_000).toISOString(),
+          },
+        },
+      ],
+    });
+    const started = await t.toPublishing(t.publicationOf("youtube"));
+    const publication = await t.publications.transition(
+      started.id,
+      { from: "publishing", to: "published", changes: { externalId: VIDEO_ID } },
+      { actor: "system", payload: { mode: "live" } },
+    );
+    const removed: Array<{ ref: PublishedRef; token: string }> = [];
+    const app = adminApp(
+      testDeps({
+        brokers: t.repos.brokers,
+        posts: t.posts,
+        publications: t.publications,
+        platformAccounts: t.platformAccounts,
+        lock: t.lock,
+        postLock: t.postLock,
+        publishMode: options.publishMode ?? "live",
+        operationsFor: (platform) =>
+          platform === "youtube"
+            ? {
+                async remove(ref, ctx) {
+                  removed.push({ ref, token: await ctx.accessToken() });
+                },
+              }
+            : undefined,
+      }),
+    );
+    const retire = () =>
+      app.request(`/publications/${publication.id}/retire`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deleteRemote: true }),
+      });
+    return { t, publication, removed, retire };
+  }
+
+  it("en vivo y en modo api: borra el video y la deja retirada", async () => {
+    const { t, publication, removed, retire } = await youtubeSetup();
+    const response = await retire();
+    expect(response.status).toBe(200);
+    expect(removed).toEqual([
+      { ref: { externalId: VIDEO_ID, progress: null }, token: POST_SCENARIO_TOKEN },
+    ]);
+    expect(t.current(publication.id)?.status).toBe("unpublished");
+  });
+
+  it("en simulación: 409 PUBLISH_MODE_MISMATCH sin llamar", async () => {
+    const { removed, retire } = await youtubeSetup({ publishMode: "dry-run" });
+    const response = await retire();
+    expect(response.status).toBe(409);
+    expect(await codeOf(response)).toBe("PUBLISH_MODE_MISMATCH");
+    expect(removed).toEqual([]);
+  });
+
+  it("con la cuenta a mano: 409 RETIRE_DELETE_UNSUPPORTED sin llamar", async () => {
+    const { removed, retire } = await youtubeSetup({ mode: "manual" });
+    const response = await retire();
+    expect(response.status).toBe(409);
+    expect(await codeOf(response)).toBe("RETIRE_DELETE_UNSUPPORTED");
+    expect(removed).toEqual([]);
+  });
+});

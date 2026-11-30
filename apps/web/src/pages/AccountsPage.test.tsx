@@ -3,6 +3,7 @@ import {
   fakeInstagramAuth,
   fakeMercadoLibreAuth,
   TEST_ML_REDIRECT_URI,
+  unconfiguredYouTubeAuth,
 } from "@agentsales/api/testing";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -773,6 +774,48 @@ describe("panel: Cuentas de las redes de posts (F9-T19)", () => {
     for (const name of ["Mercado Libre (Portal Inmobiliario)", "Facebook Marketplace"]) {
       expect(within(marca).queryByRole("region", { name }), name).toBeNull();
     }
+  });
+
+  it("YouTube (F9.8): solo en una marca propia y para el administrador; sin el par, dice qué falta", async () => {
+    const h = harness({
+      deps: {
+        youtube: {
+          auth: unconfiguredYouTubeAuth(),
+          configured: true,
+          secureCookie: false,
+          startUrl: "http://localhost:8787/api/oauth/youtube/start",
+        },
+      },
+    });
+    const own = await h.brokers.create(brokerData("propia"), { kind: "brand" });
+    await h.brokers.setSettings(own.id, { operatorOwned: true });
+    await h.brokers.create(brokerData("cliente"), { kind: "brand" });
+    h.renderApp("/cuentas");
+
+    const propia = await screen.findByRole("region", { name: /propia/ });
+    const link = within(propia).getByRole("link", { name: "Conectar YouTube de Marca propia" });
+    expect(link.getAttribute("href")).toBe(
+      "http://localhost:8787/api/oauth/youtube/start?broker=propia",
+    );
+    expect(within(propia).getByRole("region", { name: "YouTube" }).textContent).toContain(
+      "no listados",
+    );
+    // Una marca que no es propia no ve YouTube.
+    const cliente = screen.getByRole("region", { name: /cliente/ });
+    expect(within(cliente).queryByRole("region", { name: "YouTube" })).toBeNull();
+  });
+
+  it("YouTube (F9.8): un usuario de la marca propia lo ve, pero lo pide al administrador", async () => {
+    const h = harness();
+    const own = await h.brokers.create(brokerData("propia"), { kind: "brand" });
+    await h.brokers.setSettings(own.id, { operatorOwned: true });
+    h.signInAsBroker(own.id);
+    h.renderApp("/cuentas");
+
+    const section = await screen.findByRole("region", { name: /propia/ });
+    const youtube = within(section).getByRole("region", { name: "YouTube" });
+    expect(within(youtube).queryByRole("link")).toBeNull();
+    expect(youtube.textContent).toContain("Pídele al administrador que la conecte.");
   });
 
   it("un corredor de propiedades con una cuenta de marca ya conectada la ve para desconectarla, sin ofrecer conectar (F9.5-T20)", async () => {

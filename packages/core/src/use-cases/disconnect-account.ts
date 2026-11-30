@@ -1,3 +1,5 @@
+import type { AbortSignalLike } from "../abort.js";
+import type { Platform } from "../enums.js";
 import { AppError } from "../errors.js";
 import { manualConfirmPending, marketplaceProfileActionPending } from "../marketplace/limits.js";
 import {
@@ -9,8 +11,19 @@ import type { JobQueue } from "../ports/job-queue.js";
 import type { PlatformAccountRepository } from "../ports/platform-account-repository.js";
 import type { PublicationRepository } from "../ports/publication-repository.js";
 
+/** Revoca un token en la plataforma al desconectar (F9.8: YouTube, `oauth2.googleapis.com/revoke`). */
+export type TokenRevoker = {
+  revoke(token: string, options?: { signal?: AbortSignalLike }): Promise<void>;
+};
+
 export type DisconnectAccountDeps = {
-  platformAccounts: Pick<PlatformAccountRepository, "get" | "disconnect">;
+  /** `getCredentials`: el token que se revoca en la plataforma antes de borrarlo (F9.8). */
+  platformAccounts: Pick<PlatformAccountRepository, "get" | "disconnect" | "getCredentials">;
+  /**
+   * Las plataformas que exigen revocar el acceso al desconectar (F9.8: YouTube, por la política de
+   * YouTube API Services). Sin la de la plataforma, no se revoca nada (las demás redes).
+   */
+  revokers?: Readonly<Partial<Record<Platform, TokenRevoker>>>;
   /** Marketplace: para no desconectar con un formulario esperando el clic final (spec F5 §4.2). */
   publications: Pick<PublicationRepository, "listByStatus">;
   /** Marketplace: el borrado del perfil lo hace el worker (`marketplace.profile`, ADR-0017). */
@@ -41,10 +54,19 @@ export type DisconnectAccountDeps = {
  *   `forget` detrás de un login en curso espera su turno, y ese login no conecta (vio la
  *   desconexión). Se encola también si ya estaba desconectada (idempotente: repara un borrado que
  *   falló). Después, la cuenta pasa a `revoked`.
+ *
+ * YouTube (F9.8, ADR-0045 punto 7): con credenciales, **antes** de borrarlas revoca el acceso en
+ * Google (el refresh token, que revoca también el de acceso). Un token que Google ya no reconoce
+ * cuenta como revocado; si Google no responde, el error sube (reintentable) y la cuenta sigue
+ * conectada, para no borrar un acceso que sigue vivo en Google.
  */
 export async function disconnectAccount(
   deps: DisconnectAccountDeps,
-  { accountId, confirmed = false }: { accountId: string; confirmed?: boolean },
+  {
+    accountId,
+    confirmed = false,
+    signal,
+  }: { accountId: string; confirmed?: boolean; signal?: AbortSignalLike },
 ): Promise<PlatformAccount> {
   const account = await deps.platformAccounts.get(accountId);
   if (account === null) {
@@ -85,6 +107,12 @@ export async function disconnectAccount(
       );
       if (queued === null) throw marketplaceProfileActionPending(account.brokerId);
     }
+  }
+  const revoker = deps.revokers?.[account.platform];
+  if (revoker !== undefined && account.hasCredentials) {
+    const credentials = await deps.platformAccounts.getCredentials(accountId);
+    const token = credentials.refreshToken ?? credentials.accessToken;
+    if (token !== undefined) await revoker.revoke(token, signal === undefined ? {} : { signal });
   }
   return account.status === "revoked" && !account.hasCredentials
     ? account

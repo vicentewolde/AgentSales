@@ -326,10 +326,11 @@ export async function ensureAccessToken(
 /**
  * Las plataformas con access token de vida corta y refresh token que rota (ADR-0029 punto 11, spec
  * F9 §4.7): el intento asegura el token antes de publicar con `ensureRotatingAccessToken`. X tiene
- * un token de 2 h (F9-T16) y TikTok uno de 24 h (T26). Mercado Libre tiene su propio camino
+ * un token de 2 h (F9-T16), TikTok uno de 24 h (T26) y YouTube uno de 1 h (F9.8; Google no suele
+ * rotar el refresh token: su cliente devuelve el mismo si no llega otro). Mercado Libre tiene su propio camino
  * (`ensureAccessToken`), anterior a F9.
  */
-export const ROTATING_TOKEN_PLATFORMS: ReadonlySet<Platform> = new Set(["x", "tiktok"]);
+export const ROTATING_TOKEN_PLATFORMS: ReadonlySet<Platform> = new Set(["x", "tiktok", "youtube"]);
 
 export type RotatingTokenDeps = {
   platformAccounts: Pick<
@@ -369,7 +370,8 @@ const rotatingMissingRefreshToken = (accountId: string) =>
  *    disparada, `TOKEN_REFRESH_ABORTED` (reintentable) sin llamar; y si no, entra al candado de
  *    credenciales, vuelve a mirar la cuenta y el token y solo entonces renueva **una** vez. Guarda
  *    el par, `tokenRefreshedAt`, `accessTokenExpiresAt` y `token_expires_at` (el vencimiento del
- *    refresh token, si la plataforma lo informa) **antes** de devolver el token.
+ *    refresh token si la plataforma lo informa; si no, el que ya tenía) **antes** de devolver el
+ *    token.
  * Un refresh token rechazado (`isRejected`) deja la cuenta `expired` dentro del candado y es
  * `TOKEN_REFRESH_REJECTED` (no reintentable: reconectar); la red, el tope y el candado ocupado
  * (`ACCOUNT_LOCK_TIMEOUT`) suben sin cambiarla. Riesgo aceptado (ADR-0015): si la plataforma rotó
@@ -461,7 +463,9 @@ export async function ensureRotatingAccessToken(
             accessToken: refreshed.accessToken,
             refreshToken: refreshed.refreshToken,
           },
-          tokenExpiresAt: refreshed.refreshTokenExpiresAt,
+          // Si la plataforma no informa el vencimiento del refresh token al renovar (Google lo da
+          // al conectar con la app en Testing, y no siempre al renovar), se conserva el anterior.
+          tokenExpiresAt: refreshed.refreshTokenExpiresAt ?? current.tokenExpiresAt,
           meta: {
             tokenRefreshedAt: refreshedAt.toISOString(),
             accessTokenExpiresAt: refreshed.accessTokenExpiresAt.toISOString(),

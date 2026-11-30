@@ -25,6 +25,8 @@ import {
   type Platform,
   POST_PLATFORMS,
   tokenStdinCommand,
+  YOUTUBE_PRIVACY_STATUSES,
+  type YouTubePrivacy,
 } from "@agentsales/core";
 import type { Command } from "commander";
 import { z } from "zod";
@@ -171,11 +173,12 @@ const CONNECT_ORDER: readonly Platform[] = [
   "linkedin",
   "x",
   "tiktok",
+  "youtube",
 ];
 
 /**
  * Cómo se conecta cada plataforma (F9-T19): el comando de la CLI, y lo que necesita. Instagram,
- * LinkedIn, X y TikTok también tienen su botón en Cuentas del panel.
+ * LinkedIn, X, TikTok y YouTube también tienen su botón en Cuentas del panel.
  */
 const CONNECT_HINT: Readonly<Record<Platform, string>> = {
   instagram:
@@ -187,6 +190,8 @@ const CONNECT_HINT: Readonly<Record<Platform, string>> = {
   linkedin: "pnpm -s cli accounts connect linkedin --broker <slug> (queda a mano)",
   x: "pnpm -s cli accounts connect x --broker <slug> (con tope de gasto: accounts spend-limit)",
   tiktok: "pnpm -s cli accounts connect tiktok --broker <slug> (el video queda como borrador)",
+  youtube:
+    "pnpm -s cli accounts connect youtube --broker <slug> (solo marcas propias; sube no listado: accounts youtube-privacy)",
 };
 
 export type ConnectOptions = {
@@ -297,6 +302,53 @@ async function connectTikTok(deps: AccountsDeps, broker: string): Promise<number
     ),
   );
   deps.print(c.dim("→ Al terminar, revisa la cuenta con: agentsales accounts"));
+  return 0;
+}
+
+/**
+ * `agentsales accounts connect youtube --broker <slug>` (F9.8, ADR-0045): el canal de YouTube de
+ * una **marca propia** se conecta con el OAuth de Google en el navegador, como TikTok. Imprime y
+ * abre el inicio que da la API (`connect.youtube.startUrl`) con el corredor; el navegador necesita
+ * la sesión del panel (de administrador) en ese host. Si el corredor no es propio, la API responde
+ * 403. Sin el par de la app, `YOUTUBE_NOT_CONFIGURED`; un servidor anterior a YouTube,
+ * `YOUTUBE_NOT_SUPPORTED`.
+ */
+async function connectYouTube(deps: AccountsDeps, broker: string): Promise<number> {
+  const c = deps.colors;
+  const { connect } = await unwrap(
+    deps.client.accounts.$get({ query: {} }),
+    accountListResponseSchema,
+  );
+  if (connect.youtube === undefined) {
+    throw new CliError(
+      "YOUTUBE_NOT_SUPPORTED",
+      "El servidor todavía no tiene YouTube",
+      "Actualiza el servidor (docs/10-despliegue.md)",
+    );
+  }
+  if (!connect.youtube.allowed) {
+    throw new CliError("FORBIDDEN", "YouTube lo conecta el administrador, en una marca propia");
+  }
+  if (!connect.youtube.configured) {
+    throw new CliError(
+      "YOUTUBE_NOT_CONFIGURED",
+      "A la API le falta la app de Google (YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET)",
+      "Crea el cliente web en console.cloud.google.com con la YouTube Data API v3, anota YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET y YOUTUBE_REDIRECT_URI en el .env de la API y reiníciala (docs/integraciones/youtube.md §8)",
+    );
+  }
+  const url = `${connect.youtube.startUrl}?broker=${encodeURIComponent(broker)}`;
+  deps.print(`Abre este enlace para conectar YouTube: ${url}`);
+  deps.openUrl(url);
+  deps.print(
+    c.dim(
+      "  En ese navegador necesitas la sesión del panel. Elige el canal de la marca y deja marcado el permiso de administrar tus videos",
+    ),
+  );
+  deps.print(
+    c.dim(
+      "→ Los videos suben no listados; para que salgan públicos: agentsales accounts youtube-privacy <id> public (después de la prueba E3)",
+    ),
+  );
   return 0;
 }
 
@@ -635,11 +687,12 @@ export function runConnect(deps: AccountsDeps, platform: string, options: Connec
       channel !== "marketplace" &&
       channel !== "discord" &&
       channel !== "linkedin" &&
-      channel !== "tiktok"
+      channel !== "tiktok" &&
+      channel !== "youtube"
     ) {
       throw new CliError(
         "PLATFORM_INVALID",
-        `Se conecta instagram, mercadolibre, marketplace, discord, linkedin, x o tiktok: "${platform}"`,
+        `Se conecta instagram, mercadolibre, marketplace, discord, linkedin, x, tiktok o youtube: "${platform}"`,
       );
     }
     // Instagram a mano (F9.6, ADR-0041): `--manual --handle <usuario>`, sin el token.
@@ -673,7 +726,7 @@ export function runConnect(deps: AccountsDeps, platform: string, options: Connec
     if (foreign !== null) {
       throw new CliError(
         "OPTION_NOT_FOR_PLATFORM",
-        `${foreign} no es para ${channel}${options.manual && channel === "marketplace" ? " a mano" : ""}: Instagram usa --token-stdin; Mercado Libre, --url-stdin; Marketplace, --label (o --manual, sin --label); Instagram a mano de una marca, --manual --handle; Discord, --webhook-stdin; LinkedIn, X y TikTok, ninguna`,
+        `${foreign} no es para ${channel}${options.manual && channel === "marketplace" ? " a mano" : ""}: Instagram usa --token-stdin; Mercado Libre, --url-stdin; Marketplace, --label (o --manual, sin --label); Instagram a mano de una marca, --manual --handle; Discord, --webhook-stdin; LinkedIn, X, TikTok y YouTube, ninguna`,
       );
     }
     if (options.broker === undefined) {
@@ -683,6 +736,7 @@ export function runConnect(deps: AccountsDeps, platform: string, options: Connec
     if (channel === "discord") return connectDiscord(deps, broker, options.webhookStdin === true);
     if (channel === "linkedin") return connectLinkedIn(deps, broker);
     if (channel === "tiktok") return connectTikTok(deps, broker);
+    if (channel === "youtube") return connectYouTube(deps, broker);
     if (channel === "mercadolibre")
       return connectMercadoLibre(deps, broker, options.urlStdin === true);
     if (channel === "instagram" && options.manual)
@@ -953,6 +1007,65 @@ export function runMode(deps: AccountsDeps, id: string, mode: string, options: M
   });
 }
 
+export type YouTubePrivacyOptions = { yes?: boolean };
+
+/** Las privacidades de YouTube, como las ve el operador. */
+const YOUTUBE_PRIVACY_TEXT: Readonly<Record<YouTubePrivacy, string>> = {
+  public: "públicos",
+  unlisted: "no listados",
+  private: "privados",
+};
+
+/**
+ * `agentsales accounts youtube-privacy <id> public|unlisted|private [--yes]` (F9.8, ADR-0045 punto
+ * 5; administrador): con qué privacidad suben los videos de una cuenta de YouTube. Pregunta antes de
+ * `public` (salvo `--yes`): hazlo después de la prueba E3. No cambia los videos ya subidos.
+ */
+export function runYouTubePrivacy(
+  deps: AccountsDeps,
+  id: string,
+  privacy: string,
+  options: YouTubePrivacyOptions = {},
+) {
+  const c = deps.colors;
+  return guarded(deps, async () => {
+    const accountId = accountIdOf(id);
+    const wanted = privacy.trim().toLowerCase();
+    if (!(YOUTUBE_PRIVACY_STATUSES as readonly string[]).includes(wanted)) {
+      throw new CliError(
+        "PRIVACY_INVALID",
+        `La privacidad es public, unlisted o private: "${privacy}"`,
+      );
+    }
+    const target = wanted as YouTubePrivacy;
+    if (target === "public" && !options.yes) {
+      const confirmed = await deps.confirm(
+        "¿Subir los videos públicos? Desde ahora cada video de esta cuenta saldrá visible para todos. Hazlo solo después de la prueba E3 (docs/integraciones/youtube.md).",
+      );
+      if (!confirmed) {
+        deps.printError(
+          c.yellow("No se cambió la privacidad: confirma en la terminal o usa --yes"),
+        );
+        return 1;
+      }
+    }
+    const { account, changed } = await unwrap(
+      deps.client.accounts[":id"]["youtube-privacy"].$post({
+        param: { id: accountId },
+        json: { privacy: target },
+      }),
+      accountModeResponseSchema,
+    );
+    const text = YOUTUBE_PRIVACY_TEXT[target];
+    deps.print(
+      changed
+        ? `${c.green("✓")} Los videos de ${account.displayName} (YouTube) suben ${text}`
+        : `Sin cambios: los videos de ${account.displayName} (YouTube) ya subían ${text}`,
+    );
+    return 0;
+  });
+}
+
 export type DisconnectOptions = { yes?: boolean };
 
 /** El id de una cuenta: un uuid, como lo muestra `agentsales accounts`. */
@@ -1044,15 +1157,18 @@ export function register(program: Command, ctx: CliContext): void {
   const accounts = program
     .command("accounts")
     .description(
-      "Cuentas conectadas (Instagram, Mercado Libre, Marketplace, Discord, LinkedIn, X y TikTok): estado, vencimiento y cómo conectar las que faltan",
+      "Cuentas conectadas (Instagram, Mercado Libre, Marketplace, Discord, LinkedIn, X, TikTok y YouTube): estado, vencimiento y cómo conectar las que faltan",
     )
     .action(() => exitWith(() => runAccounts(deps())));
   accounts
     .command("connect")
     .description(
-      "Conecta una cuenta: Instagram con el token de Generate token (o su OAuth con HTTPS); Mercado Libre con el enlace y la dirección de vuelta pegada; Marketplace iniciando sesión en una ventana de Chromium; Discord con la URL del webhook pegada (--webhook-stdin); LinkedIn, X y TikTok con su OAuth en el navegador donde tienes el panel abierto. Si a la API le falta la app de una red, dice qué variable anotar en .env (docs/08-guia-operador.md)",
+      "Conecta una cuenta: Instagram con el token de Generate token (o su OAuth con HTTPS); Mercado Libre con el enlace y la dirección de vuelta pegada; Marketplace iniciando sesión en una ventana de Chromium; Discord con la URL del webhook pegada (--webhook-stdin); LinkedIn, X, TikTok y YouTube (solo marcas propias) con su OAuth en el navegador donde tienes el panel abierto. Si a la API le falta la app de una red, dice qué variable anotar en .env (docs/08-guia-operador.md)",
     )
-    .argument("<canal>", "instagram, mercadolibre, marketplace, discord, linkedin, x o tiktok")
+    .argument(
+      "<canal>",
+      "instagram, mercadolibre, marketplace, discord, linkedin, x, tiktok o youtube",
+    )
     .addHelpText(
       "after",
       `
@@ -1061,6 +1177,7 @@ Ejemplos:
   pnpm -s cli accounts connect linkedin --broker vinny   (queda a mano: accounts mode <id> api, con S2 y S3)
   pnpm -s cli accounts connect x --broker agentpey       (tope de gasto: accounts spend-limit <id> <dólares>)
   pnpm -s cli accounts connect tiktok --broker agentpey  (el video llega como borrador a la app)
+  pnpm -s cli accounts connect youtube --broker agentpey (solo marcas propias; sube no listado)
   pnpm -s cli accounts connect instagram --broker agentpey --manual --handle agentpey  (a mano, sin token; solo marcas)`,
     )
     .option("--broker <slug>", "corredor de la cuenta")
@@ -1110,13 +1227,25 @@ Ejemplos:
   accounts
     .command("mode")
     .description(
-      "Cómo publica una cuenta de LinkedIn, X, Discord o TikTok: manual (deja el texto listo) o api (pregunta antes de api)",
+      "Cómo publica una cuenta de LinkedIn, X, Discord, TikTok o YouTube: manual (deja el texto listo) o api (pregunta antes de api)",
     )
     .argument("<id>", "id de la cuenta (agentsales accounts)")
     .argument("<modo>", "manual o api")
     .option("--yes", "no pide confirmación al pasar a api")
     .action((id: string, mode: string, options: ModeOptions) =>
       exitWith(() => runMode(deps(), id, mode, options)),
+    );
+  // F9.8: la privacidad de los videos de una cuenta de YouTube (administrador).
+  accounts
+    .command("youtube-privacy")
+    .description(
+      "YouTube: con qué privacidad suben los videos de la cuenta (public, unlisted o private; pregunta antes de public)",
+    )
+    .argument("<id>", "id de la cuenta de YouTube (agentsales accounts)")
+    .argument("<privacidad>", "public, unlisted o private")
+    .option("--yes", "no pide confirmación al pasar a public")
+    .action((id: string, privacy: string, options: YouTubePrivacyOptions) =>
+      exitWith(() => runYouTubePrivacy(deps(), id, privacy, options)),
     );
   accounts
     .command("disconnect")

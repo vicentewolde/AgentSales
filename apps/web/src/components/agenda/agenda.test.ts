@@ -85,6 +85,7 @@ describe("recentPublications: sin enlace", () => {
             x: [],
             discord: [],
             tiktok: [],
+            youtube: [],
             linkedin: [
               cell({ id: "sin" }),
               cell({

@@ -19,6 +19,7 @@ const NETWORKS = {
   x: "X_",
   discord: "DISCORD_",
   tiktok: "TIKTOK_",
+  youtube: "YOUTUBE_",
 } as const;
 
 /**
@@ -54,6 +55,11 @@ const VALIDATION_ISSUES = new Set([
   "TIKTOK_VIDEO_TOO_LARGE",
   "TIKTOK_VIDEO_TOO_LONG",
   "TIKTOK_TEXT_TOO_LONG",
+  "YOUTUBE_VIDEO_REQUIRED",
+  "YOUTUBE_ONE_VIDEO_ONLY",
+  "YOUTUBE_VIDEO_TOO_LARGE",
+  "YOUTUBE_TITLE_INVALID",
+  "YOUTUBE_DESCRIPTION_INVALID",
 ]);
 
 const here = fileURLToPath(new URL(".", import.meta.url));

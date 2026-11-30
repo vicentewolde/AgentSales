@@ -5,6 +5,7 @@ import { parseMarketplaceItemUrl } from "../marketplace/url.js";
 import { parsePortalItemRef } from "../portal/item-url.js";
 import { parseTikTokVideoUrl } from "../tiktok/url.js";
 import { parseXPostUrl } from "../x/post-url.js";
+import { parseYouTubeVideoUrl } from "../youtube/url.js";
 
 /**
  * `https://` + un host (letras, dígitos, puntos y guiones; sin usuario, clave ni puerto) + una ruta
@@ -76,6 +77,7 @@ export type PublishedRefFromUrl = { externalId: string; url: string | null };
  *   `PUBLISHED_URL_INVALID`);
  * - TikTok: `parseTikTokVideoUrl` (el id del video; el borrador lo publica el operador en la app,
  *   F9-T26; `PUBLISHED_URL_INVALID`, también con un enlace corto);
+ * - YouTube: `parseYouTubeVideoUrl` (el id del video, F9.8; `PUBLISHED_URL_INVALID`);
  * - Portal Inmobiliario: `parsePortalItemRef` (el id del ítem, `MLC…`, el mismo que guarda el
  *   publisher, desde un enlace de Portal o de Mercado Libre, o solo el id, sin enlace; F9.5-T04a;
  *   `PUBLISHED_URL_INVALID`);
@@ -104,6 +106,11 @@ export function parsePublishedUrl(platform: Platform, value: string): PublishedR
   }
   if (platform === "tiktok") {
     const video = parseTikTokVideoUrl(value);
+    return { externalId: video.videoId, url: video.url };
+  }
+  // F9.8: el id del video, el mismo que guarda el publisher (con él se borra).
+  if (platform === "youtube") {
+    const video = parseYouTubeVideoUrl(value);
     return { externalId: video.videoId, url: video.url };
   }
   if (platform === "portal_inmobiliario") {

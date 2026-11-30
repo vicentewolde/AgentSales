@@ -43,7 +43,7 @@ const row = (x: Pub[], instagram: Pub[] = []): TrackingPostRow => ({
     kind: "image",
     plannedAt: null,
   },
-  cells: { instagram, x, linkedin: [], discord: [], tiktok: [] },
+  cells: { instagram, x, linkedin: [], discord: [], tiktok: [], youtube: [] },
 });
 
 describe("postProgress: en qué va un post", () => {

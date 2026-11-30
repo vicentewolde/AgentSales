@@ -70,6 +70,7 @@ import {
   TONE_MAX,
   USER_ROLES,
   WEEK_PROBLEM_KINDS,
+  YOUTUBE_PRIVACY_STATUSES,
 } from "@agentsales/core";
 import { z } from "zod";
 
@@ -812,6 +813,11 @@ export const platformAccountViewSchema = z.object({
    */
   spendLimitUsd: z.number().nonnegative().optional(),
   /**
+   * YouTube (F9.8, ADR-0045 punto 5): con qué privacidad suben los videos de la cuenta
+   * (`meta.privacy`; `unlisted` al conectar). Ausente en las demás plataformas.
+   */
+  youtubePrivacy: z.enum(YOUTUBE_PRIVACY_STATUSES).optional(),
+  /**
    * Las redes de contenido de marca con modo por cuenta (ADR-0029 punto 9; LinkedIn desde F9-T15):
    * `manual` (deja el texto listo y se publica a mano) o `api`; `null` en las demás plataformas.
    */
@@ -876,6 +882,20 @@ export const accountListResponseSchema = z.object({
      * panel y la CLI abren con `?broker=<slug>`. Siempre presente desde F9-T19.
      */
     tiktok: z.object({ configured: z.boolean(), startUrl: z.url({ protocol: /^https?$/ }) }),
+    /**
+     * YouTube (F9.8, ADR-0045): `configured` si la API tiene el par de la app (sin él, el inicio
+     * vuelve al panel con `YOUTUBE_NOT_CONFIGURED`), el inicio del OAuth
+     * (`/api/oauth/youtube/start`) y si **este** usuario puede conectarlo (`allowed`: el
+     * administrador; el corredor de la lista además tiene que ser propio, lo dice cada cuenta).
+     * Opcional para una CLI o un panel más nuevos que el servidor.
+     */
+    youtube: z
+      .object({
+        configured: z.boolean(),
+        startUrl: z.url({ protocol: /^https?$/ }),
+        allowed: z.boolean(),
+      })
+      .optional(),
   }),
 });
 export type AccountListResponse = z.infer<typeof accountListResponseSchema>;
@@ -969,6 +989,15 @@ export type DiscordConnectBody = z.infer<typeof discordConnectBodySchema>;
 export const accountModeBodySchema = z.object({ mode: z.enum(["api", "manual"]) }).strict();
 export type AccountModeBody = z.infer<typeof accountModeBodySchema>;
 
+/**
+ * `POST /accounts/:id/youtube-privacy` (F9.8, ADR-0045 punto 5): con qué privacidad suben los
+ * videos de una cuenta de YouTube (solo el administrador; `public` después de la prueba E3).
+ */
+export const youtubePrivacyBodySchema = z
+  .object({ privacy: z.enum(YOUTUBE_PRIVACY_STATUSES) })
+  .strict();
+export type YouTubePrivacyBody = z.infer<typeof youtubePrivacyBodySchema>;
+
 /** La respuesta de cambiar el modo: la cuenta y si cambió. */
 export const accountModeResponseSchema = z.object({
   account: platformAccountViewSchema,
@@ -1060,6 +1089,8 @@ export const OAUTH_REDIRECT_ERRORS = [
   "X_NOT_CONFIGURED",
   // F9-T26: a la API le falta el par de la app de TikTok.
   "TIKTOK_NOT_CONFIGURED",
+  // F9.8: a la API le falta el par de la app de Google (YouTube).
+  "YOUTUBE_NOT_CONFIGURED",
   "BROKER_NOT_FOUND",
   "INTERNAL_ERROR",
 ] as const;
@@ -1069,7 +1100,14 @@ export type OAuthRedirectError = (typeof OAUTH_REDIRECT_ERRORS)[number];
  * El proveedor con que vuelve el OAuth (`/cuentas?proveedor=…`, F8-T19): sin él, Instagram (la vuelta
  * de F3). Cambia el texto del aviso del panel.
  */
-export const OAUTH_PROVIDERS = ["instagram", "mercadolibre", "linkedin", "x", "tiktok"] as const;
+export const OAUTH_PROVIDERS = [
+  "instagram",
+  "mercadolibre",
+  "linkedin",
+  "x",
+  "tiktok",
+  "youtube",
+] as const;
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
 
 // --- F6-T10: calendario, la propiedad, Portal y el seguimiento (spec F6 §4.13) ---
@@ -1196,6 +1234,8 @@ export const trackingPostRowSchema = z.object({
     linkedin: z.array(trackingPublicationSchema),
     discord: z.array(trackingPublicationSchema),
     tiktok: z.array(trackingPublicationSchema),
+    // F9.8: vacío si el servidor es anterior a YouTube.
+    youtube: z.array(trackingPublicationSchema).default([]),
   }),
 });
 /** Las propiedades (`rows`) y, desde F9-T08, los posts del alcance (`posts`), en el mismo pedido. */

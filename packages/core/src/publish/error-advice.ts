@@ -129,6 +129,8 @@ const ADVICE: Readonly<Record<string, string>> = {
     "Falta X_CLIENT_ID o X_CLIENT_SECRET en .env: agrégalos y reinicia la API (docs/integraciones/x.md).",
   TIKTOK_NOT_CONFIGURED:
     "Falta TIKTOK_CLIENT_KEY o TIKTOK_CLIENT_SECRET en .env: agrégalos y reinicia la API (docs/integraciones/tiktok.md).",
+  YOUTUBE_NOT_CONFIGURED:
+    "Falta YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET o YOUTUBE_REDIRECT_URI en .env: agrégalos y reinicia la API (docs/integraciones/youtube.md).",
   OAUTH_DENIED: "Rechazaste los permisos en la red: vuelve a conectar y acéptalos.",
   OAUTH_STATE_INVALID:
     "El enlace de conexión venció o se abrió en otro navegador: vuelve a conectar desde el principio.",
@@ -224,6 +226,41 @@ const ADVICE: Readonly<Record<string, string>> = {
     "TikTok no reconoce la app: revisa TIKTOK_CLIENT_KEY y TIKTOK_CLIENT_SECRET en .env y reinicia.",
   TIKTOK_REQUEST_REJECTED: "Corrige lo que dice el mensaje (el video) y reintenta.",
   TIKTOK_MEDIA_UNAVAILABLE: RETRY_LATER,
+  // YouTube (F9.8, ADR-0045): el canal de una marca propia, con la subida resumible.
+  YOUTUBE_AUTH_INVALID: RECONNECT,
+  YOUTUBE_AUTH_EXPIRED:
+    "Google ya no acepta el acceso del canal (venció o se revocó; en modo Testing dura 7 días): reconecta con accounts connect youtube y reintenta.",
+  YOUTUBE_PERMISSION_DENIED:
+    "Reconecta YouTube con accounts connect youtube y deja marcado el permiso de administrar tus videos.",
+  YOUTUBE_NO_CHANNEL:
+    "Esa cuenta de Google no tiene canal de YouTube: crea el canal (o elige el de la marca al conectar) y vuelve a conectar.",
+  YOUTUBE_QUOTA_EXCEEDED:
+    "Se acabó la cuota diaria de la API de YouTube (se reinicia a medianoche, hora del Pacífico): reintenta mañana.",
+  YOUTUBE_UPLOAD_LIMIT:
+    "El canal llegó a su límite de subidas de YouTube: reintenta mañana (verificar el canal con un teléfono puede subir el límite).",
+  YOUTUBE_FORBIDDEN:
+    "YouTube no dejó subir con este canal (permisos o ajustes de la cuenta): revisa YouTube Studio y reconecta si hace falta.",
+  YOUTUBE_INVALID_METADATA:
+    "YouTube no aceptó el título o la descripción: revisa la primera línea (el título, hasta 100 caracteres, sin < ni >) y la descripción, apruébalo de nuevo y reintenta.",
+  YOUTUBE_REQUEST_REJECTED: "Corrige lo que dice el mensaje (el texto o el video) y reintenta.",
+  YOUTUBE_VIDEO_REJECTED:
+    "YouTube rechazó o no pudo procesar el video (el motivo va en el mensaje): revisa el video en YouTube Studio; si es el archivo, súbelo de nuevo al post y reintenta.",
+  YOUTUBE_STILL_PROCESSING:
+    "YouTube sigue procesando el video: el sistema vuelve a mirar solo (sin subirlo de nuevo); después reintenta tú.",
+  YOUTUBE_PUBLISH_OUTCOME_UNKNOWN:
+    "Mira el canal en YouTube Studio. Si el video quedó, dilo con «Salió» y su enlace (publications resolve <id> --published --url-stdin); si no, con «No salió» (o --not-published) y reintenta.",
+  YOUTUBE_UNAVAILABLE: RETRY_LATER,
+  YOUTUBE_UNREACHABLE: RETRY_LATER,
+  YOUTUBE_ABORTED: RETRY_LATER,
+  YOUTUBE_RATE_LIMITED:
+    "YouTube limitó las llamadas: el sistema reintenta solo; si no, reintenta en unos minutos.",
+  YOUTUBE_UNEXPECTED_RESPONSE:
+    "YouTube respondió algo inesperado: reintenta, y si se repite, revisa el log del worker.",
+  YOUTUBE_APP_CREDENTIALS_INVALID:
+    "Google no reconoce la app: revisa YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET y YOUTUBE_REDIRECT_URI en .env y reinicia.",
+  YOUTUBE_MEDIA_UNAVAILABLE: RETRY_LATER,
+  YOUTUBE_NOT_FOUND:
+    "YouTube no encontró el video: revisa el canal en YouTube Studio; si ya no está, márcala como retirada.",
   // Retirar un post (F9-T19).
   RETIRE_DELETE_UNSUPPORTED:
     "Bórrala a mano en la red y márcala como retirada con publications retire <id> (sin --delete).",

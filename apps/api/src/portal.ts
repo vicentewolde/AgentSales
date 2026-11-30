@@ -10,6 +10,7 @@ import {
 } from "@agentsales/publishers";
 import { createLinkedInApi, createLinkedInOperations } from "@agentsales/publishers/linkedin";
 import { createXApi, createXOperations } from "@agentsales/publishers/x";
+import { createYouTubeContent, createYouTubeOperations } from "@agentsales/publishers/youtube";
 
 /**
  * Las operaciones de cada plataforma para la API (pausar, reactivar, cerrar y el sync de Portal;
@@ -19,7 +20,8 @@ import { createXApi, createXOperations } from "@agentsales/publishers/x";
  * del ítem. **Sin envolver**: el modo lo decide cada publicación. `createItems` es el cliente real;
  * los tests revisan con qué tope se arma. Sin `catalogRepository`, actualizar no está configurado.
  * Desde F9-T19, también borrar un post de LinkedIn al retirarlo (con el mismo tope de 10 s), y
- * desde F9.5-T09, uno de X (el token que rota lo asegura retirar con la renovación de `createApp`).
+ * desde F9.5-T09, uno de X (el token que rota lo asegura retirar con la renovación de `createApp`),
+ * y desde F9.8, un video de YouTube.
  */
 export function createApiOperations(
   createItems: (options: MercadoLibreHttpOptions) => MercadoLibreItems = createMercadoLibreItems,
@@ -40,10 +42,15 @@ export function createApiOperations(
     api: createLinkedInApi({ timeoutMs: MERCADOLIBRE_API_TIMEOUT_MS }),
   });
   const x = createXOperations({ api: createXApi({ timeoutMs: MERCADOLIBRE_API_TIMEOUT_MS }) });
+  // F9.8: borrar un video de YouTube al retirarlo (`videos.delete`).
+  const youtube = createYouTubeOperations({
+    content: createYouTubeContent({ timeoutMs: MERCADOLIBRE_API_TIMEOUT_MS }),
+  });
   const byPlatform: Partial<Record<Platform, PublicationOperations>> = {
     portal_inmobiliario: portal,
     linkedin,
     x,
+    youtube,
   };
   return (platform) => byPlatform[platform];
 }

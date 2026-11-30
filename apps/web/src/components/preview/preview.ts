@@ -118,6 +118,9 @@ const VIDEO_VARIANTS: Readonly<Record<PostPlatform, readonly PostMediaItem["vari
     linkedin: ["ig_reel"],
     discord: ["x_video", "ig_reel"],
     tiktok: ["ig_reel"],
+    // F9.8: YouTube sube el original tal cual; está listo cuando el procesamiento lo midió (su
+    // miniatura ya existe).
+    youtube: ["thumb"],
   };
 
 /** Lo que el publisher rechazaría por los medios del post, dicho en la vista previa. */

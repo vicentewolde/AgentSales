@@ -588,6 +588,7 @@ const NAME: Readonly<Record<PostPlatform, string>> = {
   linkedin: "LinkedIn",
   discord: "Discord",
   tiktok: "TikTok",
+  youtube: "YouTube",
 };
 
 const int = (n: number) => n.toLocaleString("es-CL");

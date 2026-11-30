@@ -1,4 +1,6 @@
 import {
+  AppError,
+  assertYouTubeAllowed,
   type BrokerRepository,
   type ConnectAccountDeps,
   can,
@@ -6,6 +8,7 @@ import {
   connectMercadoLibreAccount,
   connectTikTokAccount,
   connectXAccount,
+  connectYouTubeAccount,
   type InstagramAuth,
   isAppError,
   type MercadoLibreAuth,
@@ -13,6 +16,7 @@ import {
   type PlatformAccountRepository,
   type TikTokAuth,
   type XAuth,
+  type YouTubeAuth,
 } from "@agentsales/core";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -61,6 +65,14 @@ export const linkedinStateCookieName = (secure: boolean): string =>
 export const tiktokStateCookieName = (secure: boolean): string =>
   secure ? "__Host-agentsales_oauth_tt" : "agentsales_oauth_state_tt";
 
+/**
+ * La cookie del `state` de YouTube (F9.8, como TikTok): la pone `/oauth/youtube/start` y la vuelta
+ * la exige igual al `state` de la URL. Con HTTPS, `__Host-agentsales_oauth_yt`; sin él, la de
+ * desarrollo.
+ */
+export const youtubeStateCookieName = (secure: boolean): string =>
+  secure ? "__Host-agentsales_oauth_yt" : "agentsales_oauth_state_yt";
+
 /** `Lax` (la vuelta llega desde `auth.mercadolibre.cl`), `Path=/` y sin `Domain`, como la de Instagram. */
 export const oauthStateCookieOptions = (secure: boolean) => ({
   path: "/",
@@ -93,6 +105,8 @@ export const OAUTH_STATE_PLATFORMS = {
   linkedin: "linkedin",
   // F9-T26.
   tiktok: "tiktok",
+  // F9.8.
+  youtube: "youtube",
 } as const;
 export type OAuthStatePlatform = (typeof OAUTH_STATE_PLATFORMS)[keyof typeof OAUTH_STATE_PLATFORMS];
 
@@ -165,6 +179,18 @@ export type TikTokOAuthDeps = {
   startUrl: string;
 };
 
+/**
+ * YouTube (F9.8, ADR-0045): el OAuth de Google. `configured` si están `YOUTUBE_CLIENT_ID` y
+ * `YOUTUBE_CLIENT_SECRET`; `secureCookie` con HTTPS; `startUrl`, el inicio en el host de
+ * `YOUTUBE_REDIRECT_URI`.
+ */
+export type YouTubeOAuthDeps = {
+  auth: YouTubeAuth;
+  configured: boolean;
+  secureCookie: boolean;
+  startUrl: string;
+};
+
 export type OAuthDeps = Omit<ConnectAccountDeps, "instagram"> & {
   brokers: Pick<BrokerRepository, "findBySlug">;
   instagram: {
@@ -194,6 +220,8 @@ export type OAuthDeps = Omit<ConnectAccountDeps, "instagram"> & {
   platformAccounts: Pick<PlatformAccountRepository, "upsertConnected" | "listByBroker">;
   /** TikTok (F9-T26); sin el par de la app, conectar vuelve al panel con `TIKTOK_NOT_CONFIGURED`. */
   tiktok: TikTokOAuthDeps;
+  /** YouTube (F9.8); sin el par de la app, conectar vuelve al panel con `YOUTUBE_NOT_CONFIGURED`. */
+  youtube: YouTubeOAuthDeps;
   oauthState: OAuthStateSigner;
   /** Los `state` ya usados (spec F8 §4.11): el de Instagram sirve una vez, como el de Mercado Libre. */
   oauthStates: Pick<OAuthStateRepository, "markUsed">;
@@ -240,6 +268,13 @@ export function failureFields(caught: unknown) {
  * `__Host-`; la vuelta lo exige igual a la cookie, vigente, de TikTok y sin usar (de un solo uso),
  * antes de canjear. Termina en el panel (`?conectada=tiktok&proveedor=tiktok` o
  * `?error=<código>&proveedor=tiktok`).
+ *
+ * `/oauth/youtube` (F9.8, ADR-0045): el OAuth de Google, como TikTok, pero **solo en las marcas
+ * propias**: `start` exige sesión, el permiso `youtube.connect` (solo el administrador) y un
+ * corredor propio (`operatorOwned`); si no, 403 `FORBIDDEN` (un corredor que el usuario no ve
+ * responde como uno que no existe). La vuelta exige el `state` igual a su cookie, vigente, de
+ * YouTube y sin usar, y termina en el panel (`?conectada=youtube&proveedor=youtube` o
+ * `?error=<código>&proveedor=youtube`).
  */
 export function oauthRoutes(deps: OAuthDeps) {
   const toPanel = (params: Record<string, string>) => {
@@ -297,6 +332,11 @@ export function oauthRoutes(deps: OAuthDeps) {
   const ttCookieOptions = oauthStateCookieOptions(ttSecure);
   const toPanelFromTikTok = (params: Record<string, string>) =>
     toPanel({ ...params, proveedor: OAUTH_STATE_PLATFORMS.tiktok });
+  const ytSecure = deps.youtube.secureCookie;
+  const ytCookieName = youtubeStateCookieName(ytSecure);
+  const ytCookieOptions = oauthStateCookieOptions(ytSecure);
+  const toPanelFromYouTube = (params: Record<string, string>) =>
+    toPanel({ ...params, proveedor: OAUTH_STATE_PLATFORMS.youtube });
 
   /**
    * El `state` de una vuelta: igual al de su cookie, firmado, vigente, de la plataforma esperada y
@@ -532,6 +572,70 @@ export function oauthRoutes(deps: OAuthDeps) {
           const fields = failureFields(caught);
           deps.logger.warn(fields, "no se pudo conectar la cuenta de TikTok");
           return c.redirect(toPanelFromTikTok({ error: fields.code }), 302);
+        }
+      })
+      // YouTube (F9.8): el OAuth de Google, solo en las marcas propias del operador.
+      .get("/youtube/start", validated("query", oauthStartQuerySchema), async (c) => {
+        const { broker } = c.req.valid("query");
+        const youtube = deps.youtube;
+        const { user } = requireAuth(c);
+        const target = await deps.brokers.findBySlug(broker);
+        // El de otro corredor responde como uno que no existe (ADR-0022).
+        if (target === null || (user.role !== "admin" && user.brokerId !== target.id)) {
+          return c.redirect(toPanelFromYouTube({ error: "BROKER_NOT_FOUND" }), 302);
+        }
+        // Solo el administrador y solo en una marca propia (ADR-0045 punto 1): 403.
+        if (!can(user, "youtube.connect", target.id)) {
+          throw new AppError("FORBIDDEN", "YouTube lo conecta el administrador");
+        }
+        assertYouTubeAllowed(target);
+        if (!youtube.configured) {
+          return c.redirect(toPanelFromYouTube({ error: "YOUTUBE_NOT_CONFIGURED" }), 302);
+        }
+        const state = deps.oauthState.sign(
+          { platform: OAUTH_STATE_PLATFORMS.youtube, broker },
+          { ttlSeconds: OAUTH_STATE_TTL_SECONDS },
+        );
+        setCookie(c, ytCookieName, state, { ...ytCookieOptions, maxAge: OAUTH_STATE_TTL_SECONDS });
+        return c.redirect(youtube.auth.authorizeUrl(state), 302);
+      })
+      .get("/youtube/callback", async (c) => {
+        const cookie = getCookie(c, ytCookieName);
+        // Un `state` sirve una sola vez: la cookie se borra pase lo que pase.
+        deleteCookie(c, ytCookieName, ytCookieOptions);
+        const { code, state, error } = c.req.query();
+        // El operador rechazó en Google: solo un aviso para el panel.
+        if (error !== undefined) {
+          return c.redirect(toPanelFromYouTube({ error: "OAUTH_DENIED" }), 302);
+        }
+        // Sin llamar a Google: un `state` ajeno (también el de otra red), vencido, ya usado o sin su
+        // cookie no canjea nada.
+        const verified = await takeState(state, cookie, OAUTH_STATE_PLATFORMS.youtube);
+        if (verified === null) {
+          return c.redirect(toPanelFromYouTube({ error: "OAUTH_STATE_INVALID" }), 302);
+        }
+        if (code === undefined || code === "") {
+          return c.redirect(toPanelFromYouTube({ error: "OAUTH_CODE_MISSING" }), 302);
+        }
+        const youtube = deps.youtube;
+        if (!youtube.configured) {
+          return c.redirect(toPanelFromYouTube({ error: "YOUTUBE_NOT_CONFIGURED" }), 302);
+        }
+        try {
+          await connectYouTubeAccount(
+            {
+              brokers: deps.brokers,
+              platformAccounts: deps.platformAccounts,
+              youtube: youtube.auth,
+              ...(deps.now === undefined ? {} : { now: deps.now }),
+            },
+            { broker: verified.broker, code, signal: c.req.raw.signal },
+          );
+          return c.redirect(toPanelFromYouTube({ conectada: "youtube" }), 302);
+        } catch (caught) {
+          const fields = failureFields(caught);
+          deps.logger.warn(fields, "no se pudo conectar el canal de YouTube");
+          return c.redirect(toPanelFromYouTube({ error: fields.code }), 302);
         }
       })
   );

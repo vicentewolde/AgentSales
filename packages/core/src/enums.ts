@@ -3,7 +3,8 @@
 
 /**
  * Las plataformas. Desde F9 (ADR-0029) suman las redes del contenido de marca: `x`, `linkedin`,
- * `discord` y `tiktok` (una sola migración, la `0014`, con `ALTER TYPE … ADD VALUE`). Una plataforma
+ * `discord` y `tiktok` (una sola migración, la `0014`, con `ALTER TYPE … ADD VALUE`); desde F9.8
+ * (ADR-0045), `youtube` (la `0030`, igual de aditiva). Una plataforma
  * sin publisher todavía no publica: el registro de publishers es parcial (`Partial<Record<…>>`).
  */
 export const PLATFORMS = [
@@ -14,6 +15,7 @@ export const PLATFORMS = [
   "linkedin",
   "discord",
   "tiktok",
+  "youtube",
 ] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
@@ -41,6 +43,7 @@ export const POST_PLATFORMS = [
   "linkedin",
   "discord",
   "tiktok",
+  "youtube",
 ] as const satisfies readonly Platform[];
 export type PostPlatform = (typeof POST_PLATFORMS)[number];
 
@@ -59,6 +62,7 @@ export const PLATFORM_SHORT_NAMES = {
   linkedin: "linkedin",
   discord: "discord",
   tiktok: "tiktok",
+  youtube: "youtube",
 } as const satisfies Record<string, Platform>;
 export type PlatformShortName = keyof typeof PLATFORM_SHORT_NAMES;
 

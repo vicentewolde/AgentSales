@@ -346,6 +346,14 @@ const envSchema = z
     TIKTOK_CLIENT_SECRET: z.string().optional(),
     TIKTOK_REDIRECT_URI: httpUrl.optional(),
 
+    // YouTube (F9.8, ADR-0045): el cliente OAuth «Aplicación web» del proyecto de Google Cloud con
+    // la YouTube Data API v3. Sin el par, conectar responde YOUTUBE_NOT_CONFIGURED y el token no se
+    // renueva. La dirección de retorno es la registrada en el cliente, letra por letra. Sin valor:
+    // `<PUBLIC_URL>/api/oauth/youtube/callback`, o la API local.
+    YOUTUBE_CLIENT_ID: z.string().optional(),
+    YOUTUBE_CLIENT_SECRET: z.string().optional(),
+    YOUTUBE_REDIRECT_URI: httpUrl.optional(),
+
     // Facebook Marketplace (F5): avisos por día y cuenta (D8), la carpeta de los perfiles del
     // navegador (fuera del proyecto: guardan la sesión de Facebook, ADR-0017; la resuelve
     // `resolveBrowserProfilesDir`) y cuánto espera la ventana el clic del operador (spec F5 §4.5).
@@ -446,6 +454,11 @@ const envSchema = z
       (env.PUBLIC_URL === undefined
         ? `http://localhost:${env.API_PORT}${API_PREFIX}/oauth/tiktok/callback`
         : `${env.PUBLIC_URL}${API_PREFIX}/oauth/tiktok/callback`),
+    YOUTUBE_REDIRECT_URI:
+      env.YOUTUBE_REDIRECT_URI ??
+      (env.PUBLIC_URL === undefined
+        ? `http://localhost:${env.API_PORT}${API_PREFIX}/oauth/youtube/callback`
+        : `${env.PUBLIC_URL}${API_PREFIX}/oauth/youtube/callback`),
   }));
 
 /** Lo que mira `backupIssues`: el respaldo a R2 necesita su bucket y su token, distintos de los de los medios. */
@@ -506,6 +519,7 @@ type ParsedEnv = {
   X_REDIRECT_URI?: string | undefined;
   LINKEDIN_REDIRECT_URI?: string | undefined;
   TIKTOK_REDIRECT_URI?: string | undefined;
+  YOUTUBE_REDIRECT_URI?: string | undefined;
 };
 
 /**
@@ -537,6 +551,7 @@ function productionIssues(env: ParsedEnv, ctx: z.RefinementCtx): void {
       "X_REDIRECT_URI",
       "LINKEDIN_REDIRECT_URI",
       "TIKTOK_REDIRECT_URI",
+      "YOUTUBE_REDIRECT_URI",
     ] as const) {
       const value = env[variable];
       if (value !== undefined && !value.startsWith(`${env.PUBLIC_URL}/`)) {

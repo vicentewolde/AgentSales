@@ -211,6 +211,7 @@ const tracking: TrackingResponse = {
         linkedin: [],
         discord: [],
         tiktok: [],
+        youtube: [],
       },
     },
   ],

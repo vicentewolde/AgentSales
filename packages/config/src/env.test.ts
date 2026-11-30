@@ -604,6 +604,28 @@ describe("loadEnv", () => {
       ]);
     });
 
+    it("YouTube (F9.8): la vuelta sale de PUBLIC_URL o de la API local, y en producción debe ser del mismo host", () => {
+      expect(loadEnv(validSource).YOUTUBE_REDIRECT_URI).toBe(
+        "http://localhost:8787/api/oauth/youtube/callback",
+      );
+      expect(loadEnv(validSource).YOUTUBE_CLIENT_ID).toBeUndefined();
+      expect(
+        loadEnv({ ...production, CLIENT_IP_HEADER: "Fly-Client-IP" }).YOUTUBE_REDIRECT_URI,
+      ).toBe("https://agentsales.agentpey.com/api/oauth/youtube/callback");
+      expect(
+        envErrorOf({
+          ...production,
+          CLIENT_IP_HEADER: "Fly-Client-IP",
+          YOUTUBE_REDIRECT_URI: "https://otro.example/api/oauth/youtube/callback",
+        }).issues,
+      ).toEqual([
+        {
+          variable: "YOUTUBE_REDIRECT_URI",
+          message: "debe empezar con PUBLIC_URL con NODE_ENV=production",
+        },
+      ]);
+    });
+
     it("en producción BROWSER_PROFILES_DIR se rechaza (el formulario automático no corre allí, F8-T20)", () => {
       const error = envErrorOf({ ...production, BROWSER_PROFILES_DIR: "/data/perfiles" });
 

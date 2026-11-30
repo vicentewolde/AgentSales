@@ -52,7 +52,7 @@ export type RetireRemovalDeps = {
  * cuenta en modo `api`. La CLI la usa para avisar antes de preguntar; quien decide es el `remove`
  * de `operationsFor`. TikTok no está: no tiene cómo borrar por la API (D9 de F9.5).
  */
-export const REMOTE_DELETE_PLATFORMS: ReadonlySet<Platform> = new Set(["linkedin", "x"]);
+export const REMOTE_DELETE_PLATFORMS: ReadonlySet<Platform> = new Set(["linkedin", "x", "youtube"]);
 
 /** `postLock` hace falta para una publicación de un post (sin él, `SUBJECT_NOT_LISTING`). */
 export type RetirePublicationDeps = SubjectLocks & {

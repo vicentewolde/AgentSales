@@ -3,7 +3,7 @@ import { buttonClasses } from "../ui/styles.js";
 import { CopyCommand } from "./CopyCommand.js";
 
 /** Las redes de contenido de marca que se conectan con su OAuth en el navegador (F9-T19). */
-export type OAuthNetwork = "linkedin" | "x" | "tiktok";
+export type OAuthNetwork = "linkedin" | "x" | "tiktok" | "youtube";
 
 const NETWORK: Readonly<
   Record<OAuthNetwork, { name: string; env: string; guide: string; note: string }>
@@ -25,6 +25,13 @@ const NETWORK: Readonly<
     env: "TIKTOK_CLIENT_KEY y TIKTOK_CLIENT_SECRET",
     guide: "docs/integraciones/tiktok.md",
     note: "El video llega como borrador a la app de TikTok: lo publicas tú y pegas el enlace.",
+  },
+  // F9.8 (ADR-0045): solo en las marcas propias del operador.
+  youtube: {
+    name: "YouTube",
+    env: "YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET",
+    guide: "docs/integraciones/youtube.md",
+    note: "Elige el canal de la marca. Los videos suben no listados hasta que cambies la privacidad (accounts youtube-privacy).",
   },
 };
 

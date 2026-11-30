@@ -35,7 +35,7 @@ import {
   createInMemoryPublicationRepository,
   createPublicationScenario,
 } from "@agentsales/core/testing";
-import { createApiClient } from "../src/api-client.js";
+import { type ApiClient, createApiClient } from "../src/api-client.js";
 import { createColors } from "../src/colors.js";
 import type { Io } from "../src/output.js";
 import { localServerUrl } from "../src/server.js";
@@ -172,7 +172,9 @@ export function harness(options: HarnessOptions = {}) {
     const response = await app.request(url, init);
     return (await options.afterResponse?.(url, method, response)) ?? response;
   };
-  const client = createApiClient(localServerUrl(PORT), {
+  // Con su tipo por nombre (`ApiClient`): el inferido de `hc<AppType>` es más largo de lo que el
+  // compilador sabe escribir en las declaraciones del arnés (TS7056).
+  const client: ApiClient = createApiClient(localServerUrl(PORT), {
     fetch: fetchApp,
     version: options.cliVersion,
   });
@@ -194,10 +196,10 @@ export function harness(options: HarnessOptions = {}) {
     /** El `PUT` de la CLI a R2, contra el doble de la API (lee el archivo y lo "sube"). */
     putFile: memoryPutFile(storage),
     /** Un cliente con el token de una sesión (el de `agentsales login`). */
-    clientWith: (token: string) =>
+    clientWith: (token: string): ApiClient =>
       createApiClient(localServerUrl(PORT), { fetch: fetchApp, token }),
     /** Un cliente para otro servidor (F8-T08): la misma API en proceso; `sent` dice a cuál iba. */
-    clientAt: (server: string, token?: string) =>
+    clientAt: (server: string, token?: string): ApiClient =>
       createApiClient(
         server,
         token === undefined ? { fetch: fetchApp } : { fetch: fetchApp, token },

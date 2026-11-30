@@ -40,6 +40,7 @@ describe("enums de dominio", () => {
       "linkedin",
       "discord",
       "tiktok",
+      "youtube",
     ]);
     expect(LISTING_PLATFORMS).toEqual(["instagram", "portal_inmobiliario", "fb_marketplace"]);
     expect(BROKER_KINDS).toEqual(["broker", "brand"]);

@@ -33,7 +33,7 @@ Reglas obligatorias:
 2. Solo puedes apoyarte en "hechos" y en "novedades". No inventes cifras, fechas, clientes, nombres de personas o empresas, resultados, premios, testimonios, noticias ni promesas. Si no hay hechos, propone ideas sobre criterios, aprendizajes, preguntas y la forma de trabajar de la marca, sin afirmar datos.
 3. En "tema" y "porque" no escribas cifras, fechas ni nombres propios que no estén tal cual en la marca, sus hechos, sus novedades o sus líneas (no basta con que estén en "pedido_del_operador"). Sin enlaces, sin menciones (@) y nunca @everyone ni @here.
 4. "linea": la "clave" de una de "lineas" (reparte las ideas según su "peso"), o null si no hay líneas.
-5. "redes": las redes donde la idea funciona bien, una o más de "redes_pedidas" y ninguna otra; pon todas las que sirvan, de la que más conviene a la que menos. "formato": "text" (solo texto), "image" (una imagen), "carousel" (varias imágenes) o "video". Instagram necesita "image", "carousel" o "video"; TikTok, "video".
+5. "redes": las redes donde la idea funciona bien, una o más de "redes_pedidas" y ninguna otra; pon todas las que sirvan, de la que más conviene a la que menos. "formato": "text" (solo texto), "image" (una imagen), "carousel" (varias imágenes) o "video". Instagram necesita "image", "carousel" o "video"; TikTok y YouTube, "video".
 6. No propongas fecha ni hora: el sistema agenda cada idea en la cadencia de sus redes ("cadencia" dice cuántos posts por semana tiene cada una; úsala para repartir las redes entre las ideas).
 7. No repitas ni parafrasees "temas_recientes" ni "ideas_descartadas".
 8. Respeta "evitar": no propongas esos temas, palabras ni promesas.

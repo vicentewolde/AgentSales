@@ -252,7 +252,7 @@ export function runRetirePublication(
       !OPERATION_PLATFORMS.has(current.platform);
     const platform = PLATFORM_TEXT[current.platform] ?? current.platform;
     const where = current.externalUrl === null ? "" : ` (${current.externalUrl})`;
-    // Hoy LinkedIn y X borran por la API: en otra red se dice antes de preguntar. TikTok no tiene
+    // Hoy LinkedIn, X y YouTube (F9.8) borran por la API: en otra red se dice antes de preguntar. TikTok no tiene
     // cómo borrar por la API (D9 de F9.5).
     if (options.delete && current.platform === "tiktok") {
       throw new CliError(
@@ -264,7 +264,7 @@ export function runRetirePublication(
     if (options.delete && !REMOTE_DELETE_PLATFORMS.has(current.platform)) {
       throw new CliError(
         "RETIRE_DELETE_UNSUPPORTED",
-        `AgentSales no borra en ${platform}: solo un post de LinkedIn o de X con la cuenta en modo api`,
+        `AgentSales no borra en ${platform}: solo un post de LinkedIn o de X, o un video de YouTube, con la cuenta en modo api`,
         `Bórrala a mano en ${platform} y corre: agentsales publications retire ${publicationId}`,
       );
     }
@@ -945,12 +945,12 @@ export function register(program: Command, ctx: CliContext): void {
   publications
     .command("retire")
     .description(
-      "Marca como retirada una publicación (en vivo, después de borrarla a mano en la red; un post de LinkedIn o X en modo api lo borra AgentSales con --delete)",
+      "Marca como retirada una publicación (en vivo, después de borrarla a mano en la red; un post de LinkedIn o X, o un video de YouTube, en modo api lo borra AgentSales con --delete)",
     )
     .argument("<id>", "id de la publicación (agentsales publications <propiedad>)")
     .option(
       "--delete",
-      "LinkedIn o X con la cuenta en modo api: AgentSales borra el post en la red (solo en vivo; pregunta antes; TikTok se borra a mano en la app)",
+      "LinkedIn, X o YouTube con la cuenta en modo api: AgentSales borra el post en la red (solo en vivo; pregunta antes; TikTok se borra a mano en la app)",
     )
     .option("--yes", "no pregunta (si ya la borraste a mano, o antes de borrar con --delete)")
     .action((id: string, options: RetireOptions) =>
@@ -976,7 +976,10 @@ export function register(program: Command, ctx: CliContext): void {
       "Un post que ya está en la red (publicado fuera de AgentSales o antes): lo registra con su enlace (pbpaste | … --url-stdin; no se imprime)",
     )
     .argument("<id>", "id del post (agentsales post list)")
-    .option("--platform <red>", "la red del texto (x, linkedin, instagram, discord, tiktok)")
+    .option(
+      "--platform <red>",
+      "la red del texto (x, linkedin, instagram, discord, tiktok, youtube)",
+    )
     .option("--language <es|en>", "el idioma del texto")
     .option("--url-stdin", "lee el enlace del post desde la entrada estándar (pbpaste | …)")
     .option("--at <hora>", 'cuándo salió, hora de Chile: "AAAA-MM-DD HH:MM" (sin él, ahora)')

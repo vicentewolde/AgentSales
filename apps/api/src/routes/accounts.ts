@@ -7,6 +7,7 @@ import {
   connectManualInstagramAccount,
   connectManualMarketplaceAccount,
   connectMercadoLibreAccount,
+  type DisconnectAccountDeps,
   type DiscordWebhooks,
   disconnectAccount,
   discordAccountMetaSchema,
@@ -29,13 +30,16 @@ import {
   requireBroker,
   setAccountMode,
   setXSpendLimit,
+  setYouTubePrivacy,
   type TokenRefreshResult,
   xAccountMetaSchema,
   xSpendLimitOf,
+  youtubeAccountMetaSchema,
+  youtubePrivacyOf,
 } from "@agentsales/core";
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
-import type { AppEnv } from "../auth.js";
+import { type AppEnv, requireAuth } from "../auth.js";
 import {
   type AccountListResponse,
   type AccountModeResponse,
@@ -57,6 +61,7 @@ import {
   mercadoLibreConnectBodySchema,
   type PlatformAccountView,
   xSpendLimitBodySchema,
+  youtubePrivacyBodySchema,
 } from "../contracts/index.js";
 import type { AppLogger } from "../logger.js";
 import { listScope } from "../scope.js";
@@ -118,6 +123,13 @@ export type AccountRoutesDeps = ConnectAccountDeps &
      * renovación del token que rota (para el refresco a pedido).
      */
     tiktok: TikTokOAuthDeps;
+    /** YouTube (F9.8): si está configurado y dónde empieza el OAuth, para la lista. */
+    youtube: { configured: boolean; startUrl: string };
+    /**
+     * Revocar el acceso en la plataforma al desconectar (F9.8: YouTube, por la política de YouTube
+     * API Services). Sin la de una plataforma, desconectar no llama a nadie.
+     */
+    revokers?: DisconnectAccountDeps["revokers"];
   };
 
 /** Sin el par de la app no se arma la URL ni se canjea: el canje mandaría un secret vacío. */
@@ -268,6 +280,19 @@ function shownMeta(account: PlatformAccount): ShownMeta | null {
       ...NO_SESSION,
     };
   }
+  if (account.platform === "youtube") {
+    // YouTube (F9.8): el canal, los permisos y el último refresco; el token vive 1 h y se renueva.
+    const meta = youtubeAccountMetaSchema.safeParse(account.meta);
+    if (!meta.success) return null;
+    return {
+      tokenExpiryEstimated: false,
+      connectedAt: meta.data.connectedAt,
+      tokenRefreshedAt: meta.data.tokenRefreshedAt,
+      accountType: null,
+      permissions: meta.data.scopes,
+      ...NO_SESSION,
+    };
+  }
   if (account.platform === "portal_inmobiliario") {
     const meta = mercadoLibreAccountMetaSchema.safeParse(account.meta);
     if (!meta.success) return null;
@@ -314,6 +339,8 @@ export function accountView(account: PlatformAccount): PlatformAccountView {
     marketplaceMode: known?.marketplaceMode ?? null,
     // X (F9-T16): el tope de gasto del mes.
     ...(account.platform === "x" ? { spendLimitUsd: xSpendLimitOf(account) } : {}),
+    // F9.8: la privacidad con que suben los videos de YouTube.
+    ...(account.platform === "youtube" ? { youtubePrivacy: youtubePrivacyOf(account.meta) } : {}),
     // F9-T15: el modo de una red de contenido de marca (ADR-0029 punto 9); sin `mode`, por API.
     publishingMode: accountPublishingMode(account),
     createdAt: account.createdAt,
@@ -372,6 +399,12 @@ export function accountRoutes(deps: AccountRoutesDeps) {
           x: { configured: deps.x.configured, startUrl: deps.x.startUrl },
           linkedin: { configured: deps.linkedin.configured, startUrl: deps.linkedin.startUrl },
           tiktok: { configured: deps.tiktok.configured, startUrl: deps.tiktok.startUrl },
+          youtube: {
+            configured: deps.youtube.configured,
+            startUrl: deps.youtube.startUrl,
+            // Solo el administrador (ADR-0045); el panel lo ofrece además solo en una marca propia.
+            allowed: requireAuth(c).user.role === "admin",
+          },
         },
       };
       return c.json(body, 200);
@@ -552,14 +585,31 @@ export function accountRoutes(deps: AccountRoutesDeps) {
       },
     )
     .post(
+      "/:id/youtube-privacy",
+      validated("param", idParamSchema),
+      validated("json", youtubePrivacyBodySchema),
+      async (c) => {
+        // F9.8 (ADR-0045 punto 5): con qué privacidad suben los videos; solo el administrador
+        // (`ROUTE_ACCESS`). No llama a YouTube ni cambia los videos ya subidos.
+        const { account, changed } = await setYouTubePrivacy(deps, {
+          accountId: c.req.valid("param").id,
+          privacy: c.req.valid("json").privacy,
+        });
+        const body: AccountModeResponse = { account: accountView(account), changed };
+        return c.json(body, 200);
+      },
+    )
+    .post(
       "/:id/disconnect",
       validated("param", idParamSchema),
       validated("json", accountDisconnectBodySchema),
       async (c) => {
         const { confirmed } = c.req.valid("json");
+        // F9.8: YouTube revoca el acceso en Google antes de borrar las credenciales.
         const account = await disconnectAccount(deps, {
           accountId: c.req.valid("param").id,
           ...(confirmed === undefined ? {} : { confirmed }),
+          signal: c.req.raw.signal,
         });
         const body: AccountResponse = { account: accountView(account) };
         return c.json(body, 200);

@@ -85,7 +85,7 @@ describe("brand edit y show", () => {
       "  · X: 5 por semana · cualquier día · cualquier hora · 6 h entre idiomas",
     );
     expect(text).toContain(
-      "Hashtags que siempre van (Instagram, X, LinkedIn y TikTok): #agentsales #ConstruirEnPublico",
+      "Hashtags que siempre van (Instagram, X, LinkedIn, TikTok y YouTube): #agentsales #ConstruirEnPublico",
     );
   });
 

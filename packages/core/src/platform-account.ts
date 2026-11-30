@@ -60,7 +60,10 @@ export const mercadoLibreCredentialsSchema = z.object({
 });
 export type MercadoLibreCredentials = z.infer<typeof mercadoLibreCredentialsSchema>;
 
-/** X y TikTok: el par de acceso y de renovar, los dos obligatorios (no hay cuentas de antes). */
+/**
+ * X, TikTok y YouTube (F9.8): el par de acceso y de renovar, los dos obligatorios (no hay cuentas
+ * de antes).
+ */
 export const refreshableCredentialsSchema = z.object({
   accessToken: secret,
   refreshToken: secret,
@@ -131,6 +134,7 @@ export const PLATFORM_CREDENTIALS_SCHEMAS = {
   portal_inmobiliario: mercadoLibreCredentialsSchema,
   x: refreshableCredentialsSchema,
   tiktok: refreshableCredentialsSchema,
+  youtube: refreshableCredentialsSchema,
   discord: discordCredentialsSchema,
   fb_marketplace: z.null(),
 } as const satisfies Record<Platform, z.ZodType>;
@@ -173,6 +177,7 @@ export const platformCredentialsSchema = z.discriminatedUnion("platform", [
   credentialsEntry("portal_inmobiliario"),
   credentialsEntry("x"),
   credentialsEntry("tiktok"),
+  credentialsEntry("youtube"),
   credentialsEntry("discord"),
   credentialsEntry("fb_marketplace"),
 ]);
@@ -197,6 +202,7 @@ const WRITE_CREDENTIALS_SCHEMAS = {
   portal_inmobiliario: strict(mercadoLibreCredentialsSchema),
   x: strict(refreshableCredentialsSchema),
   tiktok: strict(refreshableCredentialsSchema),
+  youtube: strict(refreshableCredentialsSchema),
   discord: strict(discordCredentialsSchema),
   fb_marketplace: z.null(),
 } as const satisfies Record<Platform, z.ZodType>;
@@ -477,6 +483,8 @@ export const MANUAL_MODE_PLATFORMS = [
   "x",
   "discord",
   "tiktok",
+  // F9.8 (ADR-0045): por la API por defecto; `retire --delete` solo borra en modo `api`.
+  "youtube",
 ] as const satisfies readonly Platform[];
 
 /**

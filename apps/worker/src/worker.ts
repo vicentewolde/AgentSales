@@ -66,6 +66,7 @@ import { marketplaceProfileDir, openMarketplaceProfile } from "@agentsales/publi
 import { createTikTokAuth, createTikTokPublisher } from "@agentsales/publishers/tiktok";
 import { createBancoCentralUf } from "@agentsales/publishers/uf";
 import { createXAuth, createXPublisher } from "@agentsales/publishers/x";
+import { createYouTubeAuth, createYouTubePublisher } from "@agentsales/publishers/youtube";
 import { createBoss, jobQueueFromBoss } from "@agentsales/queue";
 import { createR2Storage } from "@agentsales/storage";
 import { createSlideTemplates } from "@agentsales/templates";
@@ -185,7 +186,13 @@ const x = createXPublisher({ onNote: (note) => logger.info(note, "nota del publi
 const tiktok = createTikTokPublisher({
   onNote: (note) => logger.info(note, "nota del publicador de TikTok"),
 });
-// La renovación de los tokens que rotan (X cada 2 h, TikTok cada 24 h; ADR-0029 punto 11), al
+// YouTube (F9.8, ADR-0045): la subida resumible desde R2; registrado en los dos modos (en `dry-run`
+// lo envuelve `withDryRun` y no llama a Google). Sus notas, solo con ids y cifras (nunca la URL de
+// la sesión de subida ni un token).
+const youtube = createYouTubePublisher({
+  onNote: (note) => logger.info(note, "nota del publicador de YouTube"),
+});
+// La renovación de los tokens que rotan (X cada 2 h, TikTok cada 24 h, YouTube cada hora; ADR-0029 punto 11), al
 // publicar y en `tokens.refresh`, con la misma función (`ensureRotatingAccessToken`). Sin el par de
 // la app de una red no se arma su renovación, y una cuenta suya por renovar es
 // `TOKEN_REFRESH_NOT_CONFIGURED` sin cambiarla.
@@ -205,6 +212,15 @@ const tokenRefreshers = {
           clientKey: env.TIKTOK_CLIENT_KEY,
           clientSecret: env.TIKTOK_CLIENT_SECRET,
           redirectUri: env.TIKTOK_REDIRECT_URI,
+        }),
+      }
+    : {}),
+  ...(env.YOUTUBE_CLIENT_ID && env.YOUTUBE_CLIENT_SECRET
+    ? {
+        youtube: createYouTubeAuth({
+          clientId: env.YOUTUBE_CLIENT_ID,
+          clientSecret: env.YOUTUBE_CLIENT_SECRET,
+          redirectUri: env.YOUTUBE_REDIRECT_URI,
         }),
       }
     : {}),
@@ -371,6 +387,7 @@ const jobs = buildJobs({
         x,
         linkedin,
         tiktok,
+        youtube,
         portal_inmobiliario: portal.publisher,
         // En `live` llena el formulario y deja la ventana al registro; en `dry-run` no abre nada.
         // En producción no se registra (D4): publicar con una cuenta de perfil ya falló en core.
@@ -392,7 +409,7 @@ const jobs = buildJobs({
       uf: ufSource,
       // El token de Portal se asegura (y se refresca) con el par de la app (spec F4 §4.3).
       mercadoLibre: mercadoLibreAuth,
-      // X y TikTok (F9-T16, T26): la renovación de su token; X, además, la marca del enlace de cada post.
+      // X, TikTok y YouTube (F9-T16, T26, F9.8): la renovación de su token; X, además, la marca del enlace de cada post.
       tokenRefreshers,
       posts,
     },

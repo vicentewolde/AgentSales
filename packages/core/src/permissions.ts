@@ -45,6 +45,12 @@ export const PERMISSIONS = [
    */
   "tiktok.connect",
   /**
+   * Conectar el canal de YouTube de una **marca propia** (F9.8, ADR-0045 punto 1): no se da a los
+   * corredores (así la app de Google no pasa de 100 usuarios), y la ruta exige además que el
+   * corredor sea propio (`operatorOwned`). Cambiar la privacidad es de `accounts.manage`.
+   */
+  "youtube.connect",
+  /**
    * Publicación automática, tope de IA, "corredor propio" y, desde F9.5-T22 (ADR-0036), el modo en
    * vivo de la marca (`live_enabled`, solo en un corredor propio y repitiendo el slug).
    */

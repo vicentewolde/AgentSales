@@ -114,7 +114,7 @@ export async function setAccountMode(
   if (!(MANUAL_MODE_PLATFORMS as readonly string[]).includes(account.platform)) {
     throw new AppError(
       "ACCOUNT_MODE_NOT_SUPPORTED",
-      "Esta cuenta no tiene modo a mano o por API: solo las redes de contenido de marca (LinkedIn, X, Discord, TikTok)",
+      "Esta cuenta no tiene modo a mano o por API: solo las redes de contenido de marca (LinkedIn, X, Discord, TikTok, YouTube)",
       { details: { accountId, platform: account.platform } },
     );
   }

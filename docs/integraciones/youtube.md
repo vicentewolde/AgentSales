@@ -42,7 +42,8 @@ Nada. YouTube **no está construido** (ni código, ni variables, ni cuenta en la
    - un administrador de Google Workspace puede limitar la duración de la sesión.
    - Tras publicar la app (*Production*) ya no rige el límite de 7 días (INFERENCIA, es lo que dice la regla de *Testing*; confirmarlo en la prueba E1).
 5. **Qué cambia al publicar la app (DOC):** hay que publicar a *Production* **antes** de pedir la verificación ("Publish App", "Prepare for Verification", "Submit for Verification"). Mientras esté sin verificar, la app con scopes sensibles muestra la pantalla de "app no verificada" y **solo 100 usuarios nuevos** en total pueden autorizarla. Para un operador y una marca propia, 100 sobra: podría quedarse sin verificar (con la pantalla de advertencia) o verificarse (sección 3.1).
-6. **Usuarios de prueba:** en *Testing* se agrega por correo cada cuenta que puede autorizar. El máximo de usuarios de prueba **NO VERIFICADO** en las páginas leídas (se suele citar 100: PISTA).
+6. **Desconectar revoca en Google, también en `dry-run`** (F9.8, ADR-0045 punto 7): `accounts disconnect` y el botón de Cuentas llaman a `POST https://oauth2.googleapis.com/revoke` con el refresh token antes de borrar las credenciales, sea cual sea `PUBLISH_MODE`, porque la política de YouTube API Services exige revocar de inmediato cuando el usuario revoca desde la app (§9). Revocar no publica, no cambia ni borra nada en el canal: solo quita el acceso de AgentSales. Un token que Google ya no reconoce cuenta como revocado; si Google no responde, la cuenta sigue conectada y se reintenta.
+7. **Usuarios de prueba:** en *Testing* se agrega por correo cada cuenta que puede autorizar. El máximo de usuarios de prueba **NO VERIFICADO** en las páginas leídas (se suele citar 100: PISTA).
 
 ### 3.1 Verificación de la app de OAuth (si se pide)
 - **Demora (DOC):** "puede tardar hasta **10 días**" para scopes sensibles; los restringidos exigen una evaluación de seguridad anual de un tercero y tardan semanas. La verificación de marca (nombre y logo) tarda unos 2 a 3 días hábiles (resultado de búsqueda).
@@ -152,7 +153,11 @@ Hasta que una prueba pase y se anote aquí, YouTube no se usa en `live`. Todas c
 2. En *Google Auth Platform*: pantalla de consentimiento **Externa**, nombre de la app, correo de soporte, dominio `agentpey.com`, enlaces `https://agentsales.agentpey.com/legal/…` de privacidad y términos; agregar el scope `youtube.upload` (anotar si dice sensible o restringido); en **Usuarios de prueba**, agregar el correo del canal.
 3. En *Clientes*, crear un cliente **Aplicación web** con la redirect `https://agentsales.agentpey.com/api/oauth/youtube/callback` (y la de localhost si el Mac la va a usar). Guardar Client ID y Secret en `.env`/secretos (nunca en el chat).
 
-**Pruebas:**
+**Pruebas:** (E2 y E3 son la prueba de entrada que mira «Lista para publicar a diario», `ENTRY_TESTS` de core)
+
+<!-- entry-test: E2 pending -->
+<!-- entry-test: E3 pending -->
+
 - **E1 (conexión y vencimiento):** conectar el canal con el OAuth (`access_type=offline`). Anotar si el canje trae `refresh_token` y `refresh_token_expires_in`. Dejarlo ocho días y ver si ya no sirve (esperado en *Testing*). Después, **publicar la app** a *Production* sin verificar y comprobar que el refresh token ya no vence a los 7 días y que Google muestra la advertencia de "app no verificada".
 - **E2 (subida resumible y cuota):** subir un video vertical de 6 s con `privacyStatus: private`. Anotar la `Location`, cuánto tarda, la respuesta `201`, el cupo de subidas que muestra la consola de cuotas y el costo de la llamada.
 - **E3 (LA CLAVE: ¿se bloquea como privado?):** con la app *sin verificar* y un proyecto creado después de 2020, subir un video de prueba con `privacyStatus: unlisted` y abrir su enlace **desde una ventana de incógnito** (sin sesión). Si se ve, la regla vieja está retirada. Si dice privado o llega un correo de YouTube que lo bloquea, el camino es la auditoría (sección 6.3). **Anotar con fecha exacta**: la doc cambió el 2026-11-02.

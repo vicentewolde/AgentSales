@@ -24,6 +24,8 @@ export const OUTCOME_UNKNOWN_CODES: ReadonlySet<string> = new Set([
   OUTCOME_UNKNOWN,
   "IG_PUBLISH_OUTCOME_UNKNOWN",
   "ML_PUBLISH_OUTCOME_UNKNOWN",
+  // F9.8: la subida de YouTube se cortó después del último byte y la sesión no dice si quedó.
+  "YOUTUBE_PUBLISH_OUTCOME_UNKNOWN",
 ]);
 
 /** Por qué no se sabe: un intento anterior quedó "enviando", el envío falló sin certeza o el progreso no se lee. */
