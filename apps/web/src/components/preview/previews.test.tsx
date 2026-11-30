@@ -185,6 +185,38 @@ describe("vista previa por red", () => {
     expect(within(image).queryByRole("img")).toBeNull();
   });
 
+  it("YouTube (F9.8): el título arriba, la descripción debajo y el Short en vertical", () => {
+    const vertical = { ...video, width: 1080, height: 1920, durationS: 30 };
+    const figure = preview(
+      "youtube",
+      "video",
+      { body: "Cómo publicamos un Short\n\nLa descripción del video.", hashtags: ["#agentpey"] },
+      [vertical],
+    );
+    expect(figure.querySelector("figcaption")?.textContent).toContain("YouTube (Short)");
+    expect(within(figure).getByText("Cómo publicamos un Short")).toBeTruthy();
+    expect(
+      within(figure).getByRole("img", { name: "Short para YouTube" }).parentElement?.className,
+    ).toContain("aspect-[9/16]");
+    const description = within(figure).getByText(/La descripción del video\./);
+    expect(description.textContent).toContain("#agentpey");
+    expect(description.textContent).not.toContain("Cómo publicamos");
+    cleanup();
+    // Horizontal: video largo, en 16:9.
+    const wide = { ...video, width: 1920, height: 1080, durationS: 30 };
+    const long = preview("youtube", "video", { body: "Un video largo", hashtags: [] }, [wide]);
+    expect(long.querySelector("figcaption")?.textContent).not.toContain("Short");
+    expect(
+      within(long).getByRole("img", { name: "Video para YouTube" }).parentElement?.className,
+    ).toContain("aspect-video");
+    cleanup();
+    // Un post de imágenes en YouTube: el publisher lo rechazaría, y se avisa.
+    preview("youtube", "image", { body: "Hola", hashtags: [] });
+    expect(screen.getByRole("note").textContent).toBe(
+      "YouTube publica solo video: cambia el tipo del post y súbelo.",
+    );
+  });
+
   it("un medio sin la versión de la red dice «procesando…»; un carrusel de 1 se avisa", () => {
     const pending = { ...item("p1", "image"), variants: ["thumb" as const] };
     const figure = preview("instagram", "carousel", { body: "Hola", hashtags: [] }, [pending]);

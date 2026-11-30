@@ -12,6 +12,7 @@ import {
 } from "./preview.js";
 import { TikTokPreview } from "./TikTokPreview.js";
 import { XPreview } from "./XPreview.js";
+import { YouTubePreview } from "./YouTubePreview.js";
 
 /**
  * La vista previa de un post en una red (F9.5-T07): el texto como se envía (`socialCaption`: con
@@ -162,5 +163,7 @@ function NetworkView({
       return <DiscordPreview {...common} text={caption} images={images} video={video} />;
     case "tiktok":
       return <TikTokPreview {...common} text={caption} video={video} />;
+    case "youtube":
+      return <YouTubePreview {...common} text={caption} video={video} />;
   }
 }

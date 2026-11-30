@@ -21,6 +21,7 @@ const EXAMPLES: Readonly<Partial<Record<PostPlatform, string>>> = {
   instagram: "https://www.instagram.com/p/AbCdEfGhIjK/",
   discord: "https://discord.com/channels/111/222/333",
   tiktok: "https://www.tiktok.com/@cuenta/video/1234567890123456789",
+  youtube: "https://www.youtube.com/shorts/AbCdEfGhIjK",
 };
 
 /**

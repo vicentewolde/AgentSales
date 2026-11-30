@@ -91,6 +91,12 @@ function WeekPost({ item }: { item: PostWeekItem }) {
                     auditoría de TikTok.
                   </span>
                 )}
+                {content.platform === "youtube" && (
+                  <span className="block text-xs text-fg-subtle">
+                    El video sube a YouTube con la privacidad de la cuenta; la primera línea del
+                    texto es el título.
+                  </span>
+                )}
               </li>
             );
           })}

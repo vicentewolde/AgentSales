@@ -605,6 +605,13 @@ function PublicationRow({
           con el enlace. Publicar directo espera la auditoría de TikTok.
         </p>
       )}
+      {publication.platform === "youtube" && (
+        <p className="mt-1 text-xs text-fg-subtle">
+          El video sube directo al canal con la privacidad de la cuenta (no listado, salvo que la
+          cambies): la primera línea del texto es el título. Vertical y de hasta 3 minutos, sale
+          como Short.
+        </p>
+      )}
       {isHandPlatform(publication.platform) && status === "awaiting_manual_confirm" && (
         <HandAssist
           platform={publication.platform}

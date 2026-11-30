@@ -19,8 +19,9 @@ describe("páginas públicas", () => {
       expect(html).toContain('<link rel="stylesheet" href="/legal/legal.css">');
       // Aprobadas por el operador (F8-T18, 2026-10-19), con su fecha y sin el aviso de borrador. Los
       // términos y la privacidad se actualizaron el 2026-10-20: las opera CERTILINK SPA.
-      // El 2026-11-25 pasaron a nombrar AgentPey (la app de Meta se llama así) y los posts de marca.
-      expect(html).toContain("Última actualización: 25 de noviembre de 2026");
+      // El 2026-11-25 pasaron a nombrar AgentPey (la app de Meta se llama así) y los posts de marca;
+      // el 2026-11-30, YouTube (F9.8).
+      expect(html).toContain("Última actualización: 30 de noviembre de 2026");
       expect(html).not.toContain("AgentSales");
       expect(html).not.toContain("Borrador en revisión");
       // Enlaza a las otras dos y a Entrar.
@@ -64,6 +65,17 @@ describe("páginas públicas", () => {
     ]) {
       expect(html).toContain(text);
     }
+  });
+
+  it("YouTube (F9.8): la privacidad y los términos nombran YouTube API Services, sus políticas y cómo revocar", () => {
+    for (const name of ["privacidad", "terminos"] as const) {
+      const html = page(name);
+      expect(html).toContain("YouTube API Services");
+      expect(html).toContain('href="https://www.youtube.com/t/terms"');
+      expect(html).toContain('href="https://policies.google.com/privacy"');
+      expect(html).toContain('href="https://myaccount.google.com/permissions"');
+    }
+    expect(page("eliminacion-de-datos")).toContain("Si conectaste tu canal de YouTube");
   });
 
   it("los términos piden revisar los textos de la IA antes de publicar y dan el contacto", () => {
