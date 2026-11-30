@@ -302,7 +302,7 @@ describe("los posts en Seguimiento", () => {
       kind: "text",
       plannedAt: null,
     },
-    cells: { instagram: [], x: [], linkedin: [], discord: [], tiktok: [], ...cells },
+    cells: { instagram: [], x: [], linkedin: [], discord: [], tiktok: [], youtube: [], ...cells },
   });
 
   it("muestra la fecha en que salió y el enlace seguro en pestaña nueva, y oculta lo simulado reemplazado", () => {

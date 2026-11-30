@@ -43,11 +43,19 @@ function renewalText(account: PlatformAccountView): string {
       return "No se renueva sola: reconéctala antes de que venza";
     case "x":
     case "tiktok":
+    case "youtube":
       return "Todavía no (se renueva sola al publicar)";
     default:
       return "Todavía no (se renueva sola a las 24 h de conectarla)";
   }
 }
+
+/** F9.8: la privacidad con que suben los videos de una cuenta de YouTube. */
+const YOUTUBE_PRIVACY_TEXT = {
+  public: "públicos",
+  unlisted: "no listados (cámbialo con accounts youtube-privacy)",
+  private: "privados",
+} as const;
 
 /** Dólares en español de Chile: `US$10`, `US$2,5`. */
 const usdText = (value: number) =>
@@ -118,6 +126,12 @@ export function AccountCard({
             <>
               <dt className="text-fg-subtle">Tope de gasto</dt>
               <dd>{usdText(account.spendLimitUsd)} al mes</dd>
+            </>
+          )}
+          {account.youtubePrivacy !== undefined && (
+            <>
+              <dt className="text-fg-subtle">Los videos suben</dt>
+              <dd>{YOUTUBE_PRIVACY_TEXT[account.youtubePrivacy]}</dd>
             </>
           )}
           <dt className="text-fg-subtle">Tipo</dt>

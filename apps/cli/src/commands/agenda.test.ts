@@ -204,6 +204,7 @@ describe("tracking con posts", () => {
           ],
           discord: [],
           tiktok: [],
+          youtube: [],
         },
       },
     ];

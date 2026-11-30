@@ -115,6 +115,7 @@ function BrokerAccounts({
   const linkedin = channelState(own("linkedin"), now);
   const x = channelState(own("x"), now);
   const tiktok = channelState(own("tiktok"), now);
+  const youtube = channelState(own("youtube"), now);
   const settings = useCan("broker.settings", broker.id);
   // El corredor conecta su propio Instagram, solo con el inicio de sesión de Instagram (ADR-0028).
   const connectInstagram = useCan("instagram.connect", broker.id);
@@ -134,6 +135,9 @@ function BrokerAccounts({
   // marca que ya estaba en un corredor se sigue viendo (para desconectarla), pero sin ofrecer conectar.
   const brand = !listings;
   const social = (state: ReturnType<typeof channelState>) => brand || state.shown.length > 0;
+  // F9.8 (ADR-0045): YouTube solo en las marcas propias, y lo conecta el administrador.
+  const youtubeConnect = data.connect.youtube;
+  const youtubeOffered = brand && broker.operatorOwned;
   const headingId = `corredor-${broker.id}`;
   return (
     <section aria-labelledby={headingId}>
@@ -283,6 +287,27 @@ function BrokerAccounts({
               configured={data.connect.tiktok.configured}
               startUrl={data.connect.tiktok.startUrl}
               reconnect={tiktok.reconnect}
+            />
+          )}
+        </Channel>
+      )}
+      {(youtubeOffered || youtube.shown.length > 0) && (
+        <Channel
+          title="YouTube"
+          empty="Sin canal de YouTube."
+          accounts={youtube.shown}
+          now={now}
+          manage={manage}
+          connect={youtubeOffered && youtubeConnect?.allowed === true}
+          marketplaceAutomation={automation}
+        >
+          {youtube.offerConnect && youtubeConnect !== undefined && (
+            <OAuthConnectBox
+              broker={broker}
+              network="youtube"
+              configured={youtubeConnect.configured}
+              startUrl={youtubeConnect.startUrl}
+              reconnect={youtube.reconnect}
             />
           )}
         </Channel>

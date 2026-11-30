@@ -15,6 +15,7 @@ import {
   type SessionClient,
   type TikTokAuth,
   type XAuth,
+  type YouTubeAuth,
 } from "@agentsales/core";
 import {
   createFakeBrokerPurgeRepository,
@@ -236,6 +237,34 @@ export function unconfiguredTikTokAuth(): TikTokAuth {
       throw notConfigured();
     },
     user: async () => {
+      throw notConfigured();
+    },
+    refresh: async () => {
+      throw notConfigured();
+    },
+    isRejected: () => false,
+  };
+}
+
+/**
+ * YouTube sin el par de la app (F9.8: `youtube` es obligatorio en `AppDeps`, como TikTok): los
+ * tests de siempre lo ven sin configurar y nunca lo llaman (revocar tampoco: no hay cuentas de
+ * YouTube); `oauth-youtube.test.ts` pasa el suyo.
+ */
+export function unconfiguredYouTubeAuth(): YouTubeAuth {
+  const notConfigured = () =>
+    new AppError("YOUTUBE_NOT_CONFIGURED", "YouTube no está configurado en los tests");
+  return {
+    authorizeUrl: () => {
+      throw notConfigured();
+    },
+    exchangeCode: async () => {
+      throw notConfigured();
+    },
+    channel: async () => {
+      throw notConfigured();
+    },
+    revoke: async () => {
       throw notConfigured();
     },
     refresh: async () => {
@@ -563,6 +592,12 @@ export function testDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       configured: false,
       secureCookie: false,
       startUrl: "http://localhost:8787/api/oauth/tiktok/start",
+    },
+    youtube: {
+      auth: unconfiguredYouTubeAuth(),
+      configured: false,
+      secureCookie: false,
+      startUrl: "http://localhost:8787/api/oauth/youtube/start",
     },
     mercadoLibre: {
       auth: fakeMercadoLibreAuth(),

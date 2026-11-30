@@ -138,6 +138,7 @@ const SIMULATION_TEXT: Readonly<Record<ListingPublicationView["platform"], strin
   linkedin: "Simulación: no se envió nada a LinkedIn.",
   discord: "Simulación: no se envió nada a Discord.",
   tiktok: "Simulación: no se envió nada a TikTok.",
+  youtube: "Simulación: no se envió nada a YouTube.",
 };
 
 /** La confirmación de reintentar en vivo según el canal (Marketplace: quien publica es el operador). */

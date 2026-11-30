@@ -14,6 +14,7 @@ export const HASHTAG_ADVICE: Readonly<Record<PostPlatform, string>> = {
   linkedin: "En LinkedIn, unos 3.",
   discord: "En Discord casi no se usan.",
   tiktok: "En TikTok, de 3 a 5.",
+  youtube: "En YouTube, de 3 a 5 al final de la descripción.",
 };
 
 // Palabras con mayúscula que no sirven de hashtag (comienzo de frase, pronombres, conectores).

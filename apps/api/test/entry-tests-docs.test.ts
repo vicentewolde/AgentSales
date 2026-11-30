@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 // `<!-- entry-test: S2 pending -->`); este test la lee y falla si el registro no dice lo mismo.
 
 const root = findWorkspaceRoot();
-const MARKER = /<!-- entry-test: (S\d) (passed (\d{4}-\d{2}-\d{2})|pending) -->/g;
+// Las de F9 son S1 a S6; las de YouTube (F9.8), E1 a E9.
+const MARKER = /<!-- entry-test: ([SE]\d) (passed (\d{4}-\d{2}-\d{2})|pending) -->/g;
 
 /** Las líneas de una nota: código → día en que pasó, o `null` si sigue pendiente. */
 function entryTestMarkers(note: string): Map<string, string | null> {

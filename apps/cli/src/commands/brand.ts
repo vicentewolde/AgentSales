@@ -139,7 +139,7 @@ function printProfile(deps: Io, broker: Broker, profile: EditorialProfileJson): 
   // 2026-11-15: los que siempre van son los fijos de la marca más los del perfil.
   const always = [...new Set([...broker.fixedHashtags, ...profile.defaultHashtags])];
   deps.print(
-    `Hashtags que siempre van (Instagram, X, LinkedIn y TikTok): ${always.length === 0 ? c.dim("(ninguno)") : always.join(" ")}`,
+    `Hashtags que siempre van (Instagram, X, LinkedIn, TikTok y YouTube): ${always.length === 0 ? c.dim("(ninguno)") : always.join(" ")}`,
   );
   // 2026-11-21: los que van solo en los textos de un idioma.
   for (const language of LANGUAGES) {

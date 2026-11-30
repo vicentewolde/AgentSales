@@ -62,6 +62,8 @@ const CONFLICTS = new Set([
   "OPERATION_NOT_SUPPORTED",
   // F9-T15: el modo `manual`/`api` es solo de las redes de contenido de marca.
   "ACCOUNT_MODE_NOT_SUPPORTED",
+  // F9.8: la privacidad de los videos se elige solo en una cuenta de YouTube.
+  "ACCOUNT_PRIVACY_NOT_SUPPORTED",
   // F9.6-T02 (ADR-0041): la cuenta de Instagram que se reemplaza tiene publicaciones por salir.
   "ACCOUNT_HAS_PENDING_PUBLICATIONS",
   "PUBLISH_MODE_MISMATCH",
@@ -219,6 +221,14 @@ const PLATFORM_REJECTIONS = new Set([
   "TIKTOK_AUTH_INVALID",
   "TIKTOK_PERMISSION_DENIED",
   "TIKTOK_REQUEST_REJECTED",
+  // YouTube al conectar, renovar, desconectar o borrar (F9.8): un código vencido, un acceso que
+  // Google ya no acepta, un permiso que falta, una cuenta sin canal o un rechazo de YouTube.
+  "YOUTUBE_AUTH_INVALID",
+  "YOUTUBE_AUTH_EXPIRED",
+  "YOUTUBE_PERMISSION_DENIED",
+  "YOUTUBE_NO_CHANNEL",
+  "YOUTUBE_FORBIDDEN",
+  "YOUTUBE_REQUEST_REJECTED",
 ]);
 
 /**
@@ -234,6 +244,7 @@ const PLATFORM_UNEXPECTED = new Set([
   "DISCORD_UNEXPECTED_RESPONSE",
   "LINKEDIN_UNEXPECTED_RESPONSE",
   "TIKTOK_UNEXPECTED_RESPONSE",
+  "YOUTUBE_UNEXPECTED_RESPONSE",
   // F7-T11: la API de Anthropic rechazó una petición que arma el servidor (en la corrida, no aquí).
   "LLM_REQUEST_REJECTED",
   // La IA no entregó los textos en el formato pedido (en la corrida de `post.draft` o
@@ -265,6 +276,9 @@ const NOT_CONFIGURED = new Set([
   "LINKEDIN_APP_CREDENTIALS_INVALID",
   // F9-T26: TikTok no reconoce el par de la app.
   "TIKTOK_APP_CREDENTIALS_INVALID",
+  // F9.8: falta el par de la app de Google, o Google no lo reconoce.
+  "YOUTUBE_NOT_CONFIGURED",
+  "YOUTUBE_APP_CREDENTIALS_INVALID",
   // La UF (spec F5 §4.6): sin token del Banco Central, o con uno que rechaza; el Banco Central
   // todavía no publica el valor de hoy (se reintenta más tarde).
   "UF_SOURCE_NOT_CONFIGURED",
@@ -298,6 +312,10 @@ const BUSY = new Set([
   // F9-T26: conectar o renovar TikTok no llegó a conectar o se cortó.
   "TIKTOK_UNREACHABLE",
   "TIKTOK_ABORTED",
+  // F9.8: YouTube no se alcanzó o se cortó, o se acabó la cuota del día (borrar cuesta 50).
+  "YOUTUBE_UNREACHABLE",
+  "YOUTUBE_ABORTED",
+  "YOUTUBE_QUOTA_EXCEEDED",
   // F5: el perfil de Facebook lo tiene otra ventana un momento.
   "MARKETPLACE_PROFILE_BUSY",
   // F6-T14: otro respaldo en curso, o uno cortado por el apagado (no llegan a la API).

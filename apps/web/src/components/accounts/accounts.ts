@@ -16,6 +16,7 @@ export const PROVIDER_NAME: Readonly<Record<OAuthProvider, string>> = {
   linkedin: "LinkedIn",
   x: "X",
   tiktok: "TikTok",
+  youtube: "YouTube",
 };
 
 /** Por qué el OAuth volvió con `?error=` (los códigos del contrato; `{proveedor}`, el nombre de la red). */
@@ -33,6 +34,8 @@ const OAUTH_ERROR_TEXT: Readonly<Record<OAuthRedirectError, string>> = {
   X_NOT_CONFIGURED: "A la API le faltan X_CLIENT_ID y X_CLIENT_SECRET: agrégalos y reiníciala.",
   TIKTOK_NOT_CONFIGURED:
     "A la API le faltan TIKTOK_CLIENT_KEY y TIKTOK_CLIENT_SECRET: agrégalos y reiníciala.",
+  YOUTUBE_NOT_CONFIGURED:
+    "A la API le faltan YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET: agrégalos y reiníciala.",
   BROKER_NOT_FOUND: "El corredor del enlace no existe: vuelve a conectar desde esta página.",
   INTERNAL_ERROR: "La conexión falló por un error interno: revisa el log de la API.",
 };
@@ -92,12 +95,26 @@ const TIKTOK_ERROR_TEXT: Readonly<Record<string, string>> = {
   TIKTOK_UNAVAILABLE: "TikTok no respondió: vuelve a intentarlo en unos minutos.",
 };
 
+/** YouTube (F9.8): el OAuth de Google con `youtube.force-ssl`, solo en las marcas propias. */
+const YOUTUBE_ERROR_TEXT: Readonly<Record<string, string>> = {
+  YOUTUBE_AUTH_INVALID:
+    "Google no aceptó la conexión (el código venció o ya se usó): vuelve a conectar.",
+  YOUTUBE_PERMISSION_DENIED:
+    "No diste el permiso de administrar tus videos de YouTube: vuelve a conectar y déjalo marcado.",
+  YOUTUBE_NO_CHANNEL:
+    "Esa cuenta de Google no tiene canal de YouTube: crea el canal o elige el de la marca y vuelve a conectar.",
+  YOUTUBE_APP_CREDENTIALS_INVALID:
+    "Google no reconoce la app: revisa YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET.",
+  YOUTUBE_UNAVAILABLE: "Google no respondió: vuelve a intentarlo en unos minutos.",
+};
+
 const PROVIDER_ERROR_TEXT: Readonly<Record<OAuthProvider, Readonly<Record<string, string>>>> = {
   instagram: INSTAGRAM_ERROR_TEXT,
   mercadolibre: MERCADOLIBRE_ERROR_TEXT,
   linkedin: LINKEDIN_ERROR_TEXT,
   x: X_ERROR_TEXT,
   tiktok: TIKTOK_ERROR_TEXT,
+  youtube: YOUTUBE_ERROR_TEXT,
 };
 
 const isOAuthError = (code: string): code is OAuthRedirectError =>

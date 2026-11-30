@@ -85,6 +85,7 @@ import { createPixabayStock } from "@agentsales/publishers/images";
 import { createLinkedInAuth } from "@agentsales/publishers/linkedin";
 import { createTikTokAuth } from "@agentsales/publishers/tiktok";
 import { createPkcePair, createXAuth } from "@agentsales/publishers/x";
+import { createYouTubeAuth } from "@agentsales/publishers/youtube";
 import {
   BACKGROUND_JOBS,
   checkQueueSchema,
@@ -354,6 +355,19 @@ const app = createApp({
     configured: Boolean(env.TIKTOK_CLIENT_KEY && env.TIKTOK_CLIENT_SECRET),
     secureCookie: env.TIKTOK_REDIRECT_URI.startsWith("https://"),
     startUrl: oauthStartUrlOf(env.TIKTOK_REDIRECT_URI),
+  },
+  // YouTube (F9.8, ADR-0045): el OAuth de Google, solo para las marcas propias. Sin el par de la
+  // app, el inicio vuelve al panel con YOUTUBE_NOT_CONFIGURED y el refresco a pedido no renueva.
+  // Revocar al desconectar no necesita el par.
+  youtube: {
+    auth: createYouTubeAuth({
+      clientId: env.YOUTUBE_CLIENT_ID ?? "",
+      clientSecret: env.YOUTUBE_CLIENT_SECRET ?? "",
+      redirectUri: env.YOUTUBE_REDIRECT_URI,
+    }),
+    configured: Boolean(env.YOUTUBE_CLIENT_ID && env.YOUTUBE_CLIENT_SECRET),
+    secureCookie: env.YOUTUBE_REDIRECT_URI.startsWith("https://"),
+    startUrl: oauthStartUrlOf(env.YOUTUBE_REDIRECT_URI),
   },
   mercadoLibre: {
     // Sin el par de la app, conectar responde MERCADOLIBRE_NOT_CONFIGURED sin llamar (el canje

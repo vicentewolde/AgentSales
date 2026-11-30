@@ -204,6 +204,8 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   "GET /oauth/x/start": "session",
   "GET /oauth/x/callback": "public",
   "POST /accounts/:id/spend-limit": "admin",
+  // F9.8: la privacidad de los videos de una cuenta de YouTube.
+  "POST /accounts/:id/youtube-privacy": "admin",
   // LinkedIn (F9-T15): el inicio con sesión (la ruta revisa `linkedin.connect`: el corredor, el
   // suyo) y la vuelta pública, protegida por el `state` firmado de un solo uso y su cookie `Lax`.
   "GET /oauth/linkedin/start": "session",
@@ -212,6 +214,10 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   // TikTok, sin la cookie `Strict`: la protegen el `state` firmado de un solo uso y su cookie `Lax`.
   "GET /oauth/tiktok/start": "session",
   "GET /oauth/tiktok/callback": "public",
+  // YouTube (F9.8): el inicio, con sesión (la ruta revisa `youtube.connect` y la marca propia); la
+  // vuelta llega desde Google: la protegen el `state` firmado de un solo uso y su cookie `Lax`.
+  "GET /oauth/youtube/start": "session",
+  "GET /oauth/youtube/callback": "public",
   // Las vueltas de Meta (F8-T17): de servidor a servidor, las protege la firma de la app; la página
   // del pedido la abre la persona que pidió el borrado (con su código).
   "POST /meta/deauthorize": "public",

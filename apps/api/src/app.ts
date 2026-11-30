@@ -227,6 +227,12 @@ export type AppDeps = {
    */
   tiktok: OAuthDeps["tiktok"];
   /**
+   * YouTube (F9.8): el OAuth de Google (`createYouTubeAuth`), si tiene el par de la app, la cookie
+   * `Secure` y el inicio del OAuth. Sin el par, conectar vuelve al panel con
+   * `YOUTUBE_NOT_CONFIGURED`; desconectar revoca igual (revocar no lo necesita).
+   */
+  youtube: OAuthDeps["youtube"];
+  /**
    * Mercado Libre (spec F4 §4.2): el OAuth con la dirección pegada, `configured` si está el par de
    * la app (sin él, conectar no llama) y la dirección de retorno que se muestra (`ML_REDIRECT_URI`).
    */
@@ -332,6 +338,7 @@ export function createApp(input: AppDeps) {
   const tokenRefreshers = {
     ...(deps.x.configured ? { x: deps.x.auth } : {}),
     ...(deps.tiktok.configured ? { tiktok: deps.tiktok.auth } : {}),
+    ...(deps.youtube.configured ? { youtube: deps.youtube.auth } : {}),
   };
   // El refresco del token de Portal, solo con el par de la app (sin él, uno por vencer es
   // `MERCADOLIBRE_NOT_CONFIGURED` sin llamar).
@@ -488,6 +495,8 @@ export function createApp(input: AppDeps) {
         // intento. Sin el par de la app de una red, una cuenta suya a la que le toca es
         // TOKEN_REFRESH_NOT_CONFIGURED (503) sin llamar ni cambiarla.
         refreshers: tokenRefreshers,
+        // F9.8: desconectar YouTube revoca el acceso en Google.
+        revokers: { youtube: deps.youtube.auth },
         stateHash: (nonce) => deps.auth.tokens.hash(nonce),
         instagram: deps.instagram.auth,
         instagramOAuth: deps.instagram.oauthConfigured && deps.instagram.secureCookie,
