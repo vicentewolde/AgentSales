@@ -152,7 +152,11 @@ Hasta que una prueba pase y se anote aquí, YouTube no se usa en `live`. Todas c
 2. En *Google Auth Platform*: pantalla de consentimiento **Externa**, nombre de la app, correo de soporte, dominio `agentpey.com`, enlaces `https://agentsales.agentpey.com/legal/…` de privacidad y términos; agregar el scope `youtube.upload` (anotar si dice sensible o restringido); en **Usuarios de prueba**, agregar el correo del canal.
 3. En *Clientes*, crear un cliente **Aplicación web** con la redirect `https://agentsales.agentpey.com/api/oauth/youtube/callback` (y la de localhost si el Mac la va a usar). Guardar Client ID y Secret en `.env`/secretos (nunca en el chat).
 
-**Pruebas:**
+**Pruebas:** (E2 y E3 son la prueba de entrada que mira «Lista para publicar a diario», `ENTRY_TESTS` de core)
+
+<!-- entry-test: E2 pending -->
+<!-- entry-test: E3 pending -->
+
 - **E1 (conexión y vencimiento):** conectar el canal con el OAuth (`access_type=offline`). Anotar si el canje trae `refresh_token` y `refresh_token_expires_in`. Dejarlo ocho días y ver si ya no sirve (esperado en *Testing*). Después, **publicar la app** a *Production* sin verificar y comprobar que el refresh token ya no vence a los 7 días y que Google muestra la advertencia de "app no verificada".
 - **E2 (subida resumible y cuota):** subir un video vertical de 6 s con `privacyStatus: private`. Anotar la `Location`, cuánto tarda, la respuesta `201`, el cupo de subidas que muestra la consola de cuotas y el costo de la llamada.
 - **E3 (LA CLAVE: ¿se bloquea como privado?):** con la app *sin verificar* y un proyecto creado después de 2020, subir un video de prueba con `privacyStatus: unlisted` y abrir su enlace **desde una ventana de incógnito** (sin sesión). Si se ve, la regla vieja está retirada. Si dice privado o llega un correo de YouTube que lo bloquea, el camino es la auditoría (sección 6.3). **Anotar con fecha exacta**: la doc cambió el 2026-11-02.

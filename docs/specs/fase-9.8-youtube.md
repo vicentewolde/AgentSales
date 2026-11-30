@@ -66,25 +66,25 @@ Detalle en ADR-0045:
 - **Descripción:** enum y migración `0030`, etiquetas, credenciales y vencimiento, permiso `youtube.connect` (solo marcas propias), configuración, `kindProblem` (solo video), cadencia en el perfil, reglas del texto de YouTube en la revisión y en el prompt, y los consejos de error. Sin publisher todavía.
 - **Archivos principales:** `packages/core/src/enums.ts`, `labels.ts`, `permissions.ts`, `platform-account.ts`, `content/*`, `packages/db/drizzle/0030_youtube.sql`, `packages/config/src/env.ts`, `packages/llm` (prompt).
 - **Hecho cuando:**
-  - [ ] un post de video puede tener YouTube; uno de imagen no (`POST_NO_PLATFORMS` o la red quitada)
-  - [ ] la revisión marca título vacío, título de más de 100 o con `<`/`>`, y descripción de más de 5.000
+  - [x] un post de video puede tener YouTube; uno de imagen no (`POST_NO_PLATFORMS` o la red quitada)
+  - [x] la revisión marca título vacío, título de más de 100 o con `<`/`>`, y descripción de más de 5.000
   - [ ] los tests de enums, permisos y consejos de error cubren YouTube; `pnpm check` (CI) en verde
 
 ### F9.8-T02 · Conectar el canal
 - **Depende de:** T01
 - **Descripción:** `auth.ts` (inicio, canje, refresco, revocar, canal), rutas OAuth, `tokens.refresh`, desconectar con revocación, `accounts connect youtube`, `accounts youtube-privacy`, y la tarjeta de Cuentas.
 - **Hecho cuando:**
-  - [ ] con `msw`: canje con `refresh_token`, cuenta sin canal (`YOUTUBE_NO_CHANNEL`), refresco, `invalid_grant` → `YOUTUBE_AUTH_EXPIRED`, revocar al desconectar
-  - [ ] el `state` es de un solo uso y un corredor que no es marca propia recibe 403
+  - [x] con `msw`: canje con `refresh_token`, cuenta sin canal (`YOUTUBE_NO_CHANNEL`), refresco, `invalid_grant` → `YOUTUBE_AUTH_EXPIRED`, revocar al desconectar
+  - [x] el `state` es de un solo uso y un corredor que no es marca propia recibe 403
   - [ ] `pnpm check` (CI) en verde
 
 ### F9.8-T03 · Publicar y borrar
 - **Depende de:** T01 (y T02 para probar de punta a punta)
 - **Descripción:** el publisher (subida resumible desde R2, metadatos, estado, enlace, borrar) en el worker y en retirar.
 - **Hecho cuando:**
-  - [ ] con `msw`: sesión y `PUT` en un trozo, reanudar con `308` y `Range`, 503 reintentado, 404 reinicia, corte final → consulta → `outcome_unknown` si no se sabe, `quotaExceeded` sin reintento, procesamiento `processed`/`rejected`
-  - [ ] en `dry-run` no se llama a Google
-  - [ ] `retire --delete` borra (204 y 404) solo en `live` y modo `api`
+  - [x] con `msw`: sesión y `PUT` en un trozo, reanudar con `308` y `Range`, 503 reintentado, 404 reinicia, corte final → consulta → `outcome_unknown` si no se sabe, `quotaExceeded` sin reintento, procesamiento `processed`/`rejected`
+  - [x] en `dry-run` no se llama a Google
+  - [x] `retire --delete` borra (204 y 404) solo en `live` y modo `api`
   - [ ] `pnpm check` (CI) en verde
 
 ### F9.8-T04 · Panel, legales y documentación
@@ -129,3 +129,4 @@ Detalle en ADR-0045:
 | Fecha | Cambio |
 |---|---|
 | 2026-11-30 | Spec inicial con las decisiones del operador en el chat y la nota `docs/integraciones/youtube.md` |
+| 2026-11-30 | T01 a T03 (rama `feat/f98-t01-t03-youtube`), precisiones del código: la revisión usa el código `YOUTUBE_TITLE` (título vacío, de más de 100 o con `<`/`>`, también en la descripción) y `TOO_LONG` para la descripción (5.000 caracteres; el publisher además revisa los 5.000 **bytes** que cuenta la API); «`processing`» es `YOUTUBE_STILL_PROCESSING` reintentable con `waitMinutes`, como TikTok (el reintento solo vuelve a mirar el estado); el video que sube es el **original** medido por el procesamiento; `publicidad pagada = no` va explícito (`paidProductPlacementDetails`, obligatorio desde el 2026-11-16); si Google no responde al revocar, desconectar falla y la cuenta sigue conectada (se reintenta); `GET /accounts` dice `connect.youtube.allowed` (el administrador) y el panel ofrece YouTube solo en marcas propias |
