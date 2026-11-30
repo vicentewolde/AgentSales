@@ -63,6 +63,8 @@ export type YouTubePublisherOptions = {
   uploadRetryDelaysMs?: readonly number[];
   /** Las esperas entre consultas del estado (para los tests). */
   pollDelaysMs?: readonly number[];
+  /** Consultas seguidas sin el video antes de `YOUTUBE_NOT_FOUND` (para los tests). */
+  missingLimit?: number;
   sleep?: (ms: number, signal?: AbortSignalLike) => Promise<void>;
   onNote?: (note: YouTubePublishNote) => void;
   now?: () => Date;
@@ -305,7 +307,9 @@ const isRejected = (status: VideoStatus) =>
  *    (`videos.list?part=status,processingDetails`) con esperas crecientes: procesado devuelve el
  *    enlace; rechazado o fallido borra el progreso y es `YOUTUBE_VIDEO_REJECTED` con el motivo; si
  *    sigue procesando, `YOUTUBE_STILL_PROCESSING` (reintentable, `waitMinutes`): el reintento vuelve
- *    a mirar sin subir. Una consulta rechazada que no es pasajera devuelve el enlace igual (el
+ *    a mirar sin subir (core lo reprograma como mucho `MAX_LIMIT_WAITS` = 3 veces seguidas y
+ *    después la deja `failed`). Si el video no aparece en `videos.list` en `missingLimit` consultas
+ *    seguidas, `YOUTUBE_NOT_FOUND` (no reintentable, con el id). Una consulta rechazada que no es pasajera devuelve el enlace igual (el
  *    video ya está en el canal), con una nota.
  * Ningún error, nota ni log lleva un token, la URL de subida ni la de R2.
  */
@@ -314,6 +318,7 @@ export function createYouTubePublisher(options: YouTubePublisherOptions = {}): D
   const readStream = options.readStream ?? readVideoStream;
   const retryDelays = options.uploadRetryDelaysMs ?? YOUTUBE_UPLOAD_RETRY_DELAYS_MS;
   const pollDelays = options.pollDelaysMs ?? YOUTUBE_STATUS_POLL.delaysMs;
+  const missingLimit = options.missingLimit ?? YOUTUBE_STATUS_POLL.missingLimit;
   const sleep = options.sleep ?? abortableSleep;
   const now = options.now ?? (() => new Date());
 
@@ -521,6 +526,7 @@ export function createYouTubePublisher(options: YouTubePublisherOptions = {}): D
 
       let last: VideoStatus | null = null;
       let checks = 0;
+      let missing = 0;
       for (const delay of pollDelays) {
         await sleep(delay, ctx.signal);
         try {
@@ -539,6 +545,16 @@ export function createYouTubePublisher(options: YouTubePublisherOptions = {}): D
           ]);
         }
         checks += 1;
+        missing = last === null ? missing + 1 : 0;
+        if (missing >= missingLimit) {
+          // No aparece: no se repite sin fin. El progreso conserva el id para revisarlo a mano.
+          note({ kind: "status", videoId, status: "MISSING", checks });
+          throw new AppError(
+            "YOUTUBE_NOT_FOUND",
+            `YouTube no muestra el video ${videoId} después de subirlo: revisa el canal en YouTube Studio`,
+            { details: { videoId, checks } },
+          );
+        }
         if (last !== null && (isProcessed(last) || isRejected(last))) break;
       }
       note({ kind: "status", videoId, status: last?.uploadStatus ?? "NONE", checks });

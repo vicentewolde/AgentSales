@@ -19,7 +19,7 @@
 4. **Scope `youtube.force-ssl`:** con él se sube, se lee el estado y se borra. Se prefiere a pedir dos scopes, porque el operador pidió borrar desde AgentSales.
 5. **Privacidad por cuenta** en `platform_accounts.meta.privacy`: `unlisted` al conectar, y `public` solo cuando lo cambia el operador después de la prueba E3.
 6. **El calendario es de AgentSales:** se publica a la hora con el worker, igual que en las otras redes. No se usa `status.publishAt`.
-7. Al desconectar se revoca el token en Google de inmediato, porque lo exige la política de YouTube API Services.
+7. Al desconectar se revoca el token en Google de inmediato, porque lo exige la política de YouTube API Services. Pasa también en `dry-run`: revocar no publica ni cambia nada en el canal, solo quita el acceso.
 
 ## Consecuencias
 - Positivas:

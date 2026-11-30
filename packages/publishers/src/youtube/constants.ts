@@ -66,4 +66,9 @@ export const YOUTUBE_STATUS_POLL = {
   delaysMs: [3_000, 5_000, 5_000, 10_000, 10_000, 15_000, 15_000, 20_000, 20_000],
   /** Cuántos minutos esperar si al final sigue procesando. */
   retryMinutes: 5,
+  /**
+   * Cuántas consultas seguidas sin el video en `videos.list` (recién subido puede tardar en
+   * aparecer) antes de darlo por perdido: `YOUTUBE_NOT_FOUND`, no reintentable.
+   */
+  missingLimit: 6,
 } as const;

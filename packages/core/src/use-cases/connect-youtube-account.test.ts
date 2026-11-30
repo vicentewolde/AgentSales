@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "../errors.js";
+import type { PlatformTokenRefresher } from "../ports/token-refresher.js";
 import type { YouTubeAuth } from "../ports/youtube-auth.js";
 import {
   contentBrokerFixture,
@@ -10,6 +11,7 @@ import {
 import { YOUTUBE_SCOPE, youtubeAccountMetaSchema, youtubePrivacyOf } from "../youtube/account.js";
 import { connectYouTubeAccount, setYouTubePrivacy } from "./connect-youtube-account.js";
 import { disconnectAccount } from "./disconnect-account.js";
+import { ensureRotatingAccessToken } from "./ensure-access-token.js";
 
 // F9.8-T02: conectar el canal de YouTube de una marca propia con el código de Google (sin red).
 
@@ -202,5 +204,38 @@ describe("disconnectAccount de YouTube (F9.8-T02): revoca en Google", () => {
       disconnectAccount(disconnectDeps, { accountId: account.id }),
     ).rejects.toMatchObject({ code: "YOUTUBE_UNREACHABLE" });
     expect(await platformAccounts.get(account.id)).toMatchObject({ status: "connected" });
+  });
+});
+
+describe("renovar el token de YouTube en Testing (F9.8)", () => {
+  it("si Google no informa el vencimiento del refresh token al renovar, se conserva el de la conexión", async () => {
+    const testingExpiry = new Date(NOW.getTime() + 7 * 24 * HOUR);
+    const { broker, platformAccounts, deps } = setup({ refreshTokenExpiresAt: testingExpiry });
+    const account = await connectYouTubeAccount(deps, { broker: broker.slug, code: CODE });
+    expect(account.tokenExpiresAt).toEqual(testingExpiry);
+    const later = new Date(NOW.getTime() + 2 * HOUR);
+    const youtube: PlatformTokenRefresher = {
+      async refresh(refreshToken) {
+        return {
+          accessToken: "ya29.renovado",
+          refreshToken,
+          accessTokenExpiresAt: new Date(later.getTime() + HOUR),
+          refreshTokenExpiresAt: null,
+        };
+      },
+      isRejected: () => false,
+    };
+
+    await expect(
+      ensureRotatingAccessToken(
+        { platformAccounts, refreshers: { youtube }, now: () => later },
+        account.id,
+      ),
+    ).resolves.toBe("ya29.renovado");
+
+    expect(await platformAccounts.get(account.id)).toMatchObject({
+      tokenExpiresAt: testingExpiry,
+      meta: { tokenRefreshedAt: later.toISOString(), privacy: "unlisted" },
+    });
   });
 });

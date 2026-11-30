@@ -435,6 +435,28 @@ describe("createYouTubePublisher · subida resumible (F9.8-T03)", () => {
     expect(google.counts).toEqual({ start: 0, upload: 0, query: 0, status: 1 });
   });
 
+  it.each([
+    "https://evil.example/upload?upload_id=x",
+    "https://googleapis.com.evil.example/upload",
+    "http://www.googleapis.com/upload/youtube/v3/videos?upload_id=x",
+    "https://usuario@www.googleapis.com/upload",
+  ])(
+    "una Location que no es de googleapis.com (%s): YOUTUBE_UNEXPECTED_RESPONSE, sin mandarle el token",
+    async (location) => {
+      fakeR2();
+      const google = fakeGoogle({
+        start: () => new HttpResponse(null, { status: 200, headers: { location } }),
+      });
+      await expect(publisher().publish(input(), context())).rejects.toMatchObject({
+        code: "YOUTUBE_UNEXPECTED_RESPONSE",
+        details: { reason: "location_untrusted" },
+      });
+      expect(google.uploads).toHaveLength(0);
+      const hosts = (await recorded()).map((request) => request.url.hostname);
+      expect(hosts.every((host) => host === "www.googleapis.com" || host === "r2.test")).toBe(true);
+    },
+  );
+
   it("quotaExceeded: YOUTUBE_QUOTA_EXCEEDED sin reintento y sin subir nada", async () => {
     const google = fakeGoogle({ start: () => googleError(403, "quotaExceeded") });
 
@@ -508,6 +530,43 @@ describe("createYouTubePublisher · procesamiento (F9.8-T03)", () => {
       code: "YOUTUBE_VIDEO_REJECTED",
       details: { reason: "codec" },
     });
+  });
+
+  it("si el video no aparece en varias consultas seguidas: YOUTUBE_NOT_FOUND con su id, sin reintento", async () => {
+    fakeR2();
+    const google = fakeGoogle({ status: () => HttpResponse.json({ items: [] }) });
+    const ctx = context();
+
+    const caught = await createYouTubePublisher({
+      sleep: async () => undefined,
+      pollDelaysMs: [1, 1, 1, 1, 1],
+      missingLimit: 3,
+    })
+      .publish(input(), ctx)
+      .catch((error: unknown) => error);
+
+    expect(caught).toMatchObject({
+      code: "YOUTUBE_NOT_FOUND",
+      retriable: false,
+      details: { videoId: VIDEO_ID, checks: 3 },
+    });
+    expect((caught as Error).message).toContain(VIDEO_ID);
+    expect(google.counts.status).toBe(3);
+    // El progreso conserva el video: un reintento del operador solo vuelve a mirar.
+    expect(ctx.progress).toMatchObject({ youtube: { videoId: VIDEO_ID } });
+  });
+
+  it("un video que tarda en aparecer y después se procesa no es NOT_FOUND", async () => {
+    fakeR2();
+    fakeGoogle({
+      status: (call) => (call < 2 ? HttpResponse.json({ items: [] }) : statusOf("processed")),
+    });
+    const result = await createYouTubePublisher({
+      sleep: async () => undefined,
+      pollDelaysMs: [1, 1, 1, 1],
+      missingLimit: 3,
+    }).publish(input(), context());
+    expect(result.externalId).toBe(VIDEO_ID);
   });
 
   it("si sigue procesando: YOUTUBE_STILL_PROCESSING reintentable, con el video en el progreso", async () => {

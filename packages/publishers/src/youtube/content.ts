@@ -122,6 +122,27 @@ const statusResponseSchema = z.object({
     .optional(),
 });
 
+/**
+ * Si la URL de la sesión es de Google: `https`, sin usuario, clave ni puerto, en `googleapis.com` o
+ * un subdominio. La subida lleva el token en `Authorization`: a otro host no se le manda.
+ */
+export function isGoogleApisUrl(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  return (
+    url.protocol === "https:" &&
+    url.username === "" &&
+    url.password === "" &&
+    url.port === "" &&
+    (host === "googleapis.com" || host.endsWith(".googleapis.com"))
+  );
+}
+
 /** El `Range: bytes=0-N` de un 308: el siguiente byte que espera la sesión (0 si no vino). */
 export function receivedOf(headers: Headers): number {
   const range = headers.get("range");
@@ -176,8 +197,12 @@ export function createYouTubeContent(options: YouTubeContentOptions = {}): YouTu
         throw youtubeApiError("startUpload", response.status, response.body);
       }
       const location = response.headers.get("location");
-      if (location === null || !location.startsWith("https://")) {
-        throw YOUTUBE_ERRORS.unexpectedResponse("startUpload", "location_missing");
+      if (location === null || !isGoogleApisUrl(location)) {
+        // Sin `Location`, o una que no es de Google: nunca se le manda el token.
+        throw YOUTUBE_ERRORS.unexpectedResponse(
+          "startUpload",
+          location === null ? "location_missing" : "location_untrusted",
+        );
       }
       return location;
     },
