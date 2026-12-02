@@ -100,6 +100,15 @@ describe("cardSourceText", () => {
     expect(cardSource(four, "en").body).toBe("Discord in English");
   });
 
+  it("un post solo de YouTube usa su texto, y las otras redes van antes", () => {
+    expect(cardSource([text("youtube", "Título\nDescripción", "es")], "es", true)).toEqual({
+      body: "Título\nDescripción",
+      platform: "youtube",
+      language: "es",
+    });
+    expect(cardSourceText([text("youtube", "de YouTube"), text("x", "de X")])).toBe("de X");
+  });
+
   it("si el idioma principal no tiene texto, usa un solo texto del primer idioma que sí", () => {
     const onlyEnglish = [text("x", "X in English", "en"), text("discord", "Discord", "en")];
     expect(cardSource(onlyEnglish, "es")).toEqual({
