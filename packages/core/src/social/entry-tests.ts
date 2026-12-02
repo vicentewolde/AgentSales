@@ -65,7 +65,7 @@ export const ENTRY_TESTS: Readonly<Record<PostPlatform, EntryTest>> = {
   youtube: {
     codes: ["E2", "E3"],
     doc: "docs/integraciones/youtube.md",
-    passedOn: null,
+    passedOn: "2026-12-02",
     onlyForApi: true,
     pendingNote: null,
   },
