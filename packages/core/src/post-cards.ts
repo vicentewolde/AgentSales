@@ -32,8 +32,11 @@ export const POST_CARDS = {
   videoMinCards: 3,
 } as const;
 
-/** El orden en que se elige el texto del que salen los puntos (el más largo y libre primero). */
-const SOURCE_ORDER = ["instagram", "linkedin", "tiktok", "discord", "x"] as const;
+/**
+ * El orden en que se elige el texto del que salen los puntos (el más largo y libre primero).
+ * YouTube va al final: un post solo de YouTube también tiene tarjetas (F9.8).
+ */
+const SOURCE_ORDER = ["instagram", "linkedin", "tiktok", "discord", "x", "youtube"] as const;
 
 // Emojis y sus uniones: Inter no los tiene (saldrían como cuadros).
 const PICTOGRAPHS = /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]|\u{FE0F}|\u{200D}|\u{20E3}/gu;

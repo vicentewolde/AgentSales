@@ -155,8 +155,10 @@ Hasta que una prueba pase y se anote aquí, YouTube no se usa en `live`. Todas c
 
 **Pruebas:** (E2 y E3 son la prueba de entrada que mira «Lista para publicar a diario», `ENTRY_TESTS` de core)
 
-<!-- entry-test: E2 pending -->
+<!-- entry-test: E2 passed 2026-12-02 -->
 <!-- entry-test: E3 pending -->
+
+**Resultado (2026-12-02):** proyecto `agentpey-youtube` en la cuenta del operador, app «AgentPey» externa en *Testing*; Google marca `youtube.force-ssl` como **sensible** (no restringido). El canal conectado es el **personal** del operador (decisión suya: AgentPey publica ahí, sin canal de marca); la cuenta vence a los 7 días, como se esperaba en *Testing*. **E2 pasó:** el post de tarjetas 9:16 (unos segundos, `unlisted`) subió por la API y quedó en `https://www.youtube.com/shorts/<id>` (también cubre el enlace de E4 y E6). El oEmbed público del video responde 200 sin sesión (no está privado); **E3 queda hasta que el operador lo abra en incógnito.**
 
 - **E1 (conexión y vencimiento):** conectar el canal con el OAuth (`access_type=offline`). Anotar si el canje trae `refresh_token` y `refresh_token_expires_in`. Dejarlo ocho días y ver si ya no sirve (esperado en *Testing*). Después, **publicar la app** a *Production* sin verificar y comprobar que el refresh token ya no vence a los 7 días y que Google muestra la advertencia de "app no verificada".
 - **E2 (subida resumible y cuota):** subir un video vertical de 6 s con `privacyStatus: private`. Anotar la `Location`, cuánto tarda, la respuesta `201`, el cupo de subidas que muestra la consola de cuotas y el costo de la llamada.
