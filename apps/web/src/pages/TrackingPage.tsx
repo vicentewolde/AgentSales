@@ -4,7 +4,6 @@ import {
   AGENDA_KINDS,
   CLOSE_REASON_TEXT,
   formatChileDayTime,
-  formatChileTime,
   LANGUAGE_TEXT,
   LISTING_PLATFORMS,
   PLATFORM_TEXT,
@@ -59,7 +58,7 @@ function AgendaEntry({
   if (item.kind === "backup") {
     return (
       <li className="text-sm">
-        Último respaldo: {item.at === null ? "nunca" : formatChileTime(item.at)}
+        Último respaldo: {item.at === null ? "nunca" : formatChileDayTime(item.at)}
         {item.stale && <span className="ml-1 text-warning-800">(más de 8 días)</span>}
         {item.code !== null && (
           <span className="ml-1 text-warning-800">· el último intento falló ({item.code})</span>
@@ -181,7 +180,7 @@ function CellPublication({
   const notes = [
     publication.schedule === "overdue" ? "atrasada" : null,
     publication.scheduledAt !== null && publication.status === "scheduled"
-      ? formatChileTime(publication.scheduledAt)
+      ? formatChileDayTime(publication.scheduledAt)
       : null,
     publication.manualTask ? "tarea a mano" : null,
     confirmedWithoutLink({ platform, ...publication }) ? CONFIRMED_WITHOUT_LINK_TEXT : null,

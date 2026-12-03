@@ -3,6 +3,7 @@ import {
   chileDateOf,
   chileDateStart,
   chileInputValue,
+  formatChileDayTime,
   formatChileTime,
   listingSubject,
   type PublicationRepository,
@@ -239,7 +240,7 @@ describe("panel: calendario", () => {
 
     fireEvent.click(within(entry).getByRole("button", { name: "Mover" }));
     const panel = screen.getByRole("region", { name: "Mover la fecha" });
-    expect(panel.textContent).toContain(formatChileTime(at));
+    expect(panel.textContent).toContain(formatChileDayTime(at));
     expect(within(panel).getByText(/Se programa en simulación/)).toBeTruthy();
     const to = new Date(Math.floor((at.getTime() + 26 * HOUR) / 60_000) * 60_000);
     fireEvent.change(within(panel).getByLabelText("Fecha y hora (Chile)"), {
@@ -251,7 +252,9 @@ describe("panel: calendario", () => {
       expect(s.requests).toContain(`POST /publications/${s.listingPublication.id}/schedule`),
     );
     expect(
-      await screen.findByText(`Quedó programada para el ${formatChileTime(to)} (hora de Chile).`),
+      await screen.findByText(
+        `Quedó programada para el ${formatChileDayTime(to)} (hora de Chile).`,
+      ),
     ).toBeTruthy();
     expect(await s.current(s.listingPublication.id)).toMatchObject({
       status: "scheduled",

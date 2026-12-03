@@ -1,7 +1,7 @@
 import type { CalendarDraftView, CalendarEntryView } from "@agentsales/api/contracts";
 import {
   chileDateOf,
-  formatChileTime,
+  formatChileDayTime,
   PLATFORM_TEXT,
   type PublishMode,
   publicationFormatText,
@@ -210,7 +210,7 @@ function MovePanel({
       <p className="mt-1 text-sm text-fg-muted">
         {PLATFORM_TEXT[entry.platform]}{" "}
         {publicationFormatText(entry.platform, entry.format, entry.mediaCount)} de{" "}
-        <EntryTitle entry={entry} />, programada para el {formatChileTime(entry.at)} (hora de
+        <EntryTitle entry={entry} />, programada para el {formatChileDayTime(entry.at)} (hora de
         Chile).
       </p>
       <ScheduleForm
@@ -333,7 +333,7 @@ export function CalendarPage() {
             publishMode={modeOf(moving.brokerId)}
             onDone={(at) => {
               setMoving(null);
-              setNotice(`Quedó programada para el ${formatChileTime(at)} (hora de Chile).`);
+              setNotice(`Quedó programada para el ${formatChileDayTime(at)} (hora de Chile).`);
             }}
             onCancel={() => setMoving(null)}
           />

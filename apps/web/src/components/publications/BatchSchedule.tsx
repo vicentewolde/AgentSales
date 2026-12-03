@@ -1,5 +1,5 @@
 import {
-  formatChileTime,
+  formatChileDayTime,
   LISTING_PLATFORMS,
   type ListingPlatform,
   MAX_SCHEDULE_SPACING_MINUTES,
@@ -141,7 +141,7 @@ export function BatchSchedule({
                   className={row.outcome === "scheduled" ? "text-fg" : "text-warning-800"}
                 >
                   {row.outcome === "scheduled"
-                    ? `${name}: programada para el ${row.at === undefined ? "" : formatChileTime(row.at)}`
+                    ? `${name}: programada para el ${row.at === undefined ? "" : formatChileDayTime(row.at)}`
                     : `${name}: no se programó (${row.message ?? row.code ?? ""})`}
                 </li>
               );
