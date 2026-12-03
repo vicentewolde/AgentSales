@@ -1,5 +1,5 @@
 import type { UserLinkResponse } from "@agentsales/api/contracts";
-import { formatChileTime, INVITATION_TTL_MS } from "@agentsales/core";
+import { formatChileDayTime, INVITATION_TTL_MS } from "@agentsales/core";
 import { useState } from "react";
 import { CopyCommand } from "../accounts/CopyCommand.js";
 import { Button } from "../ui/Button.js";
@@ -76,7 +76,7 @@ export function OneTimeLink({
     >
       <p className="font-medium text-warning-800">
         Enlace para {link.user.email}: sirve una sola vez y vence el{" "}
-        {formatChileTime(link.expiresAt)}. Cópialo o envíaselo por correo.
+        {formatChileDayTime(link.expiresAt)}. Cópialo o envíaselo por correo.
       </p>
       <p className="mt-1 text-xs text-warning-800">
         Queda aquí hasta que lo ocultes. Si perdiste el enlace, usa Restablecer.

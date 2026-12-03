@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { AgendaResponse, TrackingResponse } from "@agentsales/api/contracts";
-import { AGENDA_KIND_TEXT, formatChileTime } from "@agentsales/core";
+import { AGENDA_KIND_TEXT, formatChileDayTime } from "@agentsales/core";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { brokerData, harness } from "../../test/harness.js";
@@ -273,7 +273,7 @@ describe("la portada Hoy (F9.5-T03)", () => {
       "P-003",
     ]);
     const soon = agenda.items.find((i) => i.publicationId === "p-soon")?.at as Date;
-    expect(upcomingItems[0]?.textContent).toContain(`${formatChileTime(soon)} · LinkedIn`);
+    expect(upcomingItems[0]?.textContent).toContain(`${formatChileDayTime(soon)} · LinkedIn`);
     expect(
       within(upcoming)
         .getByRole("link", { name: /Consejos para vender/ })

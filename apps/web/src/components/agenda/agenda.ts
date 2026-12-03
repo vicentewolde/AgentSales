@@ -2,7 +2,7 @@ import type { AgendaResponse, TrackingResponse } from "@agentsales/api/contracts
 import {
   type AgendaAction,
   type AgendaKind,
-  formatChileTime,
+  formatChileDayTime,
   LISTING_PLATFORMS,
   type Platform,
   POST_PLATFORMS,
@@ -84,10 +84,10 @@ export function agendaItemWhen(item: AgendaItem): string | null {
   if (item.at === null) return null;
   if (item.kind === "expiring" || item.kind === "token_expiring") {
     return item.expired
-      ? `venció el ${formatChileTime(item.at)}`
+      ? `venció el ${formatChileDayTime(item.at)}`
       : `vence en ${item.daysLeft} ${item.daysLeft === 1 ? "día" : "días"}`;
   }
-  return formatChileTime(item.at);
+  return formatChileDayTime(item.at);
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { ContentView, ListingPublicationView, ReadinessView } from "@agentsales/api/contracts";
 import {
   ACTIVE_PUBLICATION_STATUSES,
-  formatChileTime,
+  formatChileDayTime,
   type ListingPlatform,
   type ListingStatus,
   PLATFORM_TEXT,
@@ -194,7 +194,7 @@ export function PublicationsPanel({
               className={`mt-2 text-sm ${row.outcome === "scheduled" ? "text-fg-muted" : "text-warning-800"}`}
             >
               {row.outcome === "scheduled"
-                ? `Programado para el ${row.at === undefined ? "" : formatChileTime(row.at)} (hora de Chile).`
+                ? `Programado para el ${row.at === undefined ? "" : formatChileDayTime(row.at)} (hora de Chile).`
                 : `No se programó: ${row.message ?? row.code ?? ""}`}
             </p>
           ))}

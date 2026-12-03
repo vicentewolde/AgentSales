@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {
   chileInputValue,
-  formatChileTime,
+  formatChileDayTime,
   type NewListing,
   type Publication,
 } from "@agentsales/core";
@@ -53,7 +53,7 @@ describe("programar una publicación", () => {
     submitAt(item, at);
 
     await waitFor(() =>
-      expect(item.textContent).toContain(`Programada para el ${formatChileTime(at)}`),
+      expect(item.textContent).toContain(`Programada para el ${formatChileDayTime(at)}`),
     );
     const post = s.t.byFormat("post") as Publication;
     expect(post).toMatchObject({ status: "scheduled", dryRun: true });
@@ -181,7 +181,7 @@ describe("programar el canal", () => {
     submitAt(section, at, /^Programar Instagram/);
 
     expect((await within(section).findByText(/Programado para el/)).textContent).toContain(
-      formatChileTime(at),
+      formatChileDayTime(at),
     );
     expect(s.t.publications.all().every((p) => p.status === "scheduled")).toBe(true);
   });

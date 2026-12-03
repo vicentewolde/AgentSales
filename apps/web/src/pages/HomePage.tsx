@@ -2,7 +2,7 @@ import type { TrackingResponse } from "@agentsales/api/contracts";
 import {
   AGENDA_KIND_TEXT,
   CHILE_TIME_ZONE,
-  formatChileTime,
+  formatChileDayTime,
   LISTING_STATUS_TEXT,
   PLATFORM_TEXT,
   type PublishMode,
@@ -135,7 +135,7 @@ function TodoEntry({
     item.kind === "backup"
       ? item.at === null
         ? "nunca se respaldó"
-        : `último respaldo ${formatChileTime(item.at)}`
+        : `último respaldo ${formatChileDayTime(item.at)}`
       : agendaItemWhen(item);
   const path = agendaItemPath(item);
   const cover = path === null ? undefined : covers.get(path);
@@ -206,7 +206,9 @@ function UpcomingEntry({ item }: { item: AgendaItem }) {
       <DayMark at={item.at} />
       <div className="min-w-0">
         <ItemTitle item={item} />
-        <Details parts={[item.at === null ? null : formatChileTime(item.at), itemChannel(item)]} />
+        <Details
+          parts={[item.at === null ? null : formatChileDayTime(item.at), itemChannel(item)]}
+        />
       </div>
     </li>
   );
@@ -238,7 +240,7 @@ function RecentEntry({
             publication.mediaCount,
             PLATFORM_TEXT[publication.platform],
           )}{" "}
-          · {formatChileTime(publication.publishedAt)}
+          · {formatChileDayTime(publication.publishedAt)}
           <PublicationMode publication={publication} publishMode={publishMode} prefix=" · " />
         </span>
         <span className="mt-1.5 mr-3 inline-flex align-middle">

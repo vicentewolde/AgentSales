@@ -1,7 +1,7 @@
 import type { ListingPublicationView } from "@agentsales/api/contracts";
 import {
   CHILE_TIME_ZONE,
-  formatChileTime,
+  formatChileDayTime,
   type ListingStatus,
   marketplacePriceText,
   PLATFORM_TEXT,
@@ -63,7 +63,7 @@ const CONFIRM_CODES: Readonly<Record<string, "update" | "relist">> = {
  */
 function ScheduleState({ publication }: { publication: ListingPublicationView }) {
   if (publication.status !== "scheduled" || publication.scheduledAt === null) return null;
-  const at = formatChileTime(publication.scheduledAt);
+  const at = formatChileDayTime(publication.scheduledAt);
   if (publication.schedule === "overdue") {
     return (
       <p className="mt-1 text-sm text-warning-800">
