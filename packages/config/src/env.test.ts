@@ -101,6 +101,21 @@ describe("loadEnv", () => {
     expect(error.message).toContain("DATABASE_URL: debe incluir sslmode=require");
   });
 
+  it("acepta sslmode=disable solo con una base local (el servidor en el Dell, ADR-0046)", () => {
+    for (const url of [
+      "postgresql://agentsales:fake@db:5432/agentsales?sslmode=disable",
+      "postgresql://agentsales:fake@localhost:5432/agentsales?sslmode=disable",
+      "postgresql://agentsales:fake@127.0.0.1/agentsales?sslmode=disable",
+    ]) {
+      expect(loadEnv({ ...validSource, DATABASE_URL: url }).DATABASE_URL).toBe(url);
+    }
+    const error = envErrorOf({
+      ...validSource,
+      DATABASE_URL: DIRECT_URL.replace("sslmode=require", "sslmode=disable"),
+    });
+    expect(error.message).toContain("sslmode=disable solo vale para una base local");
+  });
+
   it("rechaza el pooler aunque el host venga en mayúsculas", () => {
     const error = envErrorOf({
       ...validSource,

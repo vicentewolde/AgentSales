@@ -1,0 +1,103 @@
+# AgentSales en el Dell (ADR-0046): la base, la API (con el panel), el worker y el túnel de
+# Cloudflare en un solo equipo, con Docker Compose. Lo levanta y lo baja el operador; guía paso a
+# paso en docs/15-servidor-dell.md.
+#
+#   cd deploy/dell
+#   docker compose --env-file ../../.env.dell up -d --build
+#
+# Los secretos viven en `.env.dell` en la raíz del repo (fuera de git: `.gitignore` cubre `.env.*`)
+# y nunca en este archivo. `--env-file` también rellena las `${…}` de aquí (POSTGRES_PASSWORD y
+# PUBLISH_MODE).
+
+name: agentsales
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: Dockerfile
+  image: agentsales:local
+  env_file:
+    - ../../.env.dell
+  environment: &app-env
+    NODE_ENV: production
+    API_HOST: 0.0.0.0
+    API_PORT: "8080"
+    PUBLIC_URL: https://agentsales.agentpey.com
+    # Cloudflare pone la IP real del visitante en esta cabecera (la de Fly era Fly-Client-IP).
+    CLIENT_IP_HEADER: CF-Connecting-IP
+    # El modo lo decide el operador en `.env.dell`; sin decirlo, simulación (nunca en vivo solo).
+    PUBLISH_MODE: ${PUBLISH_MODE:-dry-run}
+    LLM_PROVIDER: anthropic-api
+    LOG_LEVEL: info
+    BACKUP_TARGET: r2
+    BACKUP_R2_BUCKET: agentsales-backups
+    # La base vive solo en este disco: respaldo diario a R2 (en Neon era semanal).
+    BACKUP_FREQUENCY: daily
+    # Siempre encendido: no hay quien lo vuelva a encender (eso era la API de Machines de Fly).
+    WORKER_IDLE_EXIT_MINUTES: "0"
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agentsales
+      POSTGRES_DB: agentsales
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env.dell}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    # Sin puertos hacia afuera: solo la red interna de Compose la ve (los demás la llaman «db»).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentsales -d agentsales"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    shm_size: 256mb
+
+  # Aplica las migraciones pendientes y termina (en Fly era el release_command del despliegue).
+  migrate:
+    <<: *app
+    command: ["node", "packages/db/dist/src/scripts/migrate.js"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["node", "apps/api/dist/src/server.js"]
+    restart: unless-stopped
+    # Solo en este equipo (para probar con curl); de afuera se llega por el túnel.
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "Host: agentsales.agentpey.com", "http://127.0.0.1:8080/api/health/live"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["node", "apps/worker/dist/src/worker.js"]
+    restart: unless-stopped
+    # El worker espera hasta 30 s a sus trabajos al apagarse (spec F8 §4.10); en Fly, 45 s.
+    stop_grace_period: 45s
+
+  # El túnel: sale del Dell hacia Cloudflare (no abre puertos en la casa) y lleva
+  # agentsales.agentpey.com a http://api:8080. El destino se configura en el panel de Cloudflare.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    restart: unless-stopped
+    # Solo su token (no los demás secretos de la app).
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?falta TUNNEL_TOKEN en .env.dell}
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

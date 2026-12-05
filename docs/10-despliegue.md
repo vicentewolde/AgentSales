@@ -1,5 +1,7 @@
 # 10 · Desplegar en Fly.io (guía del operador)
 
+> **Desde ADR-0046 (2026-12-05) la instancia principal pasa al Dell** (`docs/15-servidor-dell.md`). Esta guía de Fly.io queda para otras instancias y para volver atrás mientras Fly no se cancele.
+
 Guía paso a paso para poner AgentSales en internet, en `https://agentsales.agentpey.com`. Decisiones: spec F8 (§4.7 y §4.15, D1, D2, D8 y D9) y ADR-0024. Lo verificado de Fly está en `docs/integraciones/hosting.md` §14, con lo que todavía no se pudo comprobar marcado como NO VERIFICADO.
 
 **Cuándo:** la primera puesta en marcha es la tarea T21 de F8, después del lote E (el respaldo a R2, que producción exige para arrancar) y del resto de los lotes de F8.

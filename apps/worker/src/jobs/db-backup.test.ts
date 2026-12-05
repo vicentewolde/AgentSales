@@ -20,6 +20,8 @@ import {
   DB_BACKUP_QUEUE,
   DB_BACKUP_SCHEDULE,
   dbBackupJob,
+  dbBackupSchedule,
+  dbBackupStartupAfterMs,
   requestBackupIfDue,
 } from "./db-backup.js";
 import { registerJobs, type WorkerBoss } from "./registry.js";
@@ -109,6 +111,14 @@ describe("db.backup", () => {
       },
     ]);
     expect(DB_BACKUP_SCHEDULE.singletonKey).toBe(DB_BACKUP_KEY);
+  });
+
+  it("con BACKUP_FREQUENCY=daily respalda cada día y el arranque mira 20 horas (ADR-0046)", () => {
+    expect(dbBackupSchedule("daily").cron).toBe("0 13 * * *");
+    expect(dbBackupSchedule("weekly").cron).toBe("0 13 * * 1");
+    expect(dbBackupSchedule().cron).toBe(DB_BACKUP_SCHEDULE.cron);
+    expect(dbBackupStartupAfterMs("daily")).toBe(20 * 60 * 60 * 1000);
+    expect(dbBackupStartupAfterMs()).toBe((7 * 24 - 4) * 60 * 60 * 1000);
   });
 
   it("respalda sin el esquema de la cola (QUEUE_SCHEMA) y registra el archivo, sin la conexión", async () => {

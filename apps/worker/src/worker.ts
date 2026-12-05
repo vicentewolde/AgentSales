@@ -591,6 +591,7 @@ const jobs = buildJobs({
   dbBackup: {
     target: backupTarget,
     databaseUrl: env.DATABASE_URL,
+    frequency: env.BACKUP_FREQUENCY,
     ...(env.PG_BIN_DIR === undefined ? {} : { binDir: env.PG_BIN_DIR }),
     signal: jobsAbort.signal,
   },
@@ -897,6 +898,7 @@ async function requestBackup(): Promise<void> {
   try {
     const decision = await requestBackupIfDue(queue, {
       readStatus: backupStatusOf(backupTarget),
+      frequency: env.BACKUP_FREQUENCY,
       ...(env.PG_BIN_DIR === undefined ? {} : { binDir: env.PG_BIN_DIR }),
     });
     if (decision === "tool_missing") {

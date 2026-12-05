@@ -21,6 +21,7 @@ Sistema que toma avisos (propiedades hoy, productos después) con fotos y videos
 | `docs/11-app-review-meta.md` | Enviar la app de Meta a App Review: bloqueos, textos, instrucciones al revisor y guion de videos |
 | `docs/12-demo-oficina.md` | La demo con la oficina del piloto (F9.5): preparar, en vivo solo durante la demo y volver |
 | `docs/10-despliegue.md` | Desplegar en Fly.io, encender y apagar, logs y volver atrás (lo hace el operador) |
+| `docs/15-servidor-dell.md` | Desde ADR-0046 la instancia principal corre en el Dell (Docker Compose, Postgres local, túnel de Cloudflare): instalar, cortar desde Fly y Neon, día a día (lo hace el operador) |
 | `docs/adr/` | Decisiones tomadas; no las contradigas sin un ADR nuevo |
 
 ## Stack (resumen; detalle en 05-convenciones)

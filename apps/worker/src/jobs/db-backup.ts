@@ -43,23 +43,38 @@ export const DB_BACKUP_QUEUE: QueuePolicy = {
   expireInSeconds: 15 * 60,
 };
 
-/**
- * Una vez por semana, los lunes a las 13:00 de Chile (desde 2026-11-18; antes, cada día). Cada
- * volcado completo cuenta en la transferencia mensual de Neon, que el plan gratis limita a 5 GB. El
- * cron perdido con el worker apagado no se repite: lo cubre el del arranque.
- */
-export const DB_BACKUP_SCHEDULE: JobSchedule<"db.backup"> = {
-  cron: "0 13 * * 1",
-  tz: "America/Santiago",
-  data: {},
-  singletonKey: DB_BACKUP_KEY,
-};
+/** Cada cuánto se respalda la base (`BACKUP_FREQUENCY`): semanal con Neon, diaria con la base local. */
+export type BackupFrequency = "weekly" | "daily";
 
 /**
- * Al arrancar se respalda si el último bueno tiene más de esto (o no hay ninguno): casi una semana,
- * así un worker que se enciende varias veces al día (F9.5-T24) no vuelca la base en cada arranque.
+ * Semanal, los lunes a las 13:00 de Chile (desde 2026-11-18; antes, cada día): cada volcado completo
+ * cuenta en la transferencia mensual de Neon, que el plan gratis limita a 5 GB. Diario a las 13:00
+ * con la base en la misma máquina (el servidor en el Dell, ADR-0046), que no paga transferencia y
+ * cuyo disco es el único lugar de los datos. El cron perdido con el worker apagado no se repite: lo
+ * cubre el del arranque.
  */
-export const DB_BACKUP_STARTUP_AFTER_MS = (7 * 24 - 4) * 60 * 60 * 1000;
+export function dbBackupSchedule(frequency: BackupFrequency = "weekly"): JobSchedule<"db.backup"> {
+  return {
+    cron: frequency === "daily" ? "0 13 * * *" : "0 13 * * 1",
+    tz: "America/Santiago",
+    data: {},
+    singletonKey: DB_BACKUP_KEY,
+  };
+}
+
+/** El horario por defecto (semanal). */
+export const DB_BACKUP_SCHEDULE: JobSchedule<"db.backup"> = dbBackupSchedule();
+
+/**
+ * Al arrancar se respalda si el último bueno es más viejo que el periodo menos 4 horas (o no hay
+ * ninguno): así un worker que se enciende varias veces al día (F9.5-T24) no vuelca la base en cada
+ * arranque.
+ */
+export function dbBackupStartupAfterMs(frequency: BackupFrequency = "weekly"): number {
+  return ((frequency === "daily" ? 24 : 7 * 24) - 4) * 60 * 60 * 1000;
+}
+
+export const DB_BACKUP_STARTUP_AFTER_MS = dbBackupStartupAfterMs();
 
 /**
  * Dónde queda el respaldo (spec F8 §4.9, `BACKUP_TARGET`): en la carpeta (F6, el Mac) o en R2, con
@@ -88,6 +103,8 @@ const BACKUP_OBJECT = /^db\/agentsales-\d{8}-\d{4}\.dump$/;
 export type DbBackupJobDeps = {
   target: BackupTarget;
   databaseUrl: string;
+  /** `BACKUP_FREQUENCY` (por defecto, semanal). */
+  frequency?: BackupFrequency;
   binDir?: string;
   /** Se dispara al apagar el worker: corta `pg_dump`. */
   signal: AbortSignalLike;
@@ -181,7 +198,7 @@ export function dbBackupJob(deps: DbBackupJobDeps): Job {
     name: "db.backup",
     queue: DB_BACKUP_QUEUE,
     pollingSeconds: BACKGROUND_POLLING_SECONDS,
-    schedule: DB_BACKUP_SCHEDULE,
+    schedule: dbBackupSchedule(deps.frequency),
     errorLogFields: (error) => ({ code: codeOf(error) }),
     handler: async (_data, { logger }) => {
       const common = {
@@ -241,7 +258,7 @@ export type BackupStartupDecision = "enqueued" | "recent" | "tool_missing";
  */
 export async function requestBackupIfDue(
   queue: JobQueue,
-  deps: Pick<DbBackupJobDeps, "binDir" | "findTool" | "now"> & {
+  deps: Pick<DbBackupJobDeps, "binDir" | "findTool" | "now" | "frequency"> & {
     /**
      * El estado del último respaldo (`backupStatusOf`). Si lanza (R2 caído al arrancar), se encola
      * igual: en modo demo es la oportunidad del día, la cola `exclusive` evita duplicados y
@@ -253,7 +270,8 @@ export async function requestBackupIfDue(
   const now = (deps.now ?? (() => new Date()))();
   const status = await deps.readStatus().catch(() => null);
   const last = status?.lastSuccessAt == null ? null : Date.parse(status.lastSuccessAt);
-  if (last !== null && now.getTime() - last <= DB_BACKUP_STARTUP_AFTER_MS) return "recent";
+  if (last !== null && now.getTime() - last <= dbBackupStartupAfterMs(deps.frequency))
+    return "recent";
   try {
     (deps.findTool ?? findPgTool)(
       "pg_dump",

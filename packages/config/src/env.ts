@@ -199,6 +199,13 @@ function removedSiteId(source: Record<string, string | undefined>): EnvIssue[] {
       ];
 }
 
+/** Un host de base local: localhost, 127.0.0.1, ::1 o un nombre sin puntos (un servicio de Compose). */
+export function isLocalDatabaseHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
+  return /^[a-z][a-z0-9-]*$/.test(host);
+}
+
 const databaseUrl = requiredText.superRefine((value, ctx) => {
   const url = URL.parse(value);
   if (!url || (url.protocol !== "postgres:" && url.protocol !== "postgresql:")) {
@@ -212,7 +219,19 @@ const databaseUrl = requiredText.superRefine((value, ctx) => {
         "el host contiene -pooler; usa la conexión directa de Neon, sin -pooler (ver docs/09-alta-neon-r2.md)",
     });
   }
-  if (url.searchParams.get("sslmode") !== "require") {
+  const sslmode = url.searchParams.get("sslmode");
+  // Una base en la misma máquina o en la red de Docker Compose (el servidor en el Dell, ADR-0046)
+  // va sin TLS: `sslmode=disable`, solo con un host local (localhost, 127.0.0.1, ::1) o sin puntos
+  // (el nombre del servicio, `db`). Cualquier otra base exige TLS.
+  if (sslmode === "disable") {
+    if (!isLocalDatabaseHost(url.hostname)) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "sslmode=disable solo vale para una base local (localhost o el servicio de Docker Compose); las demás usan sslmode=require",
+      });
+    }
+  } else if (sslmode !== "require") {
     ctx.addIssue({ code: "custom", message: "debe incluir sslmode=require" });
   }
   if (url.searchParams.has("channel_binding")) {
@@ -411,6 +430,11 @@ const envSchema = z
     // de la misma cuenta (R2_ACCOUNT_ID) con un token limitado a él; el estado va al bucket principal.
     // `pnpm db:backup` respalda siempre a BACKUP_DIR, diga lo que diga esta variable.
     BACKUP_TARGET: z.enum(BACKUP_TARGETS, { error: 'debe ser "local" o "r2"' }).default("local"),
+    // Cada cuánto respalda el worker (ADR-0046): semanal con Neon (cada volcado gasta transferencia
+    // del plan), diario con la base en la misma máquina (el Dell), donde el respaldo es la única copia.
+    BACKUP_FREQUENCY: z
+      .enum(["weekly", "daily"], { error: 'debe ser "weekly" o "daily"' })
+      .default("weekly"),
     BACKUP_R2_BUCKET: z.string().optional(),
     BACKUP_R2_ACCESS_KEY_ID: z.string().optional(),
     BACKUP_R2_SECRET_ACCESS_KEY: z.string().optional(),
