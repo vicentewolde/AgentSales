@@ -213,7 +213,11 @@ describe("GET /oauth/x/callback", () => {
     const other = await start();
     expect(
       panelRedirect(await callback({ code: "sin-permisos", state: other.state }, other.sealed)),
-    ).toEqual({ error: "X_PERMISSION_MISSING", proveedor: "x" });
+    ).toEqual({
+      error: "X_PERMISSION_MISSING",
+      faltan: "tweet.write,media.write",
+      proveedor: "x",
+    });
   });
 });
 

@@ -1,7 +1,7 @@
 import { OAUTH_PROVIDERS, type OAuthProvider } from "@agentsales/api/contracts";
 import { useSearchParams } from "react-router";
 import { Button } from "../ui/Button.js";
-import { oauthErrorText, PROVIDER_NAME } from "./accounts.js";
+import { oauthErrorText, PROVIDER_NAME, xMissingScopesText } from "./accounts.js";
 
 /**
  * El mensaje con que vuelve el OAuth (spec F3 §4.6 y F8-T19): `?conectada=<proveedor>` o
@@ -25,7 +25,11 @@ export function OAuthReturn() {
       }`}
     >
       <p className={ok ? "text-success-800" : "text-danger-800"}>
-        {ok ? `Cuenta de ${PROVIDER_NAME[provider]} conectada.` : oauthErrorText(error, provider)}
+        {ok
+          ? `Cuenta de ${PROVIDER_NAME[provider]} conectada.`
+          : `${oauthErrorText(error, provider)}${
+              provider === "x" ? xMissingScopesText(params.get("faltan")) : ""
+            }`}
       </p>
       <Button variant="link" onClick={close} className="text-sm">
         Cerrar
