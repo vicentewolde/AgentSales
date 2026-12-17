@@ -1589,6 +1589,7 @@ export {
   X_REQUIRED_SCOPES,
   type XAccountMeta,
   xAccountMetaSchema,
+  xMissingRequiredScopes,
   xSpendLimitOf,
   xSpendLimitSchema,
 } from "./x/account.js";

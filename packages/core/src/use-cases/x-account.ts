@@ -5,9 +5,9 @@ import type { BrokerRepository } from "../ports/broker-repository.js";
 import type { PlatformAccountRepository } from "../ports/platform-account-repository.js";
 import type { XAuth } from "../ports/x-auth.js";
 import {
-  X_REQUIRED_SCOPES,
   type XAccountMeta,
   xAccountMetaSchema,
+  xMissingRequiredScopes,
   xSpendLimitSchema,
 } from "../x/account.js";
 import { requireBroker } from "./connect-account.js";
@@ -43,7 +43,7 @@ export async function connectXAccount(
   const broker = await requireBroker(deps.brokers, slug);
   const options = signal === undefined ? {} : { signal };
   const tokens = await deps.x.exchangeCode(code, codeVerifier, options);
-  const missing = X_REQUIRED_SCOPES.filter((scope) => !tokens.scopes.includes(scope));
+  const missing = xMissingRequiredScopes(tokens.scopes);
   if (missing.length > 0) {
     throw new AppError(
       "X_PERMISSION_MISSING",

@@ -60,3 +60,21 @@ export const X_OAUTH_SCOPES = [
 
 /** Los permisos sin los que la cuenta no sirve para publicar: conectar sin ellos falla. */
 export const X_REQUIRED_SCOPES = ["tweet.write", "media.write", "offline.access"] as const;
+
+/**
+ * Los nombres con que X puede devolver un permiso en el canje. X renombró `media.write` a `media`
+ * (`media.write` quedó como alias): una cuenta conectada hoy puede traer `media` en el `scope` de la
+ * respuesta aunque se pidió `media.write`, y vale igual (2026-12-16, @runorpayapp).
+ */
+const X_SCOPE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  "media.write": ["media"],
+};
+
+/** Los permisos exigidos que faltan en lo que entregó X, contando los nombres nuevos de X. */
+export function xMissingRequiredScopes(granted: readonly string[]): string[] {
+  return X_REQUIRED_SCOPES.filter(
+    (scope) =>
+      !granted.includes(scope) &&
+      !(X_SCOPE_ALIASES[scope] ?? []).some((alias) => granted.includes(alias)),
+  );
+}

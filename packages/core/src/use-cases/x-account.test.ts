@@ -134,6 +134,18 @@ describe("connectXAccount", () => {
     expect(await platformAccounts.listByBroker(broker.id, "x")).toEqual([]);
   });
 
+  it("acepta `media`, el nombre nuevo de X para subir medios (antes `media.write`)", async () => {
+    const { broker, brokers, platformAccounts } = await setup();
+    const { x } = fakeX({
+      scopes: ["tweet.read", "tweet.write", "users.read", "media", "offline.access"],
+    });
+    const account = await connectXAccount(
+      { brokers, platformAccounts, x, now: () => NOW },
+      { broker: broker.slug, code: "c", codeVerifier: "v" },
+    );
+    expect(account.status).toBe("connected");
+  });
+
   it("reconectar el mismo usuario conserva el tope de gasto", async () => {
     const { broker, brokers, platformAccounts } = await setup();
     const { x } = fakeX();
