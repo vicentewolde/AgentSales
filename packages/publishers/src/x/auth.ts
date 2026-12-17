@@ -77,8 +77,8 @@ const DEFAULT_EXPIRES_IN_S = 60 * 60;
  * - `refresh`: con `grant_type=refresh_token`, con su propio tope de 10 s. Si X devuelve un
  *   refresh token nuevo, ese es el que vale (supone rotación, `x.md` §3.1); si no devuelve uno, se
  *   conserva el anterior (no rotó).
- * - `isRejected`: **solo** `invalid_grant` (el refresh token venció, se revocó o ya se usó) deja la
- *   cuenta vencida; la red, un 5xx, un 429 o el par de la app suben sin cambiarla.
+ * - `isRejected`: **solo** `invalid_grant` (el refresh token venció, se revocó o ya se usó), o el
+ *   `invalid_request` con que X a veces responde lo mismo al refrescar, deja la cuenta vencida; la red, un 5xx, un 429 o el par de la app suben sin cambiarla.
  */
 export function createXAuth(options: XAuthOptions): XAuth {
   const origin = options.origin ?? X_API_ORIGIN;
@@ -174,7 +174,9 @@ export function createXAuth(options: XAuthOptions): XAuth {
       return (
         isAppError(error) &&
         error.code === "X_AUTH_INVALID" &&
-        (error.details as { oauthError?: unknown } | undefined)?.oauthError === "invalid_grant"
+        ["invalid_grant", "invalid_request"].includes(
+          String((error.details as { oauthError?: unknown } | undefined)?.oauthError),
+        )
       );
     },
 

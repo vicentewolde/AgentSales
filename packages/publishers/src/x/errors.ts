@@ -179,7 +179,8 @@ export function rateLimitWaitSeconds(headers: Headers, now: Date): number {
  *   core para reprogramar, ADR-0018);
  * - 402: `X_PAYMENT_REQUIRED` (créditos agotados o el tope de la consola), no reintentable, con el
  *   consejo de recargar;
- * - 401 (y un `invalid_grant` del OAuth): `X_AUTH_INVALID`, con `oauthError` si lo hay;
+ * - 401 (y un `invalid_grant` del OAuth, o un `invalid_request` al refrescar): `X_AUTH_INVALID`,
+ *   con `oauthError` si lo hay;
  *   `invalid_client` es `X_APP_CREDENTIALS_INVALID` (el par de la app);
  * - 403 por texto repetido: `X_DUPLICATE_CONTENT` (no reintentable y **dudoso**: no está en
  *   `X_NOT_SENT_CODES`); otro 403: `X_FORBIDDEN`;
@@ -233,7 +234,10 @@ export function xHttpError({
       info,
     );
   }
-  if (httpStatus === 401 || oauthError === "invalid_grant") {
+  // Un refresh token ya usado o revocado: X a veces responde `invalid_request` (400) en vez de
+  // `invalid_grant` («Value passed for the token was invalid.», visto el 2026-12-17 con @agentpeyai).
+  const refreshRejected = call === "refresh" && oauthError === "invalid_request";
+  if (httpStatus === 401 || oauthError === "invalid_grant" || refreshRejected) {
     return error(
       "X_AUTH_INVALID",
       "X no acepta el acceso de la cuenta (venció o se revocó): reconéctala con accounts connect x",
