@@ -4,7 +4,13 @@ import {
   type PlatformAccountView,
 } from "@agentsales/api/contracts";
 import { describe, expect, it } from "vitest";
-import { accountDateText, expiryState, oauthErrorText, visibleAccounts } from "./accounts.js";
+import {
+  accountDateText,
+  expiryState,
+  oauthErrorText,
+  visibleAccounts,
+  xMissingScopesText,
+} from "./accounts.js";
 
 const NOW = new Date("2026-10-06T12:00:00Z");
 const HOUR = 60 * 60 * 1000;
@@ -66,6 +72,15 @@ describe("oauthErrorText", () => {
     );
     expect(oauthErrorText("X_PERMISSION_MISSING", "x")).toContain("vuelve a conectar");
     expect(oauthErrorText("X_OTRO", "x")).toBe("No se pudo conectar X (X_OTRO).");
+  });
+
+  it("dice qué permiso de X faltó, solo con los nombres conocidos", () => {
+    expect(xMissingScopesText("media.write,offline.access")).toBe(
+      " Faltó: subir fotos y videos, seguir conectado.",
+    );
+    expect(xMissingScopesText("tweet.write,<b>x</b>")).toBe(" Faltó: publicar.");
+    expect(xMissingScopesText("<b>x</b>")).toBe("");
+    expect(xMissingScopesText(null)).toBe("");
   });
 
   // F9-T19: lo que ve el operador al volver del OAuth. Cada código de la vuelta, con cada red,

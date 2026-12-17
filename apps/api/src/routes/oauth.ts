@@ -15,6 +15,7 @@ import {
   type OAuthStateRepository,
   type PlatformAccountRepository,
   type TikTokAuth,
+  X_OAUTH_SCOPES,
   type XAuth,
   type YouTubeAuth,
 } from "@agentsales/core";
@@ -231,6 +232,19 @@ export type OAuthDeps = Omit<ConnectAccountDeps, "instagram"> & {
   panelUrl: string;
   logger: AppLogger;
 };
+
+/**
+ * Los permisos de X que faltaron en un `X_PERMISSION_MISSING` (sus `details.missing`), separados por
+ * coma, para que el panel diga cuál (no se ven los registros del servidor). Solo nombres de la lista
+ * conocida de permisos: nunca datos de la cuenta. `""` si no es ese error o no trae la lista.
+ */
+export function xMissingScopes(caught: unknown): string {
+  if (!isAppError(caught) || caught.code !== "X_PERMISSION_MISSING") return "";
+  const missing = (caught.details as { missing?: unknown } | undefined)?.missing;
+  if (!Array.isArray(missing)) return "";
+  const known: readonly string[] = X_OAUTH_SCOPES;
+  return missing.filter((scope): scope is string => known.includes(scope)).join(",");
+}
 
 /**
  * Lo que se anota de un canje que falló: el código del error y, si es de la app, sus `details` (lo
@@ -509,7 +523,13 @@ export function oauthRoutes(deps: OAuthDeps) {
         } catch (caught) {
           const fields = failureFields(caught);
           deps.logger.warn(fields, "no se pudo conectar la cuenta de X");
-          return c.redirect(toPanelFromX({ error: fields.code }), 302);
+          const missing = xMissingScopes(caught);
+          return c.redirect(
+            toPanelFromX(
+              missing === "" ? { error: fields.code } : { error: fields.code, faltan: missing },
+            ),
+            302,
+          );
         }
       })
       // TikTok (F9-T26): Login Kit. El inicio pide sesión y `tiktok.connect`; la vuelta la protege el

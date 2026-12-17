@@ -134,6 +134,28 @@ export function oauthErrorText(code: string, provider: OAuthProvider = "instagra
     : `No se pudo conectar ${name}.`;
 }
 
+/** Cómo se llama en el panel cada permiso de X (los de `X_OAUTH_SCOPES`). */
+const X_SCOPE_TEXT: Readonly<Record<string, string>> = {
+  "tweet.read": "leer posts",
+  "tweet.write": "publicar",
+  "users.read": "leer la cuenta",
+  "media.write": "subir fotos y videos",
+  "offline.access": "seguir conectado",
+};
+
+/**
+ * El permiso de X que faltó al conectar (`?faltan=` de la URL, separado por coma), en palabras. Viene
+ * de la barra de direcciones: solo se nombran los permisos conocidos; lo demás no se muestra.
+ */
+export function xMissingScopesText(faltan: string | null): string {
+  if (faltan === null) return "";
+  const names = faltan
+    .split(",")
+    .map((scope) => X_SCOPE_TEXT[scope])
+    .filter((name): name is string => name !== undefined);
+  return names.length === 0 ? "" : ` Faltó: ${names.join(", ")}.`;
+}
+
 /** Una fecha en hora de Chile, como la muestran la CLI y el resto del panel. */
 export const accountDateText = (date: Date) =>
   date.toLocaleDateString("es-CL", {
