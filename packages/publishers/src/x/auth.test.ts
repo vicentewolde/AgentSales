@@ -137,6 +137,25 @@ describe("createXAuth", () => {
     expect(client.isRejected(app)).toBe(false);
   });
 
+  it("invalid_request al refrescar también pide reconectar (así respondió X con un token usado)", async () => {
+    const client = auth();
+    server.use(
+      http.post(TOKEN_URL, () =>
+        HttpResponse.json(
+          {
+            error: "invalid_request",
+            error_description: "Value passed for the token was invalid.",
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const rejected = await client.refresh("refresh-usado").catch((caught: unknown) => caught);
+    expect(isAppError(rejected) && rejected.code).toBe("X_AUTH_INVALID");
+    expect(client.isRejected(rejected)).toBe(true);
+    expect(errorText(rejected)).not.toContain("refresh-usado");
+  });
+
   it("el refresco tiene su propio tope de 10 s", async () => {
     const client = createXAuth({
       clientId: "id",
