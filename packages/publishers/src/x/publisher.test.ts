@@ -427,6 +427,38 @@ describe("createXPublisher: publicar", () => {
 });
 
 describe("createXPublisher: errores", () => {
+  it("400: dice el tipo y los parámetros que X rechazó, sin su mensaje ni el texto", async () => {
+    fakeCreate(() =>
+      problem(400, {
+        title: "Invalid Request",
+        type: "https://api.x.com/2/problems/invalid-request",
+        detail: "One or more parameters to your request was invalid.",
+        errors: [
+          { parameters: { "media.media_ids": ["901"] }, message: "texto secreto del post" },
+          { parameters: { "valor raro!": ["x"] }, message: "otro" },
+        ],
+      }),
+    );
+    const error = await createXPublisher({ api: api() })
+      .publish(input(), context())
+      .catch((caught: unknown) => caught);
+    expect(codeOf(error)).toBe("X_REQUEST_REJECTED");
+    expect((error as Error).message).toBe(
+      "X rechazó la petición (código 400: invalid-request, en media.media_ids)",
+    );
+    expect(errorText(error)).not.toContain("texto secreto");
+    expect(errorText(error)).not.toContain("901");
+    expect(errorText(error)).not.toContain(TOKEN);
+  });
+
+  it("400 sin detalles que sirvan: el mensaje de siempre", async () => {
+    fakeCreate(() => problem(400));
+    const error = await createXPublisher({ api: api() })
+      .publish(input(), context())
+      .catch((caught: unknown) => caught);
+    expect((error as Error).message).toBe("X rechazó la petición (código 400)");
+  });
+
   it("402 por saldo: no enviado, con el consejo de recargar, y sin el 'enviando'", async () => {
     fakeCreate(() =>
       problem(402, {

@@ -3,7 +3,8 @@ import { X_DEFAULT_RATE_LIMIT_WAIT_S } from "./constants.js";
 
 // Los errores de X (spec F9 §4.6, F9-T16; `x.md` §7). Ninguno lleva un token, el secret, el código,
 // el verificador, el texto publicado ni el mensaje de X: solo el status, el tipo del problema
-// (`type` de `application/problem+json`) y, en un 429, la espera.
+// (`type` de `application/problem+json`), en un 4xx los nombres de los parámetros rechazados y,
+// en un 429, la espera.
 
 /**
  * Los códigos que **prueban** que el post no se creó (el "no enviado" estricto de `sendOnce`,
@@ -100,6 +101,34 @@ export function xProblemTypeOf(body: unknown): string | null {
   if (typeof type !== "string") return null;
   const short = type.replace(/^https:\/\/api\.(?:x|twitter)\.com\/2\/problems\//, "");
   return /^[a-z0-9-]{1,60}$/i.test(short) ? short : null;
+}
+
+/**
+ * Los nombres de los parámetros que X rechazó en un 400 (`errors[].parameters` de
+ * `invalid-request`, p. ej. `media.media_ids` o `text`), o `[]`. Solo nombres que parecen
+ * nombres de parámetro: nunca sus valores ni el mensaje de X, que pueden repetir el texto.
+ */
+export function xRejectedParametersOf(body: unknown): string[] {
+  const errors = (body as { errors?: unknown } | null)?.errors;
+  if (!Array.isArray(errors)) return [];
+  const names = new Set<string>();
+  for (const item of errors) {
+    const parameters = (item as { parameters?: unknown } | null)?.parameters;
+    if (parameters === null || typeof parameters !== "object") continue;
+    for (const name of Object.keys(parameters)) {
+      if (/^[a-z0-9_.]{1,40}$/i.test(name)) names.add(name);
+    }
+  }
+  return [...names].slice(0, 5);
+}
+
+/** Lo que X dijo de un rechazo, para el mensaje: «: invalid-request, en media.media_ids», o "". */
+function rejectionHint(problemType: string | null, parameters: readonly string[]): string {
+  const parts = [
+    ...(problemType === null ? [] : [problemType]),
+    ...(parameters.length === 0 ? [] : [`en ${parameters.join(", ")}`]),
+  ];
+  return parts.length === 0 ? "" : `: ${parts.join(", ")}`;
 }
 
 /** El `error` de una respuesta de OAuth (`invalid_grant`, `invalid_client`…), o `null`. */
@@ -229,9 +258,22 @@ export function xHttpError({
     );
   }
   if (httpStatus >= 400 && httpStatus < 500) {
+    const parameters = xRejectedParametersOf(body);
+    const hint = rejectionHint(problemType, parameters);
+    const details = parameters.length === 0 ? info : { ...info, parameters };
     return call.startsWith("media")
-      ? error("X_MEDIA_REJECTED", `X no aceptó un medio (código ${httpStatus})`, false, info)
-      : error("X_REQUEST_REJECTED", `X rechazó la petición (código ${httpStatus})`, false, info);
+      ? error(
+          "X_MEDIA_REJECTED",
+          `X no aceptó un medio (código ${httpStatus}${hint})`,
+          false,
+          details,
+        )
+      : error(
+          "X_REQUEST_REJECTED",
+          `X rechazó la petición (código ${httpStatus}${hint})`,
+          false,
+          details,
+        );
   }
   return X_ERRORS.unavailable(call, "server", httpStatus);
 }
