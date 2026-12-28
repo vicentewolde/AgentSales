@@ -13,7 +13,13 @@ import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { familyNameOf, woffToSfnt } from "../src/fonts.js";
 import { createCardRenderer } from "../src/index.js";
-import { balancedSplit, figureOf, lineBreaks, renderStyledCard } from "../src/styled-cards.js";
+import {
+  balancedSplit,
+  figureOf,
+  lineBreaks,
+  noLoneLastWord,
+  renderStyledCard,
+} from "../src/styled-cards.js";
 import { pixel } from "./images.js";
 
 // F9.7 B6 (ADR-0043): las láminas con el estilo de AgentPey (`docs/marca/agentpey/estilo.json`),
@@ -456,11 +462,25 @@ describe("el color del titular cambia en un salto de línea", () => {
     expect(await balancedSplit(["Dos", "palabras"], widthOf)).toEqual(["Dos", "palabras"]);
   });
 
+  it("no deja una palabra sola en la última línea", async () => {
+    expect(
+      await noLoneLastWord(["Half of online", "shoppers already use", "AI"], widthOf, 200),
+    ).toEqual(["Half of online", "shoppers already", "use AI"]);
+    // Si no cabe, o la línea de arriba tiene una sola palabra, queda igual.
+    expect(await noLoneLastWord(["Hola", "mundo"], widthOf, 200)).toEqual(["Hola", "mundo"]);
+    expect(await noLoneLastWord(["aaaa bbbbbbbbbbbbbbb", "c"], widthOf, 100)).toEqual([
+      "aaaa bbbbbbbbbbbbbbb",
+      "c",
+    ]);
+    expect(await noLoneLastWord(["una línea"], widthOf, 200)).toEqual(["una línea"]);
+  });
+
   it("no deja una línea a medio pintar en la lámina", async () => {
     // Con el texto real: el titular queda en dos líneas o más y se dibuja bien.
     for (const text of [
       "El 47% sería menos fiel a tu tienda",
       "El 72% tuvo un problema",
+      "Half of online shoppers already use AI",
       LONG_HEADLINE,
     ]) {
       const { png } = await renderStyledCard(

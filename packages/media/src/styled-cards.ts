@@ -313,6 +313,26 @@ export async function balancedSplit(
 }
 
 /**
+ * Si la última línea quedó con una sola palabra, le pasa la última palabra de la línea de arriba
+ * (si esa línea tiene más de una y la nueva última línea cabe en el ancho). Una palabra sola en
+ * color abajo se ve pobre.
+ */
+export async function noLoneLastWord(
+  lines: string[],
+  widthOf: (line: string) => Promise<number>,
+  maxWidth: number,
+): Promise<string[]> {
+  if (lines.length < 2) return lines;
+  const last = (lines.at(-1) ?? "").split(" ");
+  const above = (lines.at(-2) ?? "").split(" ");
+  if (last.length !== 1 || above.length < 2) return lines;
+  const moved = above.pop() ?? "";
+  const newLast = `${moved} ${last.join(" ")}`;
+  if ((await widthOf(newLast)) > maxWidth) return lines;
+  return [...lines.slice(0, -2), above.join(" "), newLast];
+}
+
+/**
  * El titular centrado: las primeras líneas en el color del texto y la última con el degradado.
  * El color cambia siempre en un salto de línea, nunca a mitad de una línea (una línea con una
  * palabra de color y el resto blanco se ve dispareja). Un titular de una sola línea se parte en
@@ -393,6 +413,7 @@ async function headlineOf(
     });
     if (probe.fits) lines = split;
   }
+  lines = await noLoneLastWord(lines, widthOf, options.width);
   const lead = lines.length > 1 ? `${lines.slice(0, -1).join("\n")}\n` : "";
   const highlight = lines.at(-1) ?? text;
   const laidOut = `${lead}${highlight}`;
