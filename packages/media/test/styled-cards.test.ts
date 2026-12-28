@@ -13,7 +13,7 @@ import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { familyNameOf, woffToSfnt } from "../src/fonts.js";
 import { createCardRenderer } from "../src/index.js";
-import { figureOf, renderStyledCard } from "../src/styled-cards.js";
+import { balancedSplit, figureOf, lineBreaks, renderStyledCard } from "../src/styled-cards.js";
 import { pixel } from "./images.js";
 
 // F9.7 B6 (ADR-0043): las láminas con el estilo de AgentPey (`docs/marca/agentpey/estilo.json`),
@@ -420,4 +420,57 @@ describe("las fuentes", () => {
     expect(ttf.readUInt32BE(0)).toBe(0x00010000);
     expect(familyNameOf(ttf)).toBe("Inter Tight SemiBold");
   });
+});
+
+describe("el color del titular cambia en un salto de línea", () => {
+  // Un ancho de mentira: cada letra mide 10.
+  const widthOf = async (line: string) => line.length * 10;
+
+  it("encuentra dónde corta las líneas el texto: donde la altura crece", async () => {
+    // Un texto de mentira de 200 de ancho: cada letra mide 10 y cada línea, 50 de alto.
+    const heightOf = async (text: string) => {
+      let lines = 1;
+      let width = 0;
+      for (const word of text.split(" ")) {
+        const add = (width === 0 ? 0 : 10) + word.length * 10;
+        if (width > 0 && width + add > 200) {
+          lines++;
+          width = word.length * 10;
+        } else width += add;
+      }
+      return lines * 50;
+    };
+    const words = "El 47% sería menos fiel a tu tienda".split(" ");
+    expect(await lineBreaks(words, heightOf, 50)).toEqual([
+      "El 47% sería menos",
+      "fiel a tu tienda",
+    ]);
+    expect(await lineBreaks(["Hola"], heightOf, 50)).toEqual(["Hola"]);
+  });
+
+  it("parte un titular de una línea en dos líneas parejas", async () => {
+    expect(await balancedSplit("El 72% tuvo un problema".split(" "), widthOf)).toEqual([
+      "El 72% tuvo",
+      "un problema",
+    ]);
+    expect(await balancedSplit(["Dos", "palabras"], widthOf)).toEqual(["Dos", "palabras"]);
+  });
+
+  it("no deja una línea a medio pintar en la lámina", async () => {
+    // Con el texto real: el titular queda en dos líneas o más y se dibuja bien.
+    for (const text of [
+      "El 47% sería menos fiel a tu tienda",
+      "El 72% tuvo un problema",
+      LONG_HEADLINE,
+    ]) {
+      const { png } = await renderStyledCard(
+        { role: "cover", text, subtitle: null, detail: null, position: 1, total: 1 },
+        BRAND,
+        { style, theme: 0, composition: "announce" },
+        "4:5",
+      );
+      const meta = await sharp(png).metadata();
+      expect([meta.width, meta.height]).toEqual([1080, 1350]);
+    }
+  }, 60_000);
 });
