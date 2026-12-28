@@ -268,7 +268,55 @@ async function headerOf(
 }
 
 /**
- * El titular centrado: la primera parte en el color del texto y la última con el degradado.
+ * Dónde corta las líneas el propio texto: se dibuja el titular palabra por palabra al mismo ancho
+ * y, cada vez que la altura crece, esa palabra empezó una línea nueva. Así el color del titular
+ * cambia justo donde cambia la línea.
+ */
+export async function lineBreaks(
+  words: string[],
+  heightOf: (text: string) => Promise<number>,
+  lineHeight: number,
+): Promise<string[]> {
+  if (words.length === 0) return [];
+  const lines: string[][] = [[words[0] ?? ""]];
+  let previous = await heightOf(words[0] ?? "");
+  for (let index = 1; index < words.length; index++) {
+    const height = await heightOf(words.slice(0, index + 1).join(" "));
+    // Media línea de diferencia: una letra con cola (p, q, ñ) también agranda un poco la altura.
+    if (height > previous + lineHeight / 2) lines.push([]);
+    lines.at(-1)?.push(words[index] ?? "");
+    previous = height;
+  }
+  return lines.map((line) => line.join(" "));
+}
+
+/**
+ * Parte un titular de una sola línea en dos líneas lo más parejas posible (la de abajo, con al
+ * menos una palabra). Devuelve las dos líneas.
+ */
+export async function balancedSplit(
+  words: string[],
+  widthOf: (line: string) => Promise<number>,
+): Promise<[string, string]> {
+  let best: [string, string] = [words.slice(0, -1).join(" "), words.at(-1) ?? ""];
+  let bestWidth = Number.POSITIVE_INFINITY;
+  for (let cut = 1; cut < words.length; cut++) {
+    const top = words.slice(0, cut).join(" ");
+    const bottom = words.slice(cut).join(" ");
+    const widest = Math.max(await widthOf(top), await widthOf(bottom));
+    if (widest < bestWidth) {
+      bestWidth = widest;
+      best = [top, bottom];
+    }
+  }
+  return best;
+}
+
+/**
+ * El titular centrado: las primeras líneas en el color del texto y la última con el degradado.
+ * El color cambia siempre en un salto de línea, nunca a mitad de una línea (una línea con una
+ * palabra de color y el resto blanco se ve dispareja). Un titular de una sola línea se parte en
+ * dos líneas parejas; si así no cabe, va entero con el degradado.
  * Se dibuja en UNA sola pasada de texto (el interlineado es el mismo en todas las líneas, aunque
  * una parte lleve degradado): una capa con la parte normal visible y otra, idéntica, con solo la
  * parte destacada, que se pinta con el degradado y se pone encima.
@@ -280,14 +328,6 @@ async function headlineOf(
   options: { width: number; maxHeight: number; size: number; align: "left" | "centre" },
 ): Promise<Block> {
   const words = text.trim().split(/\s+/u);
-  const highlightCount =
-    theme.headlineGradient === null
-      ? 0
-      : words.length <= 2
-        ? words.length
-        : Math.min(3, Math.ceil(words.length / 2));
-  const lead = words.slice(0, words.length - highlightCount).join(" ");
-  const highlight = words.slice(words.length - highlightCount).join(" ");
   const font = resolveFont(style.fonts.headline.family, style.fonts.headline.weight);
   const common = {
     font,
@@ -299,7 +339,6 @@ async function headlineOf(
     maxHeight: options.maxHeight,
     minSize: 40,
   };
-  const leadText = highlight === "" ? lead : `${lead} `;
   // El tamaño que cabe con el texto completo (se achica junto).
   let size = options.size;
   for (;;) {
@@ -323,23 +362,52 @@ async function headlineOf(
     if (probe.height !== full.height || !probe.fits) break;
     wrapWidth = narrower;
   }
-  common.width = wrapWidth;
-  // Sin parte destacada (o sin degradado en el tema): un solo bloque, todo en el color del texto.
-  if (highlight === "" || theme.headlineGradient === null) {
-    return textBlock(text, { ...common, size, minSize: size, color: theme.text });
+  // Sin degradado en el tema: un solo bloque, todo en el color del texto.
+  if (theme.headlineGradient === null) {
+    return textBlock(text, { ...common, width: wrapWidth, size, minSize: size, color: theme.text });
   }
+  // Las líneas se escriben con saltos explícitos, para saber dónde cae cada una; se dibujan con
+  // el ancho completo para que el texto no vuelva a cortarlas.
+  const measure = (line: string, width: number) =>
+    textBlock(line, {
+      ...common,
+      width,
+      maxHeight: 100_000,
+      size,
+      minSize: size,
+      color: theme.text,
+    });
+  const widthOf = async (line: string) => (await measure(line, 100_000)).width;
+  let lines = await lineBreaks(
+    words,
+    async (part) => (await measure(part, wrapWidth)).height,
+    size,
+  );
+  if (lines.length === 1 && words.length > 1) {
+    const split = await balancedSplit(words, widthOf);
+    const probe = await textBlock(split.join("\n"), {
+      ...common,
+      size,
+      minSize: size,
+      color: theme.text,
+    });
+    if (probe.fits) lines = split;
+  }
+  const lead = lines.length > 1 ? `${lines.slice(0, -1).join("\n")}\n` : "";
+  const highlight = lines.at(-1) ?? text;
+  const laidOut = `${lead}${highlight}`;
   const spans = (visible: "lead" | "highlight") => [
-    ...(lead === "" ? [] : [{ text: leadText, color: visible === "lead" ? theme.text : null }]),
+    ...(lead === "" ? [] : [{ text: lead, color: visible === "lead" ? theme.text : null }]),
     { text: highlight, color: visible === "highlight" ? "#FFFFFF" : null },
   ];
-  const lower = await textBlock(text, {
+  const lower = await textBlock(laidOut, {
     ...common,
     size,
     minSize: size,
     color: theme.text,
     spans: spans("lead"),
   });
-  const upper = await textBlock(text, {
+  const upper = await textBlock(laidOut, {
     ...common,
     size,
     minSize: size,
