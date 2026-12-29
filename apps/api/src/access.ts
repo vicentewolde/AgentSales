@@ -47,6 +47,8 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   // F9.5-T19: la música del reel de la propiedad (lo ajeno es 404: `ownedBy`).
   "PATCH /listings/:id": "session",
   "POST /listings/:id/status": "session",
+  // F13 (ADR-0047): encender, apagar y ajustar la página pública (`listings.manage` en core).
+  "PUT /listings/:id/page": "session",
   "POST /listings/:id/content-runs": "session",
   "GET /listings/:id/content": "session",
   "GET /listings/:id/publications": "session",
@@ -171,6 +173,9 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   "POST /leads/:id/erase": "session",
   // El «External Request» de ManyChat: de servidor a servidor, lo protege el secreto del corredor.
   "POST /webhooks/manychat/:brokerId": "public",
+  // F13 (ADR-0047): la página pública de una propiedad. Apagada o inexistente, el mismo 404; con su
+  // propio límite de pedidos por IP (`RATE_LIMITS.publicListing`).
+  "GET /public/listings/:slug": "public",
   // F8 (spec §4.4, ADR-0025): pedir la carga con sus URLs de subida y empezarla.
   "POST /imports/uploads": "session",
   "POST /imports/:id/start": "session",

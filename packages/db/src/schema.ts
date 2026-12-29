@@ -380,9 +380,32 @@ export const listings = pgTable(
      * core como `posts.platforms`; `null` = sin música (por defecto).
      */
     musicTrackId: text("music_track_id"),
+    // La página pública de la propiedad (F13, ADR-0047; spec F13 §4.3). Nace apagada; qué se
+    // muestra lo decide core (`publicListingView`).
+    pageEnabled: boolean("page_enabled").notNull().default(false),
+    /** El nombre de `/p/<nombre>`: único en la instancia (el formato lo valida core y el `CHECK`). */
+    pageSlug: text("page_slug"),
+    /** El recorrido 3D externo: solo `https://` (core). */
+    pageTourUrl: text("page_tour_url"),
+    /**
+     * El video aéreo: un video original de la misma propiedad (core). Si el medio se borra (la
+     * purga del corredor borra los medios antes que las propiedades), queda en `null`.
+     */
+    pageAerialMediaId: uuid("page_aerial_media_id").references((): AnyPgColumn => media.id, {
+      onDelete: "set null",
+    }),
+    /** `{ lat, lng, radiusM }` con el centro a 3 decimales (`listingPageAreaSchema`, core). */
+    pageArea: jsonb("page_area"),
     ...timestamps,
   },
-  (t) => [unique().on(t.brokerId, t.externalRef)],
+  (t) => [
+    unique().on(t.brokerId, t.externalRef),
+    unique("listings_page_slug_unique").on(t.pageSlug),
+    check(
+      "listings_page_slug_format",
+      sql`${t.pageSlug} IS NULL OR (char_length(${t.pageSlug}) BETWEEN 3 AND 60 AND ${t.pageSlug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$')`,
+    ),
+  ],
 );
 
 // ── Contenido de marca (F9, ADR-0029 y ADR-0030; spec F9 §4.11) ──────────

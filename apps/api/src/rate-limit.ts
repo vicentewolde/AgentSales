@@ -24,12 +24,19 @@ export const RATE_LIMITS = {
     { name: "login-hour", limit: 50, windowMs: HOUR },
   ],
   invitation: [{ name: "invitation-hour", limit: 10, windowMs: HOUR }],
+  /**
+   * La página pública de una propiedad (F13, ADR-0047): sin sesión, la lectura de la API y la
+   * página `/p/:slug` con sus etiquetas Open Graph comparten 60 por minuto por IP.
+   */
+  publicListing: [{ name: "public-listing-minute", limit: 60, windowMs: MINUTE }],
   api: [{ name: "api-minute", limit: 300, windowMs: MINUTE }],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 
 /** Las rutas con tope propio, sin el prefijo `/api`. */
 const LOGIN_PATHS = new Set(["/auth/login", "/auth/login/totp"]);
 const INVITATION_PATH = "/auth/invitations/accept";
+/** La lectura pública de una propiedad (F13) y la página del panel que la muestra. */
+const PUBLIC_LISTING_PREFIXES = ["/public/", "/p/"] as const;
 
 export type RateLimiter = {
   /**
@@ -155,8 +162,9 @@ function firstExceeded(
 }
 
 /**
- * Los topes por IP, antes de leer la sesión: toda la API y, en entrar (y su segundo paso) y en
- * aceptar una invitación, los suyos.
+ * Los topes por IP, antes de leer la sesión: toda la API y, en entrar (y su segundo paso), en
+ * aceptar una invitación y en la página pública de una propiedad (F13), los suyos. `server-app.ts`
+ * también lo pone delante de `/p/:slug`, que lee la base para las etiquetas Open Graph.
  */
 export function rateLimitByIp(deps: RateLimitDeps): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
@@ -167,7 +175,9 @@ export function rateLimitByIp(deps: RateLimitDeps): MiddlewareHandler<AppEnv> {
         ? RATE_LIMITS.login
         : c.req.method === "POST" && path === INVITATION_PATH
           ? RATE_LIMITS.invitation
-          : null;
+          : PUBLIC_LISTING_PREFIXES.some((prefix) => path.startsWith(prefix))
+            ? RATE_LIMITS.publicListing
+            : null;
     const wait = Math.max(
       firstExceeded(deps.limiter, `ip:${ip}`, RATE_LIMITS.api) ?? -1,
       route === null ? -1 : (firstExceeded(deps.limiter, `ip:${ip}`, route) ?? -1),

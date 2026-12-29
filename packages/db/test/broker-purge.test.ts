@@ -217,6 +217,31 @@ async function seedBroker(
       checksum: "a",
     })
     .returning();
+  // F13: la página pública encendida, con su video aéreo (la purga borra los medios antes que las
+  // propiedades: la referencia queda en null y la propiedad se borra igual).
+  const [aerial] = await db
+    .insert(media)
+    .values({
+      listingId: l,
+      brokerId: b,
+      kind: "video",
+      role: "original",
+      storagePath: `brokers/${b}/listings/${l}/original/aereo.mp4`,
+      mime: "video/mp4",
+      bytes: 100,
+      checksum: "aereo",
+    })
+    .returning();
+  await db
+    .update(listings)
+    .set({
+      pageEnabled: true,
+      pageSlug: `casa-${slug}`,
+      pageTourUrl: "https://tour.example.com/x",
+      pageAerialMediaId: aerial?.id ?? null,
+      pageArea: { lat: -33.8, lng: -70.7, radiusM: 500 },
+    })
+    .where(sql`id = ${l}`);
   await db.insert(media).values([
     {
       listingId: l,
@@ -466,7 +491,8 @@ describe("BrokerPurgeRepository (PGlite)", () => {
     expect(summary).toEqual({
       counts: {
         listings: 1,
-        media: 5,
+        // Con el video aéreo de la página pública (F13).
+        media: 6,
         publications: 3,
         // La del aviso publicada y la del post: seguirán en las redes.
         livePublications: 2,
@@ -482,6 +508,7 @@ describe("BrokerPurgeRepository (PGlite)", () => {
       [
         `brokers/${target.broker.id}/brand/logo.png`,
         `brokers/${target.broker.id}/listings/${target.listingId}/original/a.jpg`,
+        `brokers/${target.broker.id}/listings/${target.listingId}/original/aereo.mp4`,
         `brokers/${target.broker.id}/listings/${target.listingId}/processed/ig_4x5/a-v1.jpg`,
         `brokers/${target.broker.id}/listings/${target.listingId}/rendered/cover/x.jpg`,
         `posts/${target.postId}/original/b.jpg`,
@@ -500,7 +527,7 @@ describe("BrokerPurgeRepository (PGlite)", () => {
       publications: 3,
       contents: 2,
       content_runs: 2,
-      media: 5,
+      media: 6,
       post_uploads: 1,
       post_image_runs: 1,
       post_card_texts: 1,

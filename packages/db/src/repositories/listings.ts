@@ -29,7 +29,7 @@ const toPrice = (amount: number) => amount.toFixed(2);
  * Fila → entidad. Una fila que no calza con `listingSchema` (un `attributes` editado a mano, por
  * ejemplo) es `LISTING_ROW_INVALID`, no reintentable, y no un `ZodError`.
  */
-function toListing(row: typeof listings.$inferSelect): Listing {
+export function toListing(row: typeof listings.$inferSelect): Listing {
   const parsed = listingSchema.safeParse({
     id: row.id,
     brokerId: row.brokerId,
