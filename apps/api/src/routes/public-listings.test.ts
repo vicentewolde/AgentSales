@@ -104,7 +104,9 @@ describe("PUT /listings/:id/page", () => {
         area: { lat: -33.812, lng: -70.735, radiusM: 500 },
       },
       path: "/p/casa-paine",
+      url: "http://localhost:5173/p/casa-paine",
       hasContact: true,
+      suggestedSlug: null,
     });
   });
 
@@ -132,6 +134,37 @@ describe("PUT /listings/:id/page", () => {
       body: JSON.stringify({ enabled: true }),
     });
     expect(anonymous.status).toBe(401);
+  });
+});
+
+describe("GET /listings/:id/page (F13-T05)", () => {
+  const get = (s: Awaited<ReturnType<typeof setup>>, id: string, token = TEST_ADMIN_TOKEN) =>
+    s.app.request(`/listings/${id}/page`, { headers: { authorization: `Bearer ${token}` } });
+
+  it("sin página: apagada, sin enlace y con el nombre sugerido; sin cambiar nada", async () => {
+    const s = await setup();
+    const response = await get(s, s.listing.id);
+    expect(response.status).toBe(200);
+    expect(listingPageResponseSchema.parse(await response.json())).toEqual({
+      page: { enabled: false, slug: null, tourUrl: null, aerialMediaId: null, area: null },
+      path: null,
+      url: null,
+      hasContact: true,
+      suggestedSlug: "casa-paine",
+    });
+    expect((await s.deps.listingPages.get(s.listing.id))?.slug).toBeNull();
+  });
+
+  it("encendida: su enlace completo; el corredor ve la suya y la ajena es 404", async () => {
+    const s = await setup();
+    await s.put(s.listing.id, { enabled: true });
+    const mine = await get(s, s.listing.id, BROKER_TOKEN);
+    expect(mine.status).toBe(200);
+    const body = listingPageResponseSchema.parse(await mine.json());
+    expect(body.url).toBe("http://localhost:5173/p/casa-paine");
+    expect(body.suggestedSlug).toBeNull();
+    expect((await get(s, s.foreign.id, BROKER_TOKEN)).status).toBe(404);
+    expect((await s.app.request(`/listings/${s.listing.id}/page`)).status).toBe(401);
   });
 });
 

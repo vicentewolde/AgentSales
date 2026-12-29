@@ -248,12 +248,16 @@ export const listingPageBodySchema = z
   .strict();
 export type ListingPageBody = z.infer<typeof listingPageBodySchema>;
 
-/** La página de una propiedad: lo que responde `PUT /listings/:id/page`. */
+/** La página de una propiedad: lo que responden `GET` y `PUT /listings/:id/page`. */
 export const listingPageResponseSchema = z.object({
   page: listingPageSchema,
   /** `/p/<nombre>` en el panel, o `null` sin nombre. */
   path: z.string().nullable(),
+  /** El enlace completo para compartir (el origen del panel y `path`), o `null` sin nombre. */
+  url: z.string().nullable(),
   hasContact: z.boolean(),
+  /** El nombre que tomaría al encenderla (D5 del spec F13), o `null` si ya tiene uno. */
+  suggestedSlug: z.string().nullable(),
 });
 export type ListingPageResponse = z.infer<typeof listingPageResponseSchema>;
 

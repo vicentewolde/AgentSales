@@ -355,6 +355,25 @@ Cada propiedad y cada post con video puede llevar **música de fondo** de una bi
 
 **Si una pista no está subida:** se puede elegir igual, pero el reel sale **sin música** y la preparación lo avisa («todavía no está subida a la biblioteca»). Cuando la subas, prepara de nuevo y el reel sale con ella.
 
+## La página pública de una propiedad (F13)
+
+Cada propiedad puede tener una página propia y bonita en `https://<tu dominio>/p/<nombre>` (fotos, ficha, precio, comuna, recorrido 3D, video aéreo y el botón de WhatsApp), para la bio y los posts. **Nace apagada** y nunca muestra las notas internas, el número de departamento ni la dirección exacta (salvo que la propiedad diga mostrarla). Una propiedad pausada, cerrada o archivada muestra «Esta propiedad ya no está disponible», sin datos.
+
+**Desde el panel:** en el detalle de la propiedad, el bloque **«Página pública»**:
+- **Encender la página** pide confirmar ahí mismo (es publicar). Si tu marca no tiene WhatsApp, marca que va sin botón de contacto (o agrégalo antes en Mi marca).
+- Encendida, muestra el enlace con **Copiar el enlace** y **Abrir la página**; **Apagar la página** la saca al momento (el enlace responde «Esta página no existe»).
+- Los datos se guardan aparte con **Guardar los datos de la página**, encendida o no: el **nombre** del enlace (si lo dejas vacío, al encender toma el sugerido, como `casa-paine`), el **recorrido 3D** (el enlace de Matterport u otro, con `https://`; se abre en otra pestaña), el **video aéreo** (uno de los videos subidos a la propiedad; mejor exportado desde Google Earth Studio, porque el de un teléfono puede traer la ubicación en el archivo) y la **zona aproximada** (latitud y longitud de **un punto del sector, no de la casa**, y el radio en metros; 500 si no lo pones). La página no muestra un mapa: dice la comuna y el radio.
+
+**Desde la CLI:**
+```bash
+pnpm -s cli listing page <propiedad>                     # estado y enlace
+pnpm -s cli listing page <propiedad> on                  # la enciende (pregunta antes; --yes no pregunta)
+pnpm -s cli listing page <propiedad> off                 # la apaga
+pnpm -s cli listing page <propiedad> --slug casa-huelquen --tour-url https://my.matterport.com/show/?m=… \
+  --aerial <id_del_video> --approx-area -33.812,-70.735,500   # guarda sin encender ni apagar
+```
+`ninguno` (o `ninguna` en la zona) quita un dato; `--allow-no-contact` enciende sin WhatsApp de la marca. El id del video sale de `pnpm -s cli listing <propiedad> --json`.
+
 ## Conseguir imagen para un post sin fotos (F9.5-T25)
 
 Un post de imagen, carrusel o video sin medios no se publica, pero su texto se aprueba igual. En su detalle, en **Fotos y videos**, el botón **«Conseguir imagen»** (y el enlace del aviso «Falta la imagen») abre tres pestañas. Nada se genera solo: siempre lo pides tú, y lo conseguido entra como una foto subida (pasa por la vista previa y la aprobación).

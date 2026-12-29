@@ -20,6 +20,16 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
     "Mercado Libre no dio los permisos: conecta la cuenta titular (no la de un colaborador).",
   MARKETPLACE_AUTOMATION_NOT_ALLOWED: "Eso no se puede automatizar en Facebook Marketplace.",
   OAUTH_STATE_USED: "Ese intento de conexión ya se usó: empieza la conexión de nuevo.",
+  // La página pública de una propiedad (F13).
+  LISTING_PAGE_SLUG_INVALID:
+    "El nombre de la página va de 3 a 60 caracteres: minúsculas sin tildes, números y guiones entre palabras.",
+  LISTING_PAGE_SLUG_TAKEN: "Ese nombre ya lo usa otra página: elige otro.",
+  LISTING_PAGE_TOUR_URL_INVALID: "El enlace del recorrido 3D tiene que empezar con https://.",
+  LISTING_PAGE_AERIAL_INVALID: "El video aéreo tiene que ser un video subido a esta propiedad.",
+  LISTING_PAGE_AREA_INVALID:
+    "La ubicación no sirve: latitud entre -90 y 90, longitud entre -180 y 180 y radio entre 100 y 5000 m.",
+  LISTING_PAGE_NO_CONTACT:
+    "Tu marca no tiene un WhatsApp que sirva: agrégalo en Mi marca o confirma que la página va sin contacto.",
   // Usuarios y corredores.
   USER_EMAIL_TAKEN: "Ese correo ya tiene un usuario en AgentPey.",
   USER_SELF_DISABLE: "No puedes desactivar tu propio usuario.",

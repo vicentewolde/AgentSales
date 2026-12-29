@@ -8,7 +8,7 @@ import {
   createInMemoryListingRepository,
   createInMemoryMediaRepository,
 } from "../testing/index.js";
-import { getPublicListing, setListingPage } from "./listing-page.js";
+import { getListingPage, getPublicListing, setListingPage } from "./listing-page.js";
 
 // F13-T01 (spec F13 §4.2): encender, apagar y ajustar la página, y lo que ve quien abre el enlace.
 
@@ -199,6 +199,13 @@ describe("setListingPage", () => {
       allowNoContact: true,
     });
     expect(ok).toMatchObject({ page: { enabled: true }, hasContact: false });
+    // Ya encendida, ajustarla no lo vuelve a pedir (F13-T05).
+    const tuned = await setListingPage(s.deps, ADMIN, {
+      listingId: listing.id,
+      enabled: true,
+      tourUrl: "https://my.matterport.com/show/?m=abc",
+    });
+    expect(tuned.page.tourUrl).toBe("https://my.matterport.com/show/?m=abc");
     // Apagar nunca lo pide.
     const off = await setListingPage(s.deps, ADMIN, { listingId: listing.id, enabled: false });
     expect(off.page.enabled).toBe(false);
@@ -219,6 +226,38 @@ describe("setListingPage", () => {
     expect(
       await codeOf(setListingPage(s.deps, ADMIN, { listingId: "no-existe", enabled: true })),
     ).toBe("LISTING_NOT_FOUND");
+  });
+});
+
+describe("getListingPage (F13-T05)", () => {
+  it("sin página: apagada, sin ruta y con el nombre sugerido libre", async () => {
+    const s = await setup();
+    const other = await s.listings.create(newListing(s.mine.id, "P2"));
+    await setListingPage(s.deps, ADMIN, { listingId: other.id, enabled: true });
+    expect(await getListingPage(s.deps, ADMIN, s.listing.id)).toEqual({
+      page: { enabled: false, slug: null, tourUrl: null, aerialMediaId: null, area: null },
+      path: null,
+      hasContact: true,
+      suggestedSlug: "casa-paine-2",
+    });
+  });
+
+  it("con nombre: su ruta y sin sugerencia; sin WhatsApp, hasContact false", async () => {
+    const s = await setup();
+    await setListingPage(s.deps, ADMIN, { listingId: s.listing.id, enabled: true });
+    const state = await getListingPage(s.deps, brokerUser(s.mine.id), s.listing.id);
+    expect(state.path).toBe("/p/casa-paine");
+    expect(state.suggestedSlug).toBeNull();
+    const silent = await s.listings.create(newListing(s.mute.id, "M1"));
+    expect((await getListingPage(s.deps, ADMIN, silent.id)).hasContact).toBe(false);
+  });
+
+  it("la de otro corredor no existe", async () => {
+    const s = await setup();
+    expect(await codeOf(getListingPage(s.deps, brokerUser(s.mute.id), s.listing.id))).toBe(
+      "LISTING_NOT_FOUND",
+    );
+    expect(await codeOf(getListingPage(s.deps, ADMIN, "no-existe"))).toBe("LISTING_NOT_FOUND");
   });
 });
 

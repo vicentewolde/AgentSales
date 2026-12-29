@@ -5,6 +5,7 @@ import { ApiError } from "../api/client.js";
 import { ContentSection } from "../components/content/ContentSection.js";
 import { ErrorAlert } from "../components/ErrorAlert.js";
 import { ListingActions } from "../components/listing/ListingActions.js";
+import { ListingPageSection } from "../components/listing/ListingPageSection.js";
 import { StatusBadge } from "../components/StatusBadge.js";
 import { HomeIllustration } from "../components/ui/illustrations.js";
 import { PageHeader } from "../components/ui/PageHeader.js";
@@ -234,6 +235,13 @@ function DetailView({ detail }: { detail: Detail }) {
           )}
         </section>
       </div>
+
+      <ListingPageSection
+        listingId={listing.id}
+        videos={media
+          .filter((item) => item.kind === "video")
+          .map((item) => ({ id: item.id, durationS: item.durationS }))}
+      />
 
       <ContentSection
         listingId={listing.id}

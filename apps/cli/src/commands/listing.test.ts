@@ -4,7 +4,13 @@ import { createInMemoryFieldDefinitionRepository } from "@agentsales/core/testin
 import { Command } from "commander";
 import { afterEach, describe, expect, it } from "vitest";
 import { brokerData, harness, newListing } from "../../test/harness.js";
-import { register, runListing, runListingMusic } from "./listing.js";
+import {
+  parseApproxArea,
+  register,
+  runListing,
+  runListingMusic,
+  runListingPage,
+} from "./listing.js";
 
 /** Definición global sintética: solo importan la clave, la etiqueta y el orden. */
 const definition = (key: string, label: string, sortOrder: number): FieldDefinition => ({
@@ -234,5 +240,147 @@ describe("listing music (F9.5-T19)", () => {
     });
     expect(process.exitCode).toBe(0);
     expect((await h.listings.get(listing.id))?.musicTrackId).toBe("calm-piano");
+  });
+});
+
+describe("listing page (F13-T05)", () => {
+  afterEach(() => {
+    process.exitCode = undefined;
+  });
+
+  const io = (h: Awaited<ReturnType<typeof setup>>["h"], answer = true) => {
+    const asked: string[] = [];
+    return {
+      asked,
+      deps: {
+        ...h.io,
+        client: h.client,
+        confirm: async (question: string) => {
+          asked.push(question);
+          return answer;
+        },
+      },
+    };
+  };
+
+  it("sin on|off ni cambios muestra el estado y el nombre sugerido, sin cambiar nada", async () => {
+    const { h, listing } = await setup();
+    const { deps } = io(h);
+    expect(await runListingPage(deps, "P-001", undefined)).toBe(0);
+    expect(h.text()).toBe(
+      [
+        "Página pública de P-001: apagada",
+        "  Enlace: sin nombre todavía (al encenderla: /p/departamento-nunoa)",
+        "  Recorrido 3D: —",
+        "  Video aéreo: —",
+        "  Zona aproximada: —",
+        "  WhatsApp de contacto: falta (la página va sin botón de contacto)",
+      ].join("\n"),
+    );
+    expect(h.requests).toContain(`GET /listings/${listing.id}/page`);
+    expect(h.requests).not.toContain(`PUT /listings/${listing.id}/page`);
+  });
+
+  it("on pregunta antes; sin WhatsApp pide --allow-no-contact; luego muestra el enlace", async () => {
+    const { h, listing } = await setup();
+    const declined = io(h, false);
+    expect(await runListingPage(declined.deps, "P-001", "on")).toBe(1);
+    expect(declined.asked[0]).toContain("/p/departamento-nunoa");
+    expect(h.requests).not.toContain(`PUT /listings/${listing.id}/page`);
+
+    expect(await runListingPage({ ...io(h).deps }, "P-001", "on", { yes: true })).not.toBe(0);
+    expect(h.errors()).toContain("LISTING_PAGE_NO_CONTACT");
+
+    const accepted = io(h);
+    expect(await runListingPage(accepted.deps, "P-001", "on", { allowNoContact: true })).toBe(0);
+    expect(accepted.asked).toHaveLength(1);
+    expect(h.text()).toContain("✓ Página pública de P-001 guardada");
+    expect(h.text()).toContain("Página pública de P-001: encendida");
+    expect(h.text()).toContain("  Enlace: http://127.0.0.1:5173/p/departamento-nunoa");
+
+    // Ya encendida, cambiar un extra no vuelve a preguntar; off la apaga sin preguntar.
+    const again = io(h);
+    expect(await runListingPage(again.deps, "P-001", undefined, { slug: "depto-nunoa" })).toBe(0);
+    expect(await runListingPage(again.deps, "P-001", "off")).toBe(0);
+    expect(again.asked).toEqual([]);
+    expect(await h.listingPages.get(listing.id)).toMatchObject({
+      enabled: false,
+      slug: "depto-nunoa",
+    });
+  });
+
+  it("los extras se guardan sin encenderla y ninguno/ninguna los quita", async () => {
+    const { h, listing } = await setup();
+    const { deps, asked } = io(h);
+    expect(
+      await runListingPage(deps, "P-001", undefined, {
+        tourUrl: "https://my.matterport.com/show/?m=abc",
+        approxArea: "-33.45678, -70.61234, 800",
+      }),
+    ).toBe(0);
+    expect(asked).toEqual([]);
+    expect(h.text()).toContain("  Zona aproximada: -33.457, -70.612 (radio 800 m)");
+    expect(await h.listingPages.get(listing.id)).toEqual({
+      enabled: false,
+      slug: null,
+      tourUrl: "https://my.matterport.com/show/?m=abc",
+      aerialMediaId: null,
+      area: { lat: -33.457, lng: -70.612, radiusM: 800 },
+    });
+    expect(
+      await runListingPage(deps, "P-001", undefined, {
+        tourUrl: "ninguno",
+        approxArea: "ninguna",
+        aerial: "ninguno",
+      }),
+    ).toBe(0);
+    expect(await h.listingPages.get(listing.id)).toMatchObject({
+      tourUrl: null,
+      area: null,
+      aerialMediaId: null,
+    });
+  });
+
+  it("un estado o una zona mal escritos se rechazan sin llamar a la API", async () => {
+    const { h, listing } = await setup();
+    const { deps } = io(h);
+    expect(await runListingPage(deps, "P-001", "prender")).not.toBe(0);
+    expect(h.errors()).toContain("LISTING_PAGE_STATE_INVALID");
+    expect(await runListingPage(deps, "P-001", undefined, { approxArea: "-33.4" })).not.toBe(0);
+    expect(h.errors()).toContain("APPROX_AREA_INVALID");
+    expect(h.requests).not.toContain(`GET /listings/${listing.id}/page`);
+  });
+
+  it("por commander: listing page <propiedad> on --slug --allow-no-contact --yes", async () => {
+    const { h, listing } = await setup();
+    const program = new Command().exitOverride();
+    register(program, {
+      ...h.io,
+      api: () => h.client,
+      confirm: async () => false,
+    } as unknown as Parameters<typeof register>[1]);
+    await program.parseAsync(
+      ["listing", "page", "P-001", "on", "--slug", "casa-nunoa", "--allow-no-contact", "--yes"],
+      { from: "user" },
+    );
+    expect(process.exitCode).toBe(0);
+    expect(await h.listingPages.get(listing.id)).toMatchObject({
+      enabled: true,
+      slug: "casa-nunoa",
+    });
+  });
+});
+
+describe("parseApproxArea", () => {
+  it("latitud, longitud y radio opcional entero", () => {
+    expect(parseApproxArea("-33.8,-70.7")).toEqual({ lat: -33.8, lng: -70.7 });
+    expect(parseApproxArea(" -33.8 , -70.7 , 600 ")).toEqual({
+      lat: -33.8,
+      lng: -70.7,
+      radiusM: 600,
+    });
+    for (const bad of ["", "-33.8", "a,b", "1,2,3,4", "1,2,3.5", "1,,2"]) {
+      expect(() => parseApproxArea(bad), bad).toThrow();
+    }
   });
 });

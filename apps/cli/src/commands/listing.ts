@@ -1,6 +1,9 @@
 import {
   type ListingDetailResponse,
+  type ListingPageBody,
+  type ListingPageResponse,
   listingDetailResponseSchema,
+  listingPageResponseSchema,
   listingResponseSchema,
   listingStatusResponseSchema,
 } from "@agentsales/api/contracts";
@@ -222,6 +225,140 @@ export function runListingMusic(
   });
 }
 
+export type ListingPageOptions = {
+  broker?: string;
+  slug?: string;
+  tourUrl?: string;
+  aerial?: string;
+  approxArea?: string;
+  allowNoContact?: boolean;
+  yes?: boolean;
+  json?: boolean;
+};
+
+/** Quitar un extra de la página: `--tour-url ninguno`, `--aerial ninguno`, `--approx-area ninguna`. */
+const NONE_WORDS: ReadonlySet<string> = new Set(["ninguno", "ninguna"]);
+const isNone = (value: string) => NONE_WORDS.has(value.trim().toLowerCase());
+
+/** `-33.812,-70.735[,500]` → la ubicación aproximada; otra cosa es un error en español. */
+export function parseApproxArea(value: string): { lat: number; lng: number; radiusM?: number } {
+  const parts = value.split(",").map((part) => part.trim());
+  const numbers = parts.map(Number);
+  const [lat, lng, radiusM] = numbers;
+  const valid =
+    (parts.length === 2 || parts.length === 3) &&
+    parts.every((part) => part !== "") &&
+    numbers.every(Number.isFinite) &&
+    lat !== undefined &&
+    lng !== undefined &&
+    (radiusM === undefined || Number.isInteger(radiusM));
+  if (!valid || lat === undefined || lng === undefined) {
+    throw new CliError(
+      "APPROX_AREA_INVALID",
+      `La zona aproximada va como latitud,longitud[,radio en metros]: "${value}"`,
+      "Ejemplo: --approx-area -33.812,-70.735,500 (un punto del sector, no la casa), o --approx-area ninguna",
+    );
+  }
+  return radiusM === undefined ? { lat, lng } : { lat, lng, radiusM };
+}
+
+/** El estado de la página como lo lee el operador. */
+export function renderListingPage(
+  ref: string,
+  state: ListingPageResponse,
+  c: Io["colors"],
+): string {
+  const { page } = state;
+  const lines = [
+    `${c.bold(`Página pública de ${ref}`)}: ${page.enabled ? c.green("encendida") : "apagada"}`,
+  ];
+  if (state.url !== null) {
+    lines.push(
+      `  Enlace: ${state.url}${page.enabled ? "" : c.dim(" (no se ve mientras esté apagada)")}`,
+    );
+  } else {
+    lines.push(
+      `  Enlace: sin nombre todavía${state.suggestedSlug === null ? "" : c.dim(` (al encenderla: /p/${state.suggestedSlug})`)}`,
+    );
+  }
+  lines.push(`  Recorrido 3D: ${page.tourUrl ?? "—"}`);
+  lines.push(`  Video aéreo: ${page.aerialMediaId ?? "—"}`);
+  lines.push(
+    `  Zona aproximada: ${page.area === null ? "—" : `${page.area.lat}, ${page.area.lng} (radio ${page.area.radiusM} m)`}`,
+  );
+  lines.push(
+    `  WhatsApp de contacto: ${state.hasContact ? "sí" : c.yellow("falta (la página va sin botón de contacto)")}`,
+  );
+  return lines.join("\n");
+}
+
+/**
+ * `agentsales listing page <propiedad> [on|off] [--slug] [--tour-url] [--aerial] [--approx-area]
+ * [--allow-no-contact] [--yes]` (F13-T05, ADR-0047): sin `on|off` ni cambios muestra el estado y el
+ * enlace; con cambios y sin `on|off` los guarda sin encenderla ni apagarla. Encender es publicar
+ * (D2): pregunta antes (`--yes` no pregunta).
+ */
+export function runListingPage(
+  deps: ListingDeps & Pick<Terminal, "confirm">,
+  ref: string,
+  value: string | undefined,
+  options: ListingPageOptions = {},
+) {
+  const c = deps.colors;
+  return guarded(deps, async () => {
+    const word = value?.trim().toLowerCase();
+    if (word !== undefined && word !== "on" && word !== "off") {
+      throw new CliError("LISTING_PAGE_STATE_INVALID", `Usa on u off: "${value}"`);
+    }
+    const changes: Omit<ListingPageBody, "enabled"> = {
+      ...(options.slug === undefined ? {} : { slug: options.slug.trim() }),
+      ...(options.tourUrl === undefined
+        ? {}
+        : { tourUrl: isNone(options.tourUrl) ? null : options.tourUrl.trim() }),
+      ...(options.aerial === undefined
+        ? {}
+        : { aerialMediaId: isNone(options.aerial) ? null : options.aerial.trim() }),
+      ...(options.approxArea === undefined
+        ? {}
+        : { approxArea: isNone(options.approxArea) ? null : parseApproxArea(options.approxArea) }),
+      ...(options.allowNoContact ? { allowNoContact: true } : {}),
+    };
+    const brokers = await fetchBrokers(deps.client);
+    const label = ref.trim();
+    const id = await resolveListingId(deps.client, label, brokers, options.broker);
+    const current = await unwrap(
+      deps.client.listings[":id"].page.$get({ param: { id } }),
+      listingPageResponseSchema,
+    );
+    const show = (state: ListingPageResponse) =>
+      deps.print(
+        options.json ? JSON.stringify(state, null, 2) : renderListingPage(label, state, c),
+      );
+    if (word === undefined && Object.keys(changes).length === 0) {
+      show(current);
+      return 0;
+    }
+    const enabled = word === undefined ? current.page.enabled : word === "on";
+    if (enabled && !current.page.enabled && !options.yes) {
+      const name = options.slug?.trim() || current.page.slug || current.suggestedSlug;
+      const ok = await deps.confirm(
+        `¿Encender la página pública de ${label}${name ? ` (/p/${name})` : ""}? Quedará visible para cualquiera que tenga el enlace`,
+      );
+      if (!ok) {
+        deps.printError(c.yellow("No se cambió nada: confirma en la terminal o usa --yes"));
+        return 1;
+      }
+    }
+    const state = await unwrap(
+      deps.client.listings[":id"].page.$put({ param: { id }, json: { enabled, ...changes } }),
+      listingPageResponseSchema,
+    );
+    if (!options.json) deps.print(`${c.green("✓")} Página pública de ${label} guardada`);
+    show(state);
+    return 0;
+  });
+}
+
 export function register(program: Command, ctx: CliContext): void {
   const listing = program
     .command("listing")
@@ -274,6 +411,38 @@ export function register(program: Command, ctx: CliContext): void {
           command.optsWithGlobals<{ broker?: string }>(),
         ),
       ),
+    );
+  listing
+    .command("page")
+    .description(
+      "La página pública de la propiedad (/p/<nombre>): sin on|off muestra su estado y su enlace",
+    )
+    .argument("<propiedad>", "id_propiedad del Excel, o el id del aviso")
+    .argument("[estado]", "on (la enciende: es publicar) u off (la apaga)")
+    .option("--slug <nombre>", "el nombre del enlace: minúsculas, números y guiones")
+    .option("--tour-url <url>", "el enlace del recorrido 3D (https://), o ninguno")
+    .option("--aerial <id_medio>", "el id de un video de la propiedad como video aéreo, o ninguno")
+    .option(
+      "--approx-area <lat,lng[,radio]>",
+      "la zona aproximada: un punto del sector (no la casa) y el radio en metros (500), o ninguna",
+    )
+    .option(
+      "--allow-no-contact",
+      "encender aunque la marca no tenga WhatsApp (sin botón de contacto)",
+    )
+    .option("--broker <slug>", "corredor, si el id_propiedad está en más de uno")
+    .option("--yes", "no pide confirmación al encender")
+    .option("--json", "salida en JSON")
+    .action(
+      (ref: string, value: string | undefined, _options: ListingPageOptions, command: Command) =>
+        exitWith(() =>
+          runListingPage(
+            { ...ctx, client: ctx.api() },
+            ref,
+            value,
+            command.optsWithGlobals<ListingPageOptions>(),
+          ),
+        ),
     );
   listing
     .command("close")
