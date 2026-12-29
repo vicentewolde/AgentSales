@@ -189,7 +189,8 @@ export function applyAction(
   if (state.status !== "open") return fail("NEGOTIATION_CLOSED", "This negotiation is closed.");
   if (state.turn !== party) return fail("NOT_YOUR_TURN", "It is not your turn.");
   const mine = mandateOf(m, party);
-  if (now.getTime() > Date.parse(mine.expires_at))
+  // `!(a <= b)` y no `a > b`: con una fecha ilegible (NaN) también rechaza.
+  if (!(now.getTime() <= Date.parse(mine.expires_at)))
     return fail("MANDATE_EXPIRED", "Your mandate has expired. Ask your principal for a new one.");
   const other: Party = party === "buyer" ? "seller" : "buyer";
   const stand = standing(state, m);

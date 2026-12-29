@@ -115,9 +115,13 @@ export class PrincipalRegistry {
     } catch {
       return { ok: false, reason: "bad signature" };
     }
-    if (now.getTime() > Date.parse(signed.mandate.expires_at))
-      return { ok: false, reason: "the mandate has expired" };
-    if (now.getTime() < Date.parse(signed.mandate.issued_at) - 5 * 60_000)
+    const expiresAt = Date.parse(signed.mandate.expires_at);
+    const issuedAt = Date.parse(signed.mandate.issued_at);
+    // Una fecha que no se puede leer daría NaN y ambas comparaciones serían falsas: el mandato no vencería nunca.
+    if (Number.isNaN(expiresAt) || Number.isNaN(issuedAt))
+      return { ok: false, reason: "the mandate is malformed" };
+    if (now.getTime() > expiresAt) return { ok: false, reason: "the mandate has expired" };
+    if (now.getTime() < issuedAt - 5 * 60_000)
       return { ok: false, reason: "the mandate is dated in the future" };
     return { ok: true };
   }
