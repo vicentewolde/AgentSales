@@ -216,6 +216,15 @@ Spec detallado: `docs/specs/fase-7-varios-corredores.md` (2026-10-16: el operado
 - Lote 1: paquete `@agentsales/registry` con la lógica pura (afirmaciones, política, búsqueda, negociación acotada, revisión de títulos). Spec: `docs/specs/fase-12-registro-verificable.md`; ADR-0039 y ADR-0040 (propuestos).
 - Puede ir antes o en paralelo a F10; el orden lo decide el operador según los primeros clientes.
 
+## F13 · El corredor completo (spec `docs/specs/fase-13-corredor-completo.md`, borrador del 2026-12-29)
+- Lo que ofrecen las cuentas de «agentes de IA para corredores», hecho dentro de AgentSales, en cinco etapas en el orden del operador:
+  1. Página pública por propiedad (fotos, ficha, recorrido 3D, vista aérea, ubicación aproximada, WhatsApp). ADR-0047 (propuesto).
+  2. Respuestas en Instagram (comentario con palabra clave → mensaje directo; respuestas a mensajes directos).
+  3. WhatsApp: recepcionista, agendar y recordar visitas.
+  4. Interesados y seguimiento, sobre los leads de F10.
+  5. Precios de la zona con la lectura de Mercado Libre.
+- Piloto con la casa de Huelquén del operador.
+
 ## Post-MVP (backlog)
 - Respuestas a DMs, comentarios y preguntas de ML (siguiente gran fase).
 - Google Sheets y Drive como origen directo de la carga (spec F2, D8: durante el piloto basta con Excel y zip).

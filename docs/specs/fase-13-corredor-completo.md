@@ -1,0 +1,92 @@
+# Spec F13 · El corredor completo
+
+- **Estado:** Borrador del 2026-12-29 (pedido del operador: «hagámoslo así y comencemos»). Etapa 1 especificada en detalle; etapas 2 a 5 en hoja de ruta, cada una con su spec al empezar.
+- **Rama base:** `main`
+- **Tag al cerrar la etapa 1:** `v1.9.0` (o el siguiente libre)
+- **Referencias:** `docs/06-roadmap.md` (F13), ADR-0047 (página pública por propiedad, propuesto), F10 (leads con atribución, `docs/specs/fase-10-piloto-oficina.md`), F12-T11 (vitrina pública, `docs/specs/fase-12-registro-verificable.md`), ADR-0022 (tabla de permisos), ADR-0033 (leads y ManyChat)
+
+## 0. Por qué
+El 29-dic el operador revisó cuentas de Instagram que ofrecen «agentes de IA para corredores» (recepcionista de WhatsApp, agendar visitas, seguimiento, estudio de contenido, editor de video, sitio web de propiedades, CRM, precios de la competencia) y una que vende sitios 3D de terrenos. Quiere que AgentSales llegue a hacer eso, primero con sus propias propiedades (la casa de Huelquén) y después para otros corredores.
+
+**Lo que AgentSales ya hace:** textos por red, plan de ideas, imágenes y tarjetas, reels desde fotos con música, publicar y programar en Instagram, Portal y Marketplace con aprobación, seguimiento por aviso, y leads con atribución por el webhook de ManyChat (F10 lotes 1 a 3).
+
+**Lo que falta, en el orden decidido por el operador (2026-12-29):**
+
+| Etapa | Qué | Depende de |
+|---|---|---|
+| 1 | **Página pública por propiedad:** fotos, ficha, recorrido 3D, vista aérea, ubicación aproximada y botón de WhatsApp, generada desde la propiedad | Nada nuevo de terceros |
+| 2 | **Respuestas en Instagram:** comentario con palabra clave → mensaje directo con la página; respuesta a mensajes directos con lo que dice la propiedad | Permiso `instagram_business_manage_messages` y su App Review; reglas de F10 (consentimiento) |
+| 3 | **WhatsApp:** recepcionista que responde con los datos de la propiedad, pregunta presupuesto y fecha, agenda la visita y la recuerda | API de WhatsApp Business (Cloud API), número propio, plantillas aprobadas; costo por mensaje a confirmar |
+| 4 | **Interesados y seguimiento:** sobre los leads de F10: estado por propiedad, borrador de seguimiento tras la visita, recontactar antiguos | F10 (ya existe la base) |
+| 5 | **Precios de la zona:** comparar con avisos parecidos y avisar si bajan | Lectura de Mercado Libre (ya conectada en F4) |
+
+Ideas anotadas para después (sin etapa): amoblado virtual con IA sobre la foto real (exige editar una imagen, no generarla), editor de video con las grabaciones del corredor, lector de contratos de arriendo.
+
+## 1. Objetivo (etapa 1)
+Que cada propiedad pueda tener, con un clic del corredor, una página pública y bonita en `agentsales.agentpey.com/p/<nombre>` que muestre la casa mejor que un portal (fotos, ficha, recorrido 3D, vista aérea y contacto por WhatsApp), y que esa página sea el enlace de la bio y de cada post.
+
+## 2. Alcance (etapa 1)
+- La página se enciende y se apaga por propiedad; nace apagada.
+- Muestra solo datos públicos: tipo, operación, precio con formato chileno, comuna y región, atributos (dormitorios, baños, superficies, estacionamientos), destacados y fotos con sus variantes. Nunca `internal_notes` ni el número de departamento; la dirección exacta solo con `show_exact_address`.
+- Contacto: botón de WhatsApp del corredor (`brokers.whatsapp`) con un mensaje que nombra la propiedad.
+- Extras opcionales por propiedad: enlace a un recorrido 3D externo (Matterport u otro), un video aéreo subido como medio, y una ubicación aproximada (círculo de unos 500 m, sin pin exacto, salvo `show_exact_address`).
+- Al compartir el enlace en WhatsApp o Instagram se ve la foto, el título y el precio (etiquetas Open Graph servidas por la API).
+- Una propiedad cerrada, archivada o en borrador muestra «Esta propiedad ya no está disponible» sin datos.
+
+## 3. Fuera de alcance (etapa 1)
+- Escena 3D continua (*Gaussian splatting*) dentro de la página: exige un visor nuevo (dependencia nueva, ADR aparte). Lote 2 de la etapa 1, si el operador lo pide.
+- Mapa satelital dentro de la página: exige un proveedor de mapas y sus términos. Por ahora, el video aéreo que sube el operador (Google Earth Studio) y el texto de la zona.
+- Formulario de contacto que guarde el lead (etapa 4; reusa `receiveLead` con consentimiento).
+- Dominio propio por corredor y posicionamiento en buscadores: la página lleva `noindex` hasta que el operador diga lo contrario.
+- La vitrina con búsqueda de F12-T11: la página de F13 es su primera pieza; la búsqueda queda en F12.
+
+## 4. Diseño
+### 4.1 Componentes afectados
+- `packages/core`: `publicListingView` (función pura que decide qué se muestra) y el caso de uso `setListingPage` (encender, apagar, nombre y extras), con su permiso.
+- `packages/db`: columnas nuevas en `listings` (migración aditiva) y lectura por nombre.
+- `apps/api`: `GET /public/listings/:slug` (pública, con límite de pedidos), `PUT /listings/:id/page` (sesión) y las etiquetas Open Graph al servir `/p/:slug`.
+- `apps/web`: la ruta pública `/p/:slug` (sin el marco del panel, como las páginas legales) y el bloque «Página pública» en el detalle de la propiedad.
+- `apps/cli`: `listing page <id> on|off [--slug <nombre>] [--tour-url <url>] [--aerial <id_medio>] [--approx-area]`.
+
+### 4.2 Contratos
+- `GET /public/listings/:slug` → `200 { title, operation, propertyType, price: { amount, currency, formatted }, comuna, region, address|null, attributes, highlights, photos: [{ url, width, height, alt }], tourUrl|null, aerialVideoUrl|null, area: { lat, lng, radiusM }|null, whatsapp: { number, text }|null, available: boolean }`; `404` si no existe o está apagada (la misma respuesta en ambos casos). Las URLs de fotos son firmadas y vencen; la página no las guarda.
+- `PUT /listings/:id/page` `{ enabled, slug?, tourUrl?, aerialMediaId?, approxArea? }` → la vista del bloque. Permiso: el de editar la propiedad. Encender exige que el corredor tenga WhatsApp o que se acepte publicar sin contacto (`allowNoContact`).
+- CLI: el comando de arriba; sin `on|off` muestra el estado y el enlace.
+
+### 4.3 Datos
+Migración aditiva en `listings`: `page_enabled boolean not null default false`, `page_slug text` (único por instancia, minúsculas, letras, números y guiones, 3 a 60), `page_tour_url text`, `page_aerial_media_id uuid` (referencia a `media` de la misma propiedad), `page_area jsonb` (`{ lat, lng, radiusM }`, coordenadas redondeadas a 3 decimales). Se borran con el corredor (purga de ADR-0035).
+
+### 4.4 Decisiones
+- **D1.** La página es de la propiedad (`Listing`), no del post: tiene precio, comuna y atributos estructurados. Para el piloto, la casa de Huelquén se carga como propiedad del corredor `vicentewolde-propiedades`.
+- **D2.** Nace apagada y la enciende el corredor; Claude no enciende una página pública sin instrucción del operador en el chat (es publicar).
+- **D3.** La ubicación nunca es exacta salvo `show_exact_address`: centro redondeado y radio de al menos 400 m.
+- **D4.** El tour 3D externo se muestra como botón que abre otra pestaña (sin iframes de terceros, que exigirían abrir la CSP).
+- **D5.** El nombre se sugiere de la propiedad (`casa-huelquen-paine`) y, si choca, se le agrega un número.
+- **D6.** Estructural (superficie pública nueva sin sesión): ADR-0047.
+
+## 5. Tareas (etapa 1)
+
+| Id | Qué | Lote |
+|---|---|---|
+| F13-T01 | Core: `publicListingView` (qué se muestra según estado y `show_exact_address`, precio con formato chileno, área redondeada) y `setListingPage` (validar nombre, extras y permiso) | 1 |
+| F13-T02 | Base: columnas de la página (migración aditiva), lectura por nombre y purga con el corredor | 1 |
+| F13-T03 | API: `GET /public/listings/:slug` en la tabla de permisos como pública, con límite de pedidos; `PUT /listings/:id/page`; Open Graph en `/p/:slug` | 1 |
+| F13-T04 | Web: la página pública `/p/:slug` (diseño del prototipo de Huelquén, móvil primero, galería, botón de WhatsApp, recorrido 3D, video aéreo) | 2 |
+| F13-T05 | Panel y CLI: bloque «Página pública» en la propiedad (encender, nombre, extras, copiar enlace) y `listing page` | 2 |
+| F13-T06 | Piloto: cargar la casa de Huelquén como propiedad, encender su página con instrucción del operador y ponerla en la bio | 3 (operador) |
+
+### Hecho cuando (etapa 1)
+- [ ] Una propiedad con la página apagada responde 404 en `/public/listings/:slug`, igual que un nombre que no existe.
+- [ ] La respuesta nunca trae `internal_notes`, `unit_number` ni la dirección sin `show_exact_address` (pruebas del caso de uso y de la ruta).
+- [ ] Una propiedad cerrada o archivada responde `available: false` y sin datos.
+- [ ] El enlace compartido muestra foto, título y precio (prueba de las etiquetas Open Graph).
+- [ ] La página se ve bien a 400 px y en escritorio, en claro y oscuro.
+- [ ] `pnpm check` en verde; nada llama a servicios externos en las pruebas.
+
+## 6. Dependencias y bloqueos del operador
+- El WhatsApp del corredor `vicentewolde-propiedades` en su perfil (hoy falta).
+- El material de Huelquén: videos, el enlace de Matterport y el video aéreo.
+- Decidir si la página se muestra con el dominio `agentsales.agentpey.com` o con uno propio más adelante.
+
+## 7. Cambios
+- 2026-12-29: borrador inicial. Prototipo a mano de la página de Huelquén publicado como artifact privado para validar el diseño.
