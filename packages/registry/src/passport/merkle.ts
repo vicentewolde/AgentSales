@@ -30,8 +30,12 @@ function levels(leaves: string[]): string[][] {
   while ((out.at(-1) as string[]).length > 1) {
     const cur = out.at(-1) as string[];
     const next: string[] = [];
+    // A lone last node is promoted unchanged (never paired with itself): duplicating it made
+    // [a,b,c] and [a,b,c,c] share a root (ADR-0048).
     for (let i = 0; i < cur.length; i += 2)
-      next.push(nodeHash(cur[i] as string, (cur[i + 1] ?? cur[i]) as string));
+      next.push(
+        i + 1 < cur.length ? nodeHash(cur[i] as string, cur[i + 1] as string) : (cur[i] as string),
+      );
     out.push(next);
   }
   return out;
@@ -50,7 +54,9 @@ export function merkleProof(leaves: string[], index: number): ProofStep[] {
   for (const level of lv.slice(0, -1)) {
     const isRight = i % 2 === 1;
     const sib = isRight ? i - 1 : i + 1;
-    proof.push({ sibling: (level[sib] ?? level[i]) as string, side: isRight ? "left" : "right" });
+    // No sibling: this node was promoted as is, so the proof has no step for this level.
+    if (sib < level.length)
+      proof.push({ sibling: level[sib] as string, side: isRight ? "left" : "right" });
     i = Math.floor(i / 2);
   }
   return proof;

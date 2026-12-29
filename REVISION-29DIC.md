@@ -37,7 +37,7 @@ Arreglo: `hono` 4.13.26, `@hono/node-server` 2.2.0, `zod` 4.6.7, `react-router` 
 **M1. Sin límite global de tamaño del cuerpo JSON** · `apps/api/src/app.ts` · **[leído] · ARREGLADO** (`jsonBodyLimit`, 1 MB, 413; los multipart y webhooks siguen con su tope propio)
 `/auth/login`, `/auth/login/totp` y `/auth/invitations/accept` son públicas y leen el cuerpo entero antes de validar. Un POST de decenas de MB repetido infla la memoria. Tests en `security.test.ts`.
 
-**M2. IP del límite de intentos confiable a ciegas** · `apps/api/src/rate-limit.ts:120` · **[leído] · ARREGLADO EN CÓDIGO; falta mirar el Dell**
+**M2. IP del límite de intentos confiable a ciegas** · `apps/api/src/rate-limit.ts:120` · **[leído] · ARREGLADO (código y Dell: el compose deja la API solo en 127.0.0.1 y la base sin puertos; revisado 29-dic)**
 Toma `CLIENT_IP_HEADER` sin validar que sea una IP. Si el puerto de la API se alcanza sin pasar por el túnel de Cloudflare, se puede rotar la cabecera para saltarse los topes de login. Hecho: la cabecera solo se acepta si parece una IP (hex, `:` y `.`, máx. 45 caracteres); si no, cuenta la del socket. **Pendiente del Dell** (no pude verlo): que el puerto de la API solo se alcance por el túnel de Cloudflare.
 
 **M3. Bloqueo de cuenta usable como DoS** · `core/use-cases/auth/sessions.ts:106,170` · **[leído]** (aceptado en ADR-0021)
@@ -52,7 +52,7 @@ Un contenedor con referencias externas o una lista HLS/concat podría hacer leer
 **M6. Arranque del worker con errores tragados** · `apps/worker/src/worker.ts:684-890` · **[leído] · ARREGLADO (la parte que importa)**
 Cada paso de recuperación hace `catch` + `warn`. Si la base no responde al arrancar, no se reencolan las publicaciones en `publishing`; la vigilancia horaria lo corrige, por eso es media y no alta. Arreglo: el re-encolado de publicaciones en curso reintenta 3 veces (esperas de 5 y 15 s; `retry.ts` con test). Los demás pasos de recuperación siguen con aviso, porque la vigilancia los repite.
 
-**M7. Merkle con hoja impar duplicada** · `packages/registry/src/passport/merkle.ts:23-27` · **[verificado]** · **no arreglado** a propósito
+**M7. Merkle con hoja impar duplicada** · `packages/registry/src/passport/merkle.ts:23-27` · **[verificado]** · **ARREGLADO (ADR-0048)**: la hoja impar se promueve sin duplicar; ninguna raíz se guardaba, así que no hubo migración
 `[a,b,c]` y `[a,b,c,c]` dan la misma raíz (ambigüedad tipo CVE-2012-2459). Corregirlo cambia las raíces de los registros ya guardados, así que necesita una decisión (versionar la raíz o incluir el número de hojas). Hay un test que documenta el comportamiento; si se corrige, hay que invertirlo.
 
 **M8. `pdftotext` sin timeout** · `packages/registry/src/adapters/pdf.ts:9` · **[leído] · ARREGLADO**
@@ -99,13 +99,13 @@ Comprobado: `pnpm typecheck` y `biome check .` limpios; `pnpm audit --prod` sin 
 
 ## Lo que dejé sin tocar, y por qué
 
-- **M7 (Merkle):** arreglarlo cambia las raíces de los registros ya guardados; necesita decidir cómo versionarlas. Hay un test que documenta el comportamiento.
+- **M7 (Merkle):** arreglado después (ADR-0048); sin datos guardados que migrar.
 - **M3 (bloqueo de cuenta como DoS):** es una decisión de diseño aceptada en ADR-0021; cambiarla pide un ADR nuevo.
-- **M2 en el Dell:** que el puerto de la API solo se alcance por el túnel es configuración de Docker, no de código; no la vi.
+- **M2 en el Dell:** revisado el compose: API en 127.0.0.1:8080, base sin puertos, túnel por la red interna. Menor: `cloudflared:latest` sin versión fija.
 - **B5, B7 a B10, B13 a B16:** bajas; los listo arriba para cuando toquen esas zonas.
 
 ## Lo que queda por hacer (poco)
 
-1. Mirar el `docker-compose` del Dell: que la API solo escuche detrás del túnel (M2).
-2. Decidir el Merkle (M7) antes de que haya registros reales de clientes.
+1. (hecho) Compose del Dell revisado.
+2. (hecho) Merkle arreglado, ADR-0048.
 3. Pruebas pendientes de escribir: `marketplace/fill.ts` (la regla del clic final), `x/api.ts`, `linkedin/api.ts`, y el arranque completo del worker.
