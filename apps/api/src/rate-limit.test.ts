@@ -101,6 +101,13 @@ describe("la IP del cliente", () => {
     expect(rateLimitKeyOf("200.1.2.3")).toBe("200.1.2.3");
   });
 
+  it("una cabecera que no parece una IP se ignora y cuenta la del socket (no llena la memoria)", () => {
+    const resolve = clientIpResolver("CF-Connecting-IP", () => "10.0.0.1");
+    expect(resolve(contextWith({ "cf-connecting-ip": "x".repeat(5000) }))).toBe("10.0.0.1");
+    expect(resolve(contextWith({ "cf-connecting-ip": "<script>" }))).toBe("10.0.0.1");
+    expect(resolve(contextWith({ "cf-connecting-ip": "2001:db8::1" }))).toBe("2001:db8::1");
+  });
+
   it("sin configurarla, X-Forwarded-For se ignora", () => {
     const resolve = clientIpResolver(undefined, () => "10.0.0.1");
     expect(resolve(contextWith({ "x-forwarded-for": "1.1.1.1", "fly-client-ip": "2.2.2.2" }))).toBe(

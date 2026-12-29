@@ -80,6 +80,24 @@ function toPublication(row: Row): Publication {
   return parsed.data;
 }
 
+/**
+ * Para los recorridos del sistema (lo programado, lo atascado, por estado): una fila que no calza
+ * se salta en vez de tumbar todo el listado. Con `toPublication` una sola fila corrupta detendría
+ * las publicaciones de todos los demás (revisión del 29-dic, M5). Las lecturas por id siguen
+ * lanzando `PUBLICATION_ROW_INVALID`.
+ */
+function toPublications(rows: Row[]): Publication[] {
+  const out: Publication[] = [];
+  for (const row of rows) {
+    try {
+      out.push(toPublication(row));
+    } catch (error) {
+      if (!(error instanceof AppError && error.code === "PUBLICATION_ROW_INVALID")) throw error;
+    }
+  }
+  return out;
+}
+
 function toEvent(row: EventRow): PublicationEvent {
   const parsed = publicationEventSchema.safeParse(row);
   if (!parsed.success) {
@@ -340,7 +358,7 @@ export function createPublicationRepository(db: SchemaDatabase): PublicationRepo
           .from(publications)
           .where(eq(publications.status, status))
           .orderBy(asc(publications.createdAt), asc(publications.id));
-        return rows.map(toPublication);
+        return toPublications(rows);
       });
     },
 
@@ -361,7 +379,7 @@ export function createPublicationRepository(db: SchemaDatabase): PublicationRepo
           )
           .orderBy(asc(publications.scheduledAt), asc(publications.id))
           .limit(limit);
-        return rows.map(toPublication);
+        return toPublications(rows);
       });
     },
 
@@ -380,7 +398,7 @@ export function createPublicationRepository(db: SchemaDatabase): PublicationRepo
             ),
           )
           .orderBy(asc(publications.updatedAt), asc(publications.id));
-        return rows.map(toPublication);
+        return toPublications(rows);
       });
     },
 

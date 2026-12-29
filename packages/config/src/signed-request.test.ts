@@ -14,6 +14,9 @@ function signedRequest(payload: Record<string, unknown>, secret: string): string
   return `${signature}.${body}`;
 }
 
+/** Diez minutos después de firmar la carga de prueba. */
+const NOW_MS = (1_791_990_000 + 600) * 1000;
+
 const PAYLOAD = {
   algorithm: "HMAC-SHA256",
   expires: 1_792_000_000,
@@ -21,8 +24,30 @@ const PAYLOAD = {
   user_id: "17841400000000001",
 };
 
+describe("createSignedRequestVerifier · antigüedad", () => {
+  const at = (seconds: number) =>
+    createSignedRequestVerifier([IG_SECRET], { now: () => (1_791_990_000 + seconds) * 1000 });
+  const signed = signedRequest(PAYLOAD, IG_SECRET);
+
+  it("vale una hora desde que se firmó y no más (un pedido capturado no se repite para siempre)", () => {
+    expect(at(3_599)(signed)?.userId).toBe("17841400000000001");
+    expect(at(3_601)(signed)).toBeNull();
+    expect(at(86_400 * 30)(signed)).toBeNull();
+  });
+
+  it("tolera un reloj adelantado unos minutos, pero no un `issued_at` del futuro lejano", () => {
+    expect(at(-120)(signed)?.userId).toBe("17841400000000001");
+    expect(at(-3_600)(signed)).toBeNull();
+  });
+
+  it("sin `issued_at` no se puede comprobar y se acepta", () => {
+    const { issued_at: _omit, ...withoutIssued } = PAYLOAD;
+    expect(at(86_400 * 30)(signedRequest(withoutIssued, IG_SECRET))?.issuedAt).toBeNull();
+  });
+});
+
 describe("createSignedRequestVerifier", () => {
-  const verify = createSignedRequestVerifier([IG_SECRET, FB_SECRET]);
+  const verify = createSignedRequestVerifier([IG_SECRET, FB_SECRET], { now: () => NOW_MS });
 
   it("la firma buena con cualquiera de las dos claves da el usuario y cuándo se firmó", () => {
     expect(verify(signedRequest(PAYLOAD, IG_SECRET))).toEqual({

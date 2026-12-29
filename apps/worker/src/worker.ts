@@ -103,6 +103,7 @@ import {
 import { createWorkerMarketplacePublisher } from "./marketplace/publisher.js";
 import { createMarketplaceWindows, sweepClosedWindows } from "./marketplace/windows.js";
 import { createWorkerPortal } from "./portal.js";
+import { retryWithDelays } from "./retry.js";
 import { type ShutdownReason, stopOptionsFor, stopWorker } from "./shutdown.js";
 
 // `ENV_FILE` es solo para los scripts (spec F8, D12): aquí se rechaza.
@@ -818,7 +819,11 @@ async function requeueContent(): Promise<void> {
 
 async function requeuePublications(): Promise<void> {
   try {
-    const { requeued, failed } = await requeuePublishingPublications(publications, queue);
+    // Con la base despertando, el primer intento puede fallar: 3 intentos en ~20 s antes de rendirse.
+    const { requeued, failed } = await retryWithDelays(
+      () => requeuePublishingPublications(publications, queue),
+      [5_000, 15_000],
+    );
     if (requeued > 0) logger.info({ requeued }, "publicaciones en curso reencoladas");
     if (failed.length > 0) {
       logger.warn(

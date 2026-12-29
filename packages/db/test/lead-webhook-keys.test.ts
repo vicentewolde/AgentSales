@@ -35,4 +35,11 @@ describe("LeadWebhookKeyRepository (Drizzle sobre PGlite)", () => {
     await repo.setHash(brokerId, "b".repeat(64));
     expect(await repo.getHash(brokerId)).toBe("b".repeat(64));
   });
+
+  it("un id que no es uuid (viene de la URL pública) da null y no un error de Postgres", async () => {
+    const repo = createLeadWebhookKeyRepository(testDb.db);
+    expect(await repo.getHash("no-es-uuid")).toBeNull();
+    expect(await repo.getHash("")).toBeNull();
+    expect(await repo.getHash("00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
 });

@@ -114,6 +114,9 @@ export function rateLimitKeyOf(ip: string): string {
     .join(":")}::/64`;
 }
 
+/** Lo que puede ser una IP (v4, v6 o v6 con v4): hex, `:` y `.`, de hasta 45 caracteres. */
+const IP_SHAPE = /^[0-9a-fA-F:.]{2,45}$/;
+
 /**
  * La IP del cliente (spec F8 §4.2): con `CLIENT_IP_HEADER` (en Fly, `Fly-Client-IP`), esa cabecera
  * si viene; si no, la del socket. `X-Forwarded-For` y las demás cabeceras **nunca** cuentan sin
@@ -127,7 +130,8 @@ export function clientIpResolver(
     if (header !== undefined) {
       // Si la cabecera trae una lista, la primera (Fly pone una sola).
       const value = c.req.header(header)?.split(",")[0]?.trim();
-      if (value !== undefined && value !== "") return value;
+      // Solo si parece una IP: una cabecera con basura o muy larga llenaría la memoria del límite.
+      if (value !== undefined && IP_SHAPE.test(value)) return value;
     }
     return socketIp(c) ?? "unknown";
   };

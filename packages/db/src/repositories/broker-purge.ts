@@ -356,7 +356,7 @@ export function createBrokerPurgeRepository(db: SchemaDatabase): BrokerPurgeRepo
               .where(
                 inArray(
                   leadEvents.leadId,
-                  db.select({ id: leads.id }).from(leads).where(eq(leads.brokerId, brokerId)),
+                  tx.select({ id: leads.id }).from(leads).where(eq(leads.brokerId, brokerId)),
                 ),
               )
               .returning({ id: leadEvents.id }),

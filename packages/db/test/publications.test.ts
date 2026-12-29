@@ -144,6 +144,37 @@ describe("publicaciones · lo que el puerto no muestra (PGlite)", () => {
       retriable: false,
     });
   });
+
+  it("una fila corrupta no tumba los recorridos del sistema: se salta y las demás siguen", async () => {
+    const { db, repos } = await pglite();
+    const ids = await seed(repos);
+    const base = {
+      listingId: ids.listingId,
+      platformAccountId: ids.accountId,
+      contentId: ids.contentId,
+      mediaIds: [],
+      listingSourceHash: "hash",
+    };
+    const good = await repos.publications.create(
+      { ...base, platform: "instagram", format: "post" },
+      { actor: "operator" },
+    );
+    const bad = await repos.publications.create(
+      { ...base, platform: "instagram", format: "reel" },
+      { actor: "operator" },
+    );
+    await db
+      .update(publications)
+      .set({ progress: { otro: 1 } })
+      .where(eq(publications.id, bad.id));
+
+    const draft = await repos.publications.listByStatus(good.status);
+    expect(draft.map((p) => p.id)).toEqual([good.id]);
+    // Pedirla por id sí avisa: es una lectura puntual.
+    await expect(repos.publications.get(bad.id)).rejects.toMatchObject({
+      code: "PUBLICATION_ROW_INVALID",
+    });
+  });
 });
 
 describe("publicaciones · fila y evento juntos o ninguno (PGlite)", () => {

@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { routePathOf } from "./access.js";
@@ -106,4 +107,21 @@ export function originGuard(
     }
     return next();
   };
+}
+
+/** El tope de un cuerpo JSON: los pedidos de la API son chicos; un cuerpo enorme se corta antes de leerse entero. */
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+
+/**
+ * Límite global del cuerpo JSON (revisión del 29-dic, M1): las rutas públicas (`/auth/login` y otras)
+ * leían el cuerpo entero antes de validar. Los `multipart` (logo, planilla) y los webhooks tienen
+ * su propio tope en su ruta.
+ */
+export function jsonBodyLimit(maxSize: number = MAX_JSON_BODY_BYTES): MiddlewareHandler {
+  const limit = bodyLimit({
+    maxSize,
+    onError: (c) => errorJson(c, 413, "REQUEST_TOO_LARGE", "El pedido es demasiado grande"),
+  });
+  return (c, next) =>
+    (c.req.header("content-type") ?? "").toLowerCase().includes("json") ? limit(c, next) : next();
 }

@@ -2,7 +2,7 @@
 
 Publica avisos inmobiliarios (y luego productos en general) en Instagram, Portal Inmobiliario y Facebook Marketplace: la IA redacta, procesa fotos y videos, y el sistema publica, programa y hace seguimiento. Desde F9 hace lo mismo con el contenido de marca (posts) en Instagram, X, LinkedIn, Discord y TikTok, con una IA que propone ideas y el operador aprobando todo.
 
-> Estado: **F9.5 · Lista para mostrar** cerrada (`v1.4.0`): el panel presentable para la demo con la oficina del piloto. F9 (contenido de marca) cerrada con `v1.3.0`; sigue F10 (el piloto). El MVP (`v1.0.0`, F8) corre en `https://agentsales.agentpey.com` (simulación). Pendientes del operador: el App Review de Meta y las pruebas de entrada de las redes (S1 a S6). Ver `docs/ESTADO.md`.
+> Estado: **v1.6.0** (F9.5 · Lista para mostrar, lote 3) y, después, F9.6 (publicar a mano), F9.7 (la marca que la IA conoce), F9.8 (YouTube), el servidor en el Dell (ADR-0046), **F10 (piloto con una oficina: leads con atribución, webhook de ManyChat y panel «Leads»)** y **F12 (Aval, el registro verificable: `packages/registry`)** en curso. Corre en `https://agentsales.agentpey.com` y publica en `dry-run` salvo las marcas que el operador enciende. Pendientes del operador: el App Review de Meta y las pruebas de entrada de las redes (S1 a S6). La fuente de verdad es `docs/ESTADO.md`.
 
 ## Requisitos
 - Node.js 26 (`.nvmrc`) y pnpm 11 (`npm i -g pnpm@11`; Node 26 ya no trae corepack)
@@ -14,7 +14,7 @@ Publica avisos inmobiliarios (y luego productos en general) en Instagram, Portal
 - El cliente de Postgres (`brew install libpq`), para el respaldo local de la base (`pg_dump`; `doctor` revisa que su versión alcance a la de Neon)
 
 ## En internet
-El servidor (Fly.io) y el dominio `agentsales.agentpey.com` ya existen. Desplegar, encender y apagar el worker para una demo, ver los logs, volver atrás y restaurar un respaldo está en `docs/10-despliegue.md`; desplegar lo hace solo el operador. La puesta en marcha de abajo es la de tu Mac, para desarrollar (usa una rama de Neon y un bucket de R2 propios, no los de producción).
+Desde el 2026-12-05 (ADR-0046) la instancia principal corre en el Dell, con Docker Compose y un túnel de Cloudflare, en el dominio `agentsales.agentpey.com`. Fly.io y Neon quedan para otras instancias y para volver atrás (`docs/10-despliegue.md`). Desplegar, encender y apagar, ver los logs y restaurar un respaldo lo hace solo el operador. La puesta en marcha de abajo es la de tu Mac, para desarrollar (usa una base y un bucket de R2 propios, no los de producción).
 
 ## Puesta en marcha
 ```bash
