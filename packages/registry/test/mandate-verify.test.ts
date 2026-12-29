@@ -7,7 +7,7 @@ import {
   type SellerMandate,
   signMandate,
 } from "../src/negotiation/mandate.js";
-import { leafHash, merkleProof, merkleRoot } from "../src/passport/merkle.js";
+import { leafHash, merkleProof, merkleRoot, verifyMerkleProof } from "../src/passport/merkle.js";
 
 const pair = generateKeyPairSync("ed25519");
 const privatePem = pair.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -110,11 +110,18 @@ describe("merkle", () => {
       expect(merkleProof(leaves, i).length).toBeGreaterThan(0);
   });
 
-  // Hallazgo documentado en REVISION-29DIC.md: con una hoja impar se duplica la última, así que
-  // [a,b,c] y [a,b,c,c] dan la misma raíz. Si algún día se corrige (promover el nodo impar o
-  // incluir el número de hojas), este test debe invertirse.
-  it("documenta la ambigüedad de la hoja impar duplicada", () => {
+  it("una hoja impar no se duplica: [a,b,c] y [a,b,c,c] tienen raíces distintas", () => {
     const dup = [...leaves, leaves[2] as string];
-    expect(merkleRoot(dup)).toBe(merkleRoot(leaves));
+    expect(merkleRoot(dup)).not.toBe(merkleRoot(leaves));
+  });
+
+  it("cada prueba verifica contra la raíz, con 1 a 9 hojas", () => {
+    for (let n = 1; n <= 9; n++) {
+      const ls = Array.from({ length: n }, (_, i) => leafHash(`hoja-${i}`));
+      const root = merkleRoot(ls);
+      for (let i = 0; i < n; i++)
+        expect(verifyMerkleProof(ls[i] as string, merkleProof(ls, i), root)).toBe(true);
+      expect(verifyMerkleProof(leafHash("ajena"), merkleProof(ls, 0), root)).toBe(false);
+    }
   });
 });
