@@ -44,6 +44,7 @@ import {
   createLeadRepository,
   createLeadWebhookKeyRepository,
   createListingLock,
+  createListingPageRepository,
   createListingRepository,
   createLoginChallengeRepository,
   createMediaRepository,
@@ -102,6 +103,7 @@ import { createApiOperations } from "./portal.js";
 import { clientIpResolver, createRateLimiter } from "./rate-limit.js";
 import { createRequestContext } from "./request-context-node.js";
 import { instagramStartUrlOf, oauthStartUrlOf } from "./routes/oauth.js";
+import { publicListingMeta } from "./routes/public-listings.js";
 import { internetAccess, localAccess } from "./security.js";
 import { createServerApp } from "./server-app.js";
 import { readApiVersion } from "./version.js";
@@ -200,6 +202,17 @@ const access =
 // (`effectivePublishMode`); aquí solo se entrega y se dice en el log del arranque.
 const serverMode = env.PUBLISH_MODE;
 
+// Límites por IP y por usuario (spec F8 §4.8): la IP de `CLIENT_IP_HEADER` (en Fly,
+// `Fly-Client-IP`) o la del socket; nunca `X-Forwarded-For` sin configurarla. Los mismos para la API
+// y para la página pública `/p/:slug` del panel (F13).
+const rateLimit = {
+  limiter: createRateLimiter(),
+  clientIp: clientIpResolver(env.CLIENT_IP_HEADER, (c) => getConnInfo(c).remote.address),
+};
+// F13 (ADR-0047): la página pública de cada propiedad (la API y las etiquetas Open Graph).
+const listingPages = createListingPageRepository(database.db);
+const media = createMediaRepository(database.db);
+
 const app = createApp({
   // Usuarios y sesiones (F7, ADR-0021): `scrypt` y los tokens de config; la cookie `Secure` llega
   // con HTTPS en F8.
@@ -234,8 +247,10 @@ const app = createApp({
     queue: () => checkQueueSchema(database.db),
   },
   listings: createListingRepository(database.db),
+  // F13 (ADR-0047): la página pública de cada propiedad.
+  listingPages,
   brokers,
-  media: createMediaRepository(database.db),
+  media,
   fieldDefinitions: createFieldDefinitionRepository(database.db),
   storage,
   // El logo y la planilla de un corredor (F7-T14).
@@ -450,12 +465,7 @@ const app = createApp({
   },
   logger,
   access,
-  // Límites por IP y por usuario (spec F8 §4.8): la IP de `CLIENT_IP_HEADER` (en Fly,
-  // `Fly-Client-IP`) o la del socket; nunca `X-Forwarded-For` sin configurarla.
-  rateLimit: {
-    limiter: createRateLimiter(),
-    clientIp: clientIpResolver(env.CLIENT_IP_HEADER, (c) => getConnInfo(c).remote.address),
-  },
+  rateLimit,
 });
 
 // La API bajo `/api` en los dos modos y, en producción, el panel compilado del mismo origen.
@@ -466,6 +476,10 @@ const serverApp = createServerApp(app, {
   storageOrigin: r2BucketOrigin({ accountId: env.R2_ACCOUNT_ID, bucket: env.R2_BUCKET }),
   https,
   allowedHosts: access.allowedHosts,
+  publicPage: {
+    meta: (slug) => publicListingMeta({ listingPages, brokers, media, storage }, slug),
+    rateLimit,
+  },
 });
 
 // Un pedido que escribe (programar, aprobar la semana…) puede dejar trabajo para más tarde: el

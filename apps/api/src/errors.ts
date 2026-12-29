@@ -109,6 +109,10 @@ const CONFLICTS = new Set([
   "BROKER_MISMATCH",
   // F7-T13: un `slug` que ya existe.
   "BROKER_SLUG_TAKEN",
+  // F13 (ADR-0047): el nombre de la página pública ya lo usa otra propiedad, o encenderla sin
+  // WhatsApp del corredor y sin aceptar que vaya sin contacto.
+  "LISTING_PAGE_SLUG_TAKEN",
+  "LISTING_PAGE_NO_CONTACT",
   // F9.5-T14 (ADR-0035): borrar un corredor sin repetir su `slug`, o con publicaciones en curso,
   // programadas, esperando el clic o con resultado dudoso (se cancelan o resuelven antes).
   "BROKER_DELETE_NOT_CONFIRMED",

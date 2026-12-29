@@ -4,6 +4,7 @@ import {
   type ChangeListingStatusDeps,
   changeListingStatus,
   type FieldDefinitionRepository,
+  type ListingPageRepository,
   type ListingRepository,
   listingFields,
   listingSubject,
@@ -11,15 +12,18 @@ import {
   type MediaStorage,
   type PublishMode,
   setListingMusic,
+  setListingPage,
 } from "@agentsales/core";
 import { Hono } from "hono";
-import type { AppEnv } from "../auth.js";
+import { type AppEnv, requireAuth } from "../auth.js";
 import {
   idParamSchema,
   type ListingDetailResponse,
   type ListingListResponse,
+  type ListingPageResponse,
   type ListingResponse,
   type ListingStatusResponse,
+  listingPageBodySchema,
   listingQuerySchema,
   listingStatusBodySchema,
   listingUpdateBodySchema,
@@ -32,6 +36,8 @@ import { OPERATION_TIMEOUT_MS, operationError } from "./publications.js";
 
 export type ListingRoutesDeps = {
   listings: ListingRepository;
+  /** La página pública de cada propiedad (F13, ADR-0047). */
+  listingPages: ListingPageRepository;
   /** El filtro `?broker=<slug>` (spec F7 §4.4) y el modo de la marca al cambiar el estado (ADR-0036). */
   brokers: Pick<BrokerRepository, "findBySlug" | "findById">;
   /** El modo del servidor (`PUBLISH_MODE`): con el de la marca da el de cada cambio (ADR-0036). */
@@ -159,6 +165,21 @@ export function listingRoutes(deps: ListingRoutesDeps) {
             musicTrackId: c.req.valid("json").musicTrackId,
           });
           const body: ListingResponse = { listing };
+          return c.json(body, 200);
+        },
+      )
+      // F13 (spec §4.2, ADR-0047): encender, apagar y ajustar la página pública de la propiedad,
+      // con el permiso de editarla (`listings.manage`, revisado en core). Es publicar: nunca se
+      // enciende sin la instrucción del corredor (D2).
+      .put(
+        "/:id/page",
+        validated("param", idParamSchema),
+        validated("json", listingPageBodySchema),
+        async (c) => {
+          const body: ListingPageResponse = await setListingPage(deps, requireAuth(c).user, {
+            listingId: c.req.valid("param").id,
+            ...c.req.valid("json"),
+          });
           return c.json(body, 200);
         },
       )

@@ -122,6 +122,11 @@ Una definición del corredor con el mismo `key` **sobrescribe** la global. Únic
 | source | enum `listing_source` | `xlsx`, `google_sheets`, `manual`, `chat` |
 | source_hash | text | Hash de la fila para detectar cambios |
 | music_track_id | text null | Desde F9.5-T19 (migración `0019`): la música del reel, un id del catálogo de core (`MUSIC_TRACK_IDS`, `packages/core/src/music/catalog.ts`), validado en core (`MUSIC_TRACK_INVALID`), no con un enum: sacar una pista del catálogo no pide migración y la deja sin música. `null` = sin música (por defecto). La importación no la toca; la fija el operador (`PATCH /listings/:id`, `ListingRepository.setMusicTrack`). Va en la clave del reel solo si hay música |
+| page_enabled | boolean, default false | Desde F13-T02 (migración `0031`, ADR-0047): la página pública `/p/<page_slug>`. Nace apagada; la enciende el corredor (`PUT /listings/:id/page`, `setListingPage`). Las columnas `page_*` las lee y escribe `ListingPageRepository` (no la entidad `Listing`); qué se muestra lo decide `publicListingView` (core) |
+| page_slug | text null, único | El nombre de la página: 3 a 60 caracteres, minúsculas, números y guiones entre palabras (`CHECK listings_page_slug_format`, y core antes). Único en la instancia (`listings_page_slug_unique` → `LISTING_PAGE_SLUG_TAKEN`). Se sugiere de tipo y comuna (`casa-paine`, `casa-paine-2`) y se conserva al apagar |
+| page_tour_url | text null | El recorrido 3D externo (Matterport u otro): solo `https://`, hasta 500 caracteres (core) |
+| page_aerial_media_id | uuid FK null → `media` | El video aéreo: un video original de la misma propiedad (core, `LISTING_PAGE_AERIAL_INVALID`). `ON DELETE SET NULL`: la purga del corredor borra los medios antes que las propiedades |
+| page_area | jsonb null | La ubicación aproximada `{ lat, lng, radiusM }`, con el centro a 3 decimales y radio de 100 a 5.000 m (`listingPageAreaSchema`). Sin `show_exact_address`, la página la muestra con al menos 400 m |
 
 Único: `(broker_id, external_ref)`. Ese par es la llave de la **importación idempotente**.
 
@@ -478,6 +483,8 @@ Son **aditivas salvo la `0015`**, que además quita el `NOT NULL` de `listing_id
 **F9.6:** `0025_f96_idioma_de_cada_imagen` (T05, ADR-0042) agrega `media.language`, `post_uploads.sort_order` y `post_uploads.language` (todas nulas): aditiva; la versión anterior no las lee (todo vuelve a ir en todos los idiomas), y volver atrás no pide deshacerla.
 
 **F9.5 (lista para mostrar):** `0019_f95_musica` (T19) agrega `listings.music_track_id` y `posts.music_track_id` (texto nulo): aditiva; la versión anterior no las lee, y volver atrás no pide deshacerla. `0020_f95_en_vivo_por_marca` (T22) agrega `brokers.live_enabled` (ver `brokers`). `0021_f95_imagenes_post` (T25) agrega la tabla `post_image_runs` con sus tipos `post_image_source` y `post_image_run_status`: aditiva; la versión anterior no la lee, y volver atrás no pide deshacerla.
+
+**F13 (página pública, ADR-0047):** `0031_f13_pagina_publica` (T02) agrega a `listings` `page_enabled` (`boolean not null default false`), `page_slug` (único, con su `CHECK` de formato), `page_tour_url`, `page_aerial_media_id` (FK a `media`, `ON DELETE SET NULL`) y `page_area` (jsonb): aditiva; con todo apagado nada cambia, la versión anterior no las lee, y volver atrás no pide deshacerla. Se borran con el corredor (la purga borra sus propiedades).
 
 **F9.8 (YouTube, ADR-0045):** `0030_youtube` suma `youtube` al enum `platform` (`ALTER TYPE … ADD VALUE`): aditiva; la versión anterior no tiene cuentas de YouTube, y volver atrás no pide deshacerla (un valor de enum no se quita).
 

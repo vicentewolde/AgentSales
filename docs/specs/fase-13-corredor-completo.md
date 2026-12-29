@@ -68,9 +68,9 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 
 | Id | Qué | Lote |
 |---|---|---|
-| F13-T01 | Core: `publicListingView` (qué se muestra según estado y `show_exact_address`, precio con formato chileno, área redondeada) y `setListingPage` (validar nombre, extras y permiso) | 1 |
-| F13-T02 | Base: columnas de la página (migración aditiva), lectura por nombre y purga con el corredor | 1 |
-| F13-T03 | API: `GET /public/listings/:slug` en la tabla de permisos como pública, con límite de pedidos; `PUT /listings/:id/page`; Open Graph en `/p/:slug` | 1 |
+| F13-T01 | Core: `publicListingView` (qué se muestra según estado y `show_exact_address`, precio con formato chileno, área redondeada) y `setListingPage` (validar nombre, extras y permiso) | 1 ✅ |
+| F13-T02 | Base: columnas de la página (migración aditiva), lectura por nombre y purga con el corredor | 1 ✅ |
+| F13-T03 | API: `GET /public/listings/:slug` en la tabla de permisos como pública, con límite de pedidos; `PUT /listings/:id/page`; Open Graph en `/p/:slug` | 1 ✅ |
 | F13-T04 | Web: la página pública `/p/:slug` (diseño del prototipo de Huelquén, móvil primero, galería, botón de WhatsApp, recorrido 3D, video aéreo) | 2 |
 | F13-T05 | Panel y CLI: bloque «Página pública» en la propiedad (encender, nombre, extras, copiar enlace) y `listing page` | 2 |
 | F13-T06 | Piloto: cargar la casa de Huelquén como propiedad, encender su página con instrucción del operador y ponerla en la bio | 3 (operador) |
@@ -90,3 +90,13 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 
 ## 7. Cambios
 - 2026-12-29: borrador inicial. Prototipo a mano de la página de Huelquén publicado como artifact privado para validar el diseño.
+- 2026-12-29: lote 1 (T01 a T03) hecho. Decisiones tomadas al implementar (la opción que expone menos datos):
+  - **Pausada también es «no disponible»**, además de borrador, cerrada y archivada: una propiedad pausada no se está ofreciendo.
+  - **Atributos de una lista cerrada** (`PUBLIC_ATTRIBUTES` en core): dormitorios, baños, superficies, estacionamientos, bodegas, gastos comunes, año de construcción, orientación, amoblado, acepta mascotas y amenities, ya formateados como texto. Nunca salen `sector_referencia`, `piso` (junto al número de departamento), `requisitos_arriendo`, `disponibilidad`, enlaces ni un campo propio del corredor.
+  - **Fotos:** solo la variante `pi_4x3` (1600×1200, la de Portal), la portada primero y hasta 40; nunca el original (puede traer datos del archivo o ser HEIC). Firmadas por 1 hora en la API y por 24 horas la de las etiquetas Open Graph (WhatsApp e Instagram la leen al compartir).
+  - **Video aéreo:** se firma el original que elige el corredor (un video de la misma propiedad), porque los videos de una propiedad no tienen otra variante horizontal (el reel es 9:16). Si viene de un teléfono puede traer la ubicación en sus metadatos: conviene exportarlo desde Google Earth Studio.
+  - **Ubicación:** `approxArea` en la API es `{ lat, lng, radiusM? }` (radio por defecto 500 m, de 100 a 5.000); se guarda con 3 decimales y, sin `show_exact_address`, se muestra con al menos 400 m. No hay geocodificación (sería un servicio externo): las coordenadas las pone el corredor, así que la CLI de T05 necesita `--approx-area <lat,lng[,radio]>` en vez de un indicador sin valor. **Pregunta para el operador:** con el centro a 3 decimales (unos 110 m) sobre la casa, el círculo igual la deja cerca del centro; conviene poner como centro un punto del sector y no la casa.
+  - **WhatsApp:** el número del botón son los dígitos de `brokers.whatsapp` (con 56 delante si es un celular de 9 dígitos); si no parece un número (8 a 15 dígitos), la página va sin botón y encender pide `allowNoContact`. El mensaje es «Hola, me interesa la propiedad «<título>» (ref. <nombre>).».
+  - **Nombre:** sin guiones al principio, al final ni dobles (además de 3 a 60, minúsculas y números); lo valida core y un `CHECK` en la base. Un nombre inválido en la ruta pública también es 404, como uno que no existe.
+  - **Columnas aparte de la entidad:** las `page_*` se leen con `ListingPageRepository` (puerto nuevo), no en `Listing`, para no cambiar lo que va al panel, la CLI y la IA. La página del bloque del panel (T05) necesitará leerla (`GET /listings/:id/page` o sumarla al detalle).
+  - **`/p/:slug`** responde 200 con el panel en los dos casos (con o sin página) y siempre `noindex`; las etiquetas Open Graph solo si existe y está encendida. Comparte el límite de 60 pedidos por minuto por IP con `/api/public/*`. Si la lectura falla, el HTML sale sin etiquetas.

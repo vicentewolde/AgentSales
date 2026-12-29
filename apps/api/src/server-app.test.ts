@@ -6,8 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { accessFor, routePathOf } from "./access.js";
 import { createApp } from "./app.js";
 import type { ErrorBody } from "./errors.js";
+import { createRateLimiter } from "./rate-limit.js";
 import { internetAccess } from "./security.js";
-import { contentSecurityPolicy, createServerApp } from "./server-app.js";
+import { contentSecurityPolicy, createServerApp, withPublicPageMeta } from "./server-app.js";
 import { TEST_ADMIN, TEST_ADMIN_TOKEN, testAuth, testDeps } from "./testing/index.js";
 
 // F8-T02 (spec F8 §4.3, ADR-0024): la API bajo `/api`, el panel compilado del mismo origen, sin
@@ -365,5 +366,79 @@ describe("páginas públicas (F8-T18)", () => {
     const response = await legalApp().request(at("/api/meta/data-deletion/no-existe"));
     expect(response.status).toBe(404);
     expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
+  });
+});
+
+// F13-T03 (spec F13 §2, ADR-0047): al compartir `/p/:slug` se ven el título, el precio y la foto.
+describe("la página pública /p/:slug", () => {
+  const meta = {
+    title: 'Casa en venta en Paine <script>"',
+    description: "UF 5.800 · Paine",
+    imageUrl: "https://r2.test/pi/a.jpg?X-Amz-Signature=abc&x=1",
+  };
+  function publicApp(options: { rateLimited?: boolean; fail?: boolean } = {}) {
+    const api = createApp(testDeps({ access: internetAccess(PUBLIC_URL) }));
+    return createServerApp(api, {
+      panelDir,
+      storageOrigin: STORAGE_ORIGIN,
+      https: true,
+      allowedHosts: internetAccess(PUBLIC_URL).allowedHosts,
+      publicPage: {
+        meta: async (slug) => {
+          if (options.fail) throw new Error("la base no responde");
+          return slug === "casa-paine" ? meta : null;
+        },
+        rateLimit: options.rateLimited
+          ? { limiter: createRateLimiter(), clientIp: () => "203.0.113.9" }
+          : null,
+      },
+    });
+  }
+
+  it("lleva las etiquetas Open Graph escapadas, el título y noindex", async () => {
+    const response = await publicApp().request(at("/p/casa-paine"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const html = await response.text();
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(html).toContain(
+      '<meta property="og:title" content="Casa en venta en Paine &lt;script&gt;&quot;">',
+    );
+    expect(html).toContain('<meta property="og:description" content="UF 5.800 · Paine">');
+    expect(html).toContain(
+      '<meta property="og:image" content="https://r2.test/pi/a.jpg?X-Amz-Signature=abc&amp;x=1">',
+    );
+    expect(html).toContain("<title>Casa en venta en Paine &lt;script&gt;&quot;</title>");
+    expect(html).not.toContain("<script>");
+  });
+
+  it("una página que no existe (o apagada) o una lectura que falla: el panel sin etiquetas", async () => {
+    for (const app of [publicApp(), publicApp({ fail: true })]) {
+      const response = await app.request(at("/p/no-existe"));
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+      expect(html).not.toContain("og:");
+      expect(html).toContain("<title>AgentSales</title>");
+    }
+  });
+
+  it("tiene el límite de pedidos de la página pública", async () => {
+    const app = publicApp({ rateLimited: true });
+    for (let index = 0; index < 60; index++) {
+      expect((await app.request(at("/p/casa-paine"))).status).toBe(200);
+    }
+    expect((await app.request(at("/p/casa-paine"))).status).toBe(429);
+  });
+
+  it("withPublicPageMeta inserta antes de </head> si lo hay", () => {
+    const html = withPublicPageMeta(
+      "<html><head><title>X</title></head><body></body></html>",
+      null,
+    );
+    expect(html).toBe(
+      '<html><head><title>X</title><meta name="robots" content="noindex, nofollow"></head><body></body></html>',
+    );
   });
 });

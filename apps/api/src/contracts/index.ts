@@ -15,6 +15,7 @@ import {
   CONTENT_CHECK_SEVERITY_LEVELS,
   CONTENT_RUN_GUIDANCE_MAX,
   CONTENT_STATUSES,
+  CURRENCIES,
   contentRunReportSchema,
   contentRunSchema,
   EDITORIAL_LIMITS,
@@ -28,6 +29,7 @@ import {
   LISTING_ACTIONS,
   LISTING_PLATFORMS,
   LISTING_STATUSES,
+  listingPageSchema,
   listingSchema,
   MAX_SCHEDULE_BATCH,
   MAX_SCHEDULE_SPACING_MINUTES,
@@ -56,6 +58,7 @@ import {
   PUBLICATION_RESOLUTIONS,
   PUBLICATION_STATUSES,
   PUBLISH_MODES,
+  type PublicListing,
   postImageRequestSchema,
   postImageRunSchema,
   postSchema,
@@ -219,6 +222,82 @@ export type ListingDetailResponse = z.infer<typeof listingDetailResponseSchema>;
 /** `PATCH /listings/:id` (F9.5-T19): la propiedad ya cambiada. */
 export const listingResponseSchema = z.object({ listing: listingJsonSchema });
 export type ListingResponse = z.infer<typeof listingResponseSchema>;
+
+/**
+ * `PUT /listings/:id/page` (F13, spec §4.2): encender o apagar la página pública y sus extras. Sin
+ * un campo, queda como estaba; `null` quita el extra. Encender sin WhatsApp del corredor pide
+ * `allowNoContact`. Validar el formato de cada campo es de core (`setListingPage`).
+ */
+export const listingPageBodySchema = z
+  .object({
+    enabled: z.boolean(),
+    slug: z.string().max(200).optional(),
+    tourUrl: z.string().max(2000).nullable().optional(),
+    aerialMediaId: z.uuid().nullable().optional(),
+    approxArea: z
+      .object({
+        lat: z.number().finite(),
+        lng: z.number().finite(),
+        radiusM: z.number().int().optional(),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    allowNoContact: z.boolean().optional(),
+  })
+  .strict();
+export type ListingPageBody = z.infer<typeof listingPageBodySchema>;
+
+/** La página de una propiedad: lo que responde `PUT /listings/:id/page`. */
+export const listingPageResponseSchema = z.object({
+  page: listingPageSchema,
+  /** `/p/<nombre>` en el panel, o `null` sin nombre. */
+  path: z.string().nullable(),
+  hasContact: z.boolean(),
+});
+export type ListingPageResponse = z.infer<typeof listingPageResponseSchema>;
+
+/** `GET /public/listings/:slug` (F13, ADR-0047): sin sesión; el nombre lo valida core. */
+export const publicListingParamSchema = z.object({ slug: z.string().max(200) });
+
+/**
+ * Lo que ve quien abre la página pública (`publicListingView` de core): `{ available: false }`
+ * sin datos, o los datos públicos. Las URLs de fotos y video son firmadas y vencen.
+ */
+export const publicListingResponseSchema = z.discriminatedUnion("available", [
+  z.object({ available: z.literal(false) }).strict(),
+  z
+    .object({
+      available: z.literal(true),
+      title: z.string(),
+      operation: z.enum(OPERATIONS).nullable(),
+      propertyType: z.string().nullable(),
+      price: z.object({
+        amount: z.number(),
+        currency: z.enum(CURRENCIES),
+        formatted: z.string(),
+      }),
+      comuna: z.string().nullable(),
+      region: z.string().nullable(),
+      address: z.string().nullable(),
+      attributes: z.array(z.object({ key: z.string(), label: z.string(), value: z.string() })),
+      highlights: z.string().nullable(),
+      photos: z.array(
+        z.object({
+          url: z.string(),
+          width: z.number().nullable(),
+          height: z.number().nullable(),
+          alt: z.string(),
+        }),
+      ),
+      tourUrl: z.string().nullable(),
+      aerialVideoUrl: z.string().nullable(),
+      area: z.object({ lat: z.number(), lng: z.number(), radiusM: z.number() }).nullable(),
+      whatsapp: z.object({ number: z.string(), text: z.string() }).nullable(),
+    })
+    .strict(),
+]);
+export type PublicListingResponse = PublicListing;
 
 /**
  * Una pista de la biblioteca de música (`GET /music/tracks`, F9.5-T19): sus datos del catálogo,

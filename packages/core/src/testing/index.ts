@@ -66,6 +66,7 @@ export {
   createInMemoryLeadRepository,
   createInMemoryLeadWebhookKeyRepository,
 } from "./leads.js";
+export { createInMemoryListingPageRepository } from "./listing-pages.js";
 export {
   createInMemoryLlmProvider,
   type InMemoryLlmProvider,

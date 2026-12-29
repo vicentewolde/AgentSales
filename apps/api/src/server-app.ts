@@ -1,10 +1,13 @@
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { API_PREFIX } from "./access.js";
 import { type AppType, mountApi } from "./app.js";
 import { notFoundHandler } from "./errors.js";
+import { type RateLimitDeps, rateLimitByIp } from "./rate-limit.js";
+import { PUBLIC_LISTING_HEADERS, type PublicListingMeta } from "./routes/public-listings.js";
 import { hostGuard } from "./security.js";
 
 // Lo que sirve `server.ts` (spec F8 §4.3, ADR-0024): la API bajo `/api` en los dos modos y, en el
@@ -33,7 +36,60 @@ export type ServerAppOptions = {
    * la IP de la máquina (spec F8 §4.2); `GET /api/health` sigue fuera, para el chequeo del proveedor.
    */
   allowedHosts: readonly string[];
+  /**
+   * La página pública de una propiedad (F13, ADR-0047): al servir `/p/:slug`, el `index.html` del
+   * panel lleva las etiquetas Open Graph (título, precio y primera foto) y `noindex`. `meta`
+   * devuelve `null` si la página no existe o está apagada (el mismo HTML para las dos), y
+   * `rateLimit` es el mismo de la API (`null` solo en tests).
+   */
+  publicPage?: {
+    meta(slug: string): Promise<PublicListingMeta | null>;
+    rateLimit: RateLimitDeps | null;
+  };
 };
+
+/** Escapa un texto para ponerlo dentro de un atributo o del `<title>` del HTML. */
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * El `index.html` del panel para `/p/:slug` (F13): siempre con `noindex` y, con `meta`, el título
+ * y las etiquetas Open Graph que ven WhatsApp e Instagram al compartir el enlace.
+ */
+export function withPublicPageMeta(html: string, meta: PublicListingMeta | null): string {
+  const tags = ['<meta name="robots" content="noindex, nofollow">'];
+  let out = html;
+  if (meta !== null) {
+    const title = escapeHtml(meta.title);
+    const description = escapeHtml(meta.description);
+    tags.push(
+      '<meta property="og:type" content="website">',
+      `<meta property="og:title" content="${title}">`,
+      `<meta property="og:description" content="${description}">`,
+      `<meta name="description" content="${description}">`,
+    );
+    if (meta.imageUrl !== null) {
+      tags.push(
+        `<meta property="og:image" content="${escapeHtml(meta.imageUrl)}">`,
+        '<meta name="twitter:card" content="summary_large_image">',
+      );
+    }
+    // El título de la pestaña: se reemplaza con una función, así un `$` del texto no es patrón.
+    out = /<title>[^<]*<\/title>/i.test(out)
+      ? out.replace(/<title>[^<]*<\/title>/i, () => `<title>${title}</title>`)
+      : out;
+  }
+  const block = tags.join("");
+  return /<\/head>/i.test(out)
+    ? out.replace(/<\/head>/i, () => `${block}</head>`)
+    : out.replace(/<title>/i, () => `${block}<title>`);
+}
 
 /**
  * Las miniaturas de la biblioteca de Pixabay (F9.5-T25): el panel las muestra para elegir, sin
@@ -87,6 +143,20 @@ export function createServerApp(api: AppType, options: ServerAppOptions) {
       if (result instanceof Response) result.headers.set("Cache-Control", cache);
       return result;
     };
+    // F13 (ADR-0047): la página pública de una propiedad, con sus etiquetas Open Graph y el límite
+    // de pedidos de la API (lee la base). Si la lectura falla, el HTML sale igual, sin etiquetas.
+    const publicPage = options.publicPage;
+    if (publicPage !== undefined) {
+      if (publicPage.rateLimit !== null) {
+        // El middleware no lee nada propio de la API (ni la sesión): sirve igual fuera de ella.
+        root.use("/p/*", rateLimitByIp(publicPage.rateLimit) as unknown as MiddlewareHandler);
+      }
+      root.on(["GET", "HEAD"], "/p/:slug", async (c) => {
+        const html = await readFile(join(panelDir, "index.html"), "utf8");
+        const meta = await publicPage.meta(c.req.param("slug")).catch(() => null);
+        return c.html(withPublicPageMeta(html, meta), 200, { ...PUBLIC_LISTING_HEADERS });
+      });
+    }
     // Un `/api/x` que no existe nunca cae en el panel: responde el 404 JSON de la API.
     root.on(["GET", "HEAD"], "*", async (c, next) => {
       if (isApi(c.req.path)) return next();

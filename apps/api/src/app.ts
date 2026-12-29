@@ -19,6 +19,7 @@ import {
   type LeadWebhookKeyRepository,
   type LeadWebhookSecretDeps,
   type ListingLock,
+  type ListingPageRepository,
   type ListingRepository,
   type LogoNormalizer,
   type MarketplaceStartOptions,
@@ -70,6 +71,7 @@ import { type LinkedInOAuthDeps, linkedinOAuthRoutes } from "./routes/oauth-link
 import { planRoutes } from "./routes/plans.js";
 import { postCardTextRoutes } from "./routes/post-card-texts.js";
 import { postRoutes } from "./routes/posts.js";
+import { publicListingRoutes } from "./routes/public-listings.js";
 import {
   listingPublicationRoutes,
   operationDeps,
@@ -106,6 +108,8 @@ export type AppDeps = {
   healthDetails?: HealthDetails;
   // Puertos de core (no los adaptadores): así `AppType` no arrastra drizzle ni el SDK de S3.
   listings: ListingRepository;
+  /** La página pública de cada propiedad (F13, ADR-0047). */
+  listingPages: ListingPageRepository;
   brokers: BrokerRepository;
   media: MediaRepository;
   fieldDefinitions: FieldDefinitionRepository;
@@ -470,6 +474,8 @@ export function createApp(input: AppDeps) {
     .route("/brokers", brokerLeadRoutes(deps))
     .route("/leads", leadRoutes(deps))
     .route("/webhooks", leadWebhookRoutes(deps))
+    // F13 (ADR-0047): la página pública de una propiedad, sin sesión y con su límite de pedidos.
+    .route("/public", publicListingRoutes(deps))
     .route("/posts", postRoutes(deps))
     .route("/posts", postCardTextRoutes(deps))
     .route("/plans", planRoutes(deps))

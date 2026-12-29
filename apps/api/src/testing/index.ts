@@ -35,6 +35,7 @@ import {
   createInMemoryLeadRepository,
   createInMemoryLeadWebhookKeyRepository,
   createInMemoryListingLock,
+  createInMemoryListingPageRepository,
   createInMemoryListingRepository,
   createInMemoryMediaRepository,
   createInMemoryMediaStorage,
@@ -518,6 +519,10 @@ export function testDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     logger: silentLogger,
     access: { allowedHosts: ["localhost"], allowedOrigins: ["http://localhost:5173"] },
     listings: createInMemoryListingRepository({ nextId: randomUUID }),
+    // F13: sobre los mismos avisos de la app (también los que pisó `overrides`).
+    listingPages: createInMemoryListingPageRepository({
+      listings: { get: async (id) => (await listingsRef?.get(id)) ?? null },
+    }),
     brokers,
     media: createInMemoryMediaRepository(),
     fieldDefinitions: createInMemoryFieldDefinitionRepository(),
