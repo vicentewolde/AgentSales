@@ -6,3 +6,9 @@ packages:
 # llega como dependencia opcional por plataforma, así que no se ejecuta su script.
 allowBuilds:
   esbuild: false
+
+# Revisión 29-dic: exceljs 4.4.0 (la última) arrastra versiones con avisos de seguridad; se fuerzan las corregidas.
+overrides:
+  unzipper: 0.12.5
+  uuid: 11.1.1
+  semver@>=7.0.0 <7.8.6: 7.8.6

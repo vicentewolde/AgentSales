@@ -4,10 +4,13 @@ import type { PageText } from "../diligence/page-text.js";
 
 const run = promisify(execFile);
 
+/** Un PDF hostil no puede colgar el proceso: 60 s y 20 MB de texto como máximo. */
+const PDFTOTEXT_OPTIONS = { maxBuffer: 20_000_000, timeout: 60_000 };
+
 export async function pdfPages(path: string): Promise<PageText[]> {
   const [raw, layout] = await Promise.all([
-    run("pdftotext", [path, "-"], { maxBuffer: 20_000_000 }),
-    run("pdftotext", ["-layout", path, "-"], { maxBuffer: 20_000_000 }),
+    run("pdftotext", ["--", path, "-"], PDFTOTEXT_OPTIONS),
+    run("pdftotext", ["-layout", "--", path, "-"], PDFTOTEXT_OPTIONS),
   ]);
   const split = (s: string): string[] =>
     s.split("\f").filter((p, i, a) => !(i === a.length - 1 && p.trim() === ""));

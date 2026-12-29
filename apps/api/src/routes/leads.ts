@@ -140,8 +140,11 @@ export function leadRoutes(deps: LeadRoutesDeps) {
           if (userId !== null) {
             // Solo se asigna a alguien del mismo corredor.
             const user = await deps.auth.users.get(userId);
-            if (user === null || user.brokerId !== lead.brokerId) {
-              throw new AppError("LEAD_ASSIGNEE_INVALID", "Ese usuario no es de este corredor");
+            if (user === null || user.brokerId !== lead.brokerId || user.disabledAt !== null) {
+              throw new AppError(
+                "LEAD_ASSIGNEE_INVALID",
+                "Ese usuario no es de este corredor o está desactivado",
+              );
             }
           }
           const updated = await deps.leads.assign(lead.id, userId);

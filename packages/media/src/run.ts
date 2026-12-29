@@ -78,3 +78,10 @@ export function runTool(
     });
   });
 }
+
+/**
+ * Las entradas de ffmpeg y ffprobe son siempre archivos locales. Sin esta lista, un contenedor
+ * hostil (una referencia externa en un MOV, una lista HLS o `concat`) haría que ffmpeg leyera
+ * otros archivos o pidiera URLs desde el worker (revisión del 29-dic, M4).
+ */
+export const LOCAL_INPUT_ONLY = ["-protocol_whitelist", "file,pipe"] as const;

@@ -27,7 +27,7 @@ import {
   REEL_SPEC,
   X_VIDEO_SPEC,
 } from "./pipeline.js";
-import { aborted, CommandFailedError, runTool, throwIfAborted } from "./run.js";
+import { aborted, CommandFailedError, LOCAL_INPUT_ONLY, runTool, throwIfAborted } from "./run.js";
 
 export type VideoToolOptions = {
   ffmpegPath: string;
@@ -98,7 +98,16 @@ async function writeInput(
 async function probe(path: string, options: VideoToolOptions, signal?: AbortSignalLike) {
   const output = await runOrDecodeFailed(
     options.ffprobePath,
-    ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", path],
+    [
+      "-v",
+      "error",
+      ...LOCAL_INPUT_ONLY,
+      "-print_format",
+      "json",
+      "-show_streams",
+      "-show_format",
+      path,
+    ],
     signal,
   );
   let parsed: z.infer<typeof probeSchema>;
@@ -138,7 +147,7 @@ async function frameAt(
 ): Promise<Buffer> {
   const args = [
     ...["-hide_banner", "-loglevel", "error", "-nostdin"],
-    ...["-ss", atS.toFixed(3), "-i", path],
+    ...["-ss", atS.toFixed(3), ...LOCAL_INPUT_ONLY, "-i", path],
     ...[
       "-frames:v",
       "1",
@@ -227,7 +236,7 @@ async function writeMusic(music: MusicInput, options: VideoToolOptions): Promise
 
 /** La música como entrada de ffmpeg: en bucle, por si es más corta que el video. */
 function musicInput(path: string): string[] {
-  return ["-stream_loop", "-1", "-i", path];
+  return ["-stream_loop", "-1", ...LOCAL_INPUT_ONLY, "-i", path];
 }
 
 /**
@@ -341,7 +350,13 @@ async function encodeReel(
     return [
       ...["-hide_banner", "-loglevel", "error", "-nostdin", "-y"],
       ...(threads === null ? [] : ["-filter_complex_threads", threads]),
-      ...["-i", path, ...(overlayPath === null ? [] : ["-i", overlayPath]), ...audioInput],
+      ...[
+        ...LOCAL_INPUT_ONLY,
+        "-i",
+        path,
+        ...(overlayPath === null ? [] : [...LOCAL_INPUT_ONLY, "-i", overlayPath]),
+        ...audioInput,
+      ],
       ...["-filter_complex", filter, "-map", "[v]", "-map", audioMap],
       ...reelOutputArgs(durationS, threads, reelPath),
     ];
@@ -472,7 +487,7 @@ export async function encodeReelFromPhotos(
     const inputs = framePaths.flatMap((path, index) => [
       ...["-threads", "1", "-loop", "1", "-framerate", String(REEL_SPEC.fps)],
       ...["-t", (index < framePaths.length - 1 ? slideS + fadeS : slideS).toFixed(3)],
-      ...["-i", path],
+      ...[...LOCAL_INPUT_ONLY, "-i", path],
     ]);
     // La música (F9.5-T19), o la pista silenciosa, va después de las fotos y, si hay, del texto.
     const audioIndex = photos.length + (overlayPath === null ? 0 : 1);
@@ -482,7 +497,7 @@ export async function encodeReelFromPhotos(
       ...["-hide_banner", "-loglevel", "error", "-nostdin", "-y"],
       ...(threads === null ? [] : ["-filter_complex_threads", threads]),
       ...inputs,
-      ...(overlayPath === null ? [] : ["-i", overlayPath]),
+      ...(overlayPath === null ? [] : [...LOCAL_INPUT_ONLY, "-i", overlayPath]),
       ...(music === null ? silentAudioInput(durationS) : musicInput(music)),
       ...[
         "-filter_complex",
@@ -563,7 +578,14 @@ function reducedStreams(
     return {
       args: [
         ...(threads === null ? [] : ["-filter_threads", threads]),
-        ...["-i", path, "-map", "0:v:0", ...(source.hasAudio ? ["-map", "0:a:0"] : [])],
+        ...[
+          ...LOCAL_INPUT_ONLY,
+          "-i",
+          path,
+          "-map",
+          "0:v:0",
+          ...(source.hasAudio ? ["-map", "0:a:0"] : []),
+        ],
         ...["-vf", vf],
       ],
       withAudio: source.hasAudio,
@@ -573,7 +595,7 @@ function reducedStreams(
   return {
     args: [
       ...(threads === null ? [] : ["-filter_complex_threads", threads]),
-      ...["-i", path, ...musicInput(musicPath)],
+      ...[...LOCAL_INPUT_ONLY, "-i", path, ...musicInput(musicPath)],
       ...["-filter_complex", `[0:v:0]${vf}[v];${audio}`, "-map", "[v]", "-map", "[a]"],
       ...["-t", source.durationS.toFixed(3)],
     ],

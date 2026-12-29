@@ -84,6 +84,38 @@ describe("createR2Storage", () => {
     expect(await storage.head("brokers/b1/foto 1.jpg")).toBeNull();
   });
 
+  it("rechaza claves peligrosas antes de hablar con R2 (vacía, con .., //, \\ o controles)", async () => {
+    for (const key of ["", "/abs", "a/../b", "brokers//x", "a\\b", "a\u0000b", "x".repeat(1025)]) {
+      await expect(storage.delete(key), JSON.stringify(key)).rejects.toMatchObject({
+        code: "STORAGE_ERROR",
+      });
+      await expect(storage.get(key)).rejects.toMatchObject({ code: "STORAGE_ERROR" });
+    }
+  });
+
+  it("list exige un prefijo con `/` final: uno vacío listaría todo el bucket", async () => {
+    await expect(Promise.resolve().then(() => storage.list(""))).rejects.toMatchObject({
+      code: "STORAGE_ERROR",
+    });
+    await expect(Promise.resolve().then(() => storage.list("brokers/b1"))).rejects.toMatchObject({
+      code: "STORAGE_ERROR",
+    });
+    await expect(Promise.resolve().then(() => storage.list("brokers//"))).rejects.toMatchObject({
+      code: "STORAGE_ERROR",
+    });
+  });
+
+  it("signedReadUrl valida la vida de la URL como la de subida", async () => {
+    for (const ttl of [0, -1, Number.NaN, 8 * 24 * 3600]) {
+      await expect(
+        Promise.resolve().then(() => storage.signedReadUrl("a/b.jpg", ttl)),
+      ).rejects.toMatchObject({
+        code: "STORAGE_ERROR",
+      });
+    }
+    await expect(storage.signedReadUrl("a/b.jpg", 600)).resolves.toContain("a/b.jpg");
+  });
+
   it("head devuelve null si el objeto no existe", async () => {
     expect(await storage.head("no-existe.txt")).toBeNull();
   });

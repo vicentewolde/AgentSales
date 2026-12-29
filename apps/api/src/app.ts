@@ -11,6 +11,7 @@ import {
   type EditorialProfileRepository,
   type FieldDefinitionRepository,
   type HealthCheckName,
+  type HealthReport,
   type ImageAiPricing,
   type ImportRunRepository,
   type JobQueue,
@@ -82,7 +83,7 @@ import { trackingRoutes } from "./routes/tracking.js";
 import { usageRoutes } from "./routes/usage.js";
 import { userRoutes } from "./routes/users.js";
 import { ownedBy } from "./scope.js";
-import { type ApiAccess, csrfGuard, hostGuard, originGuard } from "./security.js";
+import { type ApiAccess, csrfGuard, hostGuard, jsonBodyLimit, originGuard } from "./security.js";
 
 export type AppDeps = {
   /** Usuarios y sesiones (F7, ADR-0021): sin sesión, solo las rutas públicas (`access.ts`). */
@@ -324,7 +325,20 @@ const versionHeader =
   };
 
 /** Arma la API con sus dependencias inyectadas. Las rutas van encadenadas para el cliente `hc`. */
+/** Cuánto se reutiliza el informe de `/health` para quien no es administrador. */
+const PUBLIC_HEALTH_TTL_MS = 5_000;
+
 export function createApp(input: AppDeps) {
+  let publicHealth:
+    | {
+        at: number;
+        body: {
+          status: HealthReport["status"];
+          publishMode: PublishMode;
+          environment?: "development" | "production";
+        };
+      }
+    | undefined;
   // Los eventos de la bitácora escritos por la API llevan el usuario del pedido (spec F7 §4.3).
   const deps: AppDeps = {
     ...input,
@@ -412,6 +426,7 @@ export function createApp(input: AppDeps) {
     .use(versionHeader(deps.version))
     .use(requestLogger(deps.logger))
     .use(hostGuard(deps.access.allowedHosts))
+    .use(jsonBodyLimit())
     .use(deps.rateLimit === null ? passThrough : rateLimitByIp(deps.rateLimit))
     .use(originGuard(deps.access.allowedOrigins, sessionCookieName(deps.auth.secureCookie)))
     .use(csrfGuard(deps.access.allowedOrigins))
@@ -438,6 +453,12 @@ export function createApp(input: AppDeps) {
     .get("/health", async (c) => {
       // El detalle solo para el administrador (spec F7 §4.3); los demás, el estado y el modo.
       const admin = c.get("auth")?.user.role === "admin";
+      // Sin sesión de administrador, el informe se reutiliza 5 s: así `/health` no se usa para
+      // mantener la base despierta ni para gastar operaciones de R2 (revisión del 29-dic, B4).
+      const cached = admin ? undefined : publicHealth;
+      if (cached !== undefined && Date.now() - cached.at < PUBLIC_HEALTH_TTL_MS) {
+        return c.json(cached.body, 200);
+      }
       const report = await runHealth({
         checks: deps.checks,
         publishMode: deps.publishMode,
@@ -447,12 +468,12 @@ export function createApp(input: AppDeps) {
       });
       // Siempre 200: el estado va en el cuerpo (`ok` o `degraded`).
       const environment = deps.environment === undefined ? {} : { environment: deps.environment };
-      return c.json(
-        admin
-          ? { ...report, ...environment }
-          : { status: report.status, publishMode: report.publishMode, ...environment },
-        200,
-      );
+      const body = admin
+        ? { ...report, ...environment }
+        : { status: report.status, publishMode: report.publishMode, ...environment };
+      if (!admin)
+        publicHealth = { at: Date.now(), body: body as NonNullable<typeof publicHealth>["body"] };
+      return c.json(body, 200);
     })
     .route("/auth", authRoutes(deps))
     .route("/users", userRoutes(deps))

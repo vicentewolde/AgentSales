@@ -1,7 +1,14 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { SESSION_COOKIE } from "./auth.js";
-import { csrfGuard, hostGuard, internetAccess, localAccess, originGuard } from "./security.js";
+import {
+  csrfGuard,
+  hostGuard,
+  internetAccess,
+  jsonBodyLimit,
+  localAccess,
+  originGuard,
+} from "./security.js";
 
 // Revisión del 29-dic: las guardias de Host, CSRF y Origin no tenían pruebas propias.
 
@@ -94,5 +101,31 @@ describe("csrfGuard", () => {
       body: "a=b",
     });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("jsonBodyLimit", () => {
+  const limited = new Hono();
+  limited.use("*", jsonBodyLimit(1024));
+  limited.post("*", async (c) => c.json({ bytes: (await c.req.text()).length }));
+  const send = (type: string, body: string) =>
+    limited.request("https://x.cl/auth/login", {
+      method: "POST",
+      headers: { "content-type": type },
+      body,
+    });
+
+  it("corta un JSON más grande que el tope con 413, sin leerlo entero", async () => {
+    const res = await send("application/json", JSON.stringify({ a: "x".repeat(5000) }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({ error: { code: "REQUEST_TOO_LARGE" } });
+  });
+
+  it("deja pasar un JSON chico", async () => {
+    expect((await send("application/json", '{"a":1}')).status).toBe(200);
+  });
+
+  it("no toca lo que no es JSON (los multipart tienen su propio tope)", async () => {
+    expect((await send("multipart/form-data; boundary=x", "x".repeat(5000))).status).toBe(200);
   });
 });

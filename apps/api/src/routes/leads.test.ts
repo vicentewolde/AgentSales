@@ -73,6 +73,13 @@ async function setup() {
     role: "broker",
     brokerId: theirs.id,
   });
+  // Un compañero del mismo corredor, para probar la asignación a alguien desactivado.
+  const colleague = auth.repos.seed.user({
+    email: "companero@ejemplo.cl",
+    name: "Compañero",
+    role: "broker",
+    brokerId: mine.id,
+  });
   auth.repos.seed.session({ userId: user.id, tokenHash: auth.tokens.hash(MINE), client: "panel" });
   const as =
     (token: string) =>
@@ -109,6 +116,7 @@ async function setup() {
     myListing,
     theirListing,
     user,
+    colleague,
     other,
     broker: as(MINE),
     admin: as(TEST_ADMIN_TOKEN),
@@ -246,6 +254,16 @@ describe("rutas de leads", () => {
       json: { userId: null },
     });
     expect(leadResponseSchema.parse(await none.json()).lead.assignedTo).toBeNull();
+  });
+
+  it("no asigna a un usuario desactivado", async () => {
+    const { s, lead } = await withLead();
+    await s.deps.auth.users.setDisabled(s.colleague.id, new Date());
+    const res = await s.broker(`/leads/${lead.id}/assign`, {
+      method: "POST",
+      json: { userId: s.colleague.id },
+    });
+    expect(res.status).toBe(400);
   });
 
   it("borrar deja nulos los datos personales y conserva la atribución", async () => {

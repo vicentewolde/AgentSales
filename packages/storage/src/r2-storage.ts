@@ -235,6 +235,25 @@ export function safeDownloadName(name: string): string {
     .slice(0, 120);
 }
 
+/**
+ * Una clave de objeto segura (revisión del 29-dic, M9): no vacía, sin `..`, `//` ni `\\`, sin
+ * caracteres de control y sin `/` al inicio. Las claves salen de ids y de listas cerradas; esto es
+ * la red de seguridad si un bug futuro arma una mal (sobre todo ante `delete` y `list`).
+ */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: justamente buscamos controles.
+const UNSAFE_KEY = /(^$)|(^\/)|(\.\.)|(\/\/)|(\\)|[\u0000-\u001f\u007f]/;
+export function assertSafeKey(path: string): void {
+  if (path.length > 1024 || UNSAFE_KEY.test(path)) {
+    throw new AppError(
+      "STORAGE_ERROR",
+      `Clave de objeto inválida: ${JSON.stringify(path.slice(0, 80))}`,
+      {
+        details: { path: path.slice(0, 80) },
+      },
+    );
+  }
+}
+
 /** Adaptador de `MediaStorage` para Cloudflare R2 vía la API S3 (ADR-0007). */
 export function createR2Storage(options: R2StorageOptions): MediaStorage {
   const { bucket, signedUrlTtlSeconds } = options;
@@ -263,6 +282,7 @@ export function createR2Storage(options: R2StorageOptions): MediaStorage {
   });
 
   async function send<T>(path: string, operation: () => Promise<T>): Promise<T> {
+    assertSafeKey(path);
     try {
       return await operation();
     } catch (error) {
@@ -387,6 +407,16 @@ export function createR2Storage(options: R2StorageOptions): MediaStorage {
     },
 
     signedReadUrl(path, ttlSeconds = signedUrlTtlSeconds, readOptions) {
+      assertSafeKey(path);
+      if (
+        !Number.isSafeInteger(ttlSeconds) ||
+        ttlSeconds < 1 ||
+        ttlSeconds > MAX_SIGNED_TTL_SECONDS
+      ) {
+        throw new AppError("STORAGE_ERROR", `Vida inválida para la URL firmada de ${path}`, {
+          details: { path, ttlSeconds },
+        });
+      }
       // Con nombre, R2 responde con `Content-Disposition: attachment` y el navegador baja el
       // archivo en vez de abrirlo (el `download` de un <a> no sirve en otro origen).
       const filename =
@@ -405,6 +435,7 @@ export function createR2Storage(options: R2StorageOptions): MediaStorage {
     },
 
     async signedUploadUrl(path, { contentType, contentLength, sha256, ttlSeconds }) {
+      assertSafeKey(path);
       // Como en `putStream`: un largo, un sha256 o una vida inválidos son un bug de quien llama.
       if (!Number.isSafeInteger(contentLength) || contentLength < 0) {
         throw new AppError("STORAGE_ERROR", `contentLength inválido para ${path}`, {
@@ -453,6 +484,12 @@ export function createR2Storage(options: R2StorageOptions): MediaStorage {
     },
 
     list(prefix) {
+      // Un prefijo vacío o sin `/` final listaría de más (y `purge-broker` borra lo que aquí salga).
+      if (!prefix.endsWith("/")) {
+        throw new AppError("STORAGE_ERROR", `Prefijo inválido: ${JSON.stringify(prefix)}`, {
+          details: { prefix },
+        });
+      }
       return send(prefix, async () => {
         const objects: ListedObject[] = [];
         let token: string | undefined;

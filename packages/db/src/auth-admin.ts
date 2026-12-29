@@ -25,7 +25,7 @@ export async function runAuthAdmin(
   // Sin portapapeles no se crea nada: el enlace no se imprime y no se podría recuperar.
   if (!(await deps.clipboardReady())) {
     deps.printError(
-      "No se puede usar el portapapeles (pbcopy): no se hizo nada. Corre el comando en la terminal de tu Mac",
+      "No se puede usar el portapapeles (pbcopy, o wl-copy, xclip o xsel en Linux): no se hizo nada. Corre el comando en una terminal con portapapeles",
     );
     return 1;
   }

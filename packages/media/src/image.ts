@@ -10,7 +10,7 @@ import {
 } from "@agentsales/core";
 import sharp, { type OutputInfo } from "sharp";
 import { IMAGE_VARIANT_SPECS } from "./pipeline.js";
-import { CommandFailedError, runTool, throwIfAborted } from "./run.js";
+import { CommandFailedError, LOCAL_INPUT_ONLY, runTool, throwIfAborted } from "./run.js";
 
 /** HEIF y HEIC (fotos del iPhone): sharp no los decodifica, ffmpeg sí (`heic-conversion.md`). */
 const HEIF_MIMES = new Set([
@@ -52,7 +52,7 @@ async function heicToJpeg(
   await writeFile(path, input);
   try {
     const args = [
-      ...["-hide_banner", "-loglevel", "error", "-nostdin", "-i", path],
+      ...["-hide_banner", "-loglevel", "error", "-nostdin", ...LOCAL_INPUT_ONLY, "-i", path],
       ...["-frames:v", "1", "-map_metadata", "-1", "-q:v", "2"],
       ...["-f", "image2pipe", "-c:v", "mjpeg", "pipe:1"],
     ];

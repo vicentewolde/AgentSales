@@ -18,6 +18,9 @@ export type SignedRequestVerifier = (signedRequest: string) => SignedRequestPayl
 
 /** El tope de un `signed_request` (los de Meta traen unos pocos cientos de caracteres). */
 const MAX_SIGNED_REQUEST_LENGTH = 8 * 1024;
+/** Cuánto vale un `signed_request` desde su `issued_at`, y cuánto reloj adelantado se tolera. */
+const MAX_AGE_SECONDS = 60 * 60;
+const MAX_SKEW_SECONDS = 5 * 60;
 const BASE64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 
 const decode = (part: string): Buffer | null =>
@@ -51,7 +54,9 @@ function readPayload(json: Buffer): SignedRequestPayload | null {
  */
 export function createSignedRequestVerifier(
   secrets: readonly (string | undefined)[],
+  options: { now?: () => number } = {},
 ): SignedRequestVerifier {
+  const now = options.now ?? Date.now;
   const keys = secrets.filter((secret): secret is string => (secret ?? "") !== "");
   return (signedRequest) => {
     if (keys.length === 0 || signedRequest.length > MAX_SIGNED_REQUEST_LENGTH) return null;
@@ -67,7 +72,15 @@ export function createSignedRequestVerifier(
       const expected = createHmac("sha256", key).update(payloadPart, "utf8").digest();
       if (timingSafeEqual(expected, signature)) valid = true;
     }
-    return valid ? readPayload(payload) : null;
+    if (!valid) return null;
+    const read = readPayload(payload);
+    // Un `signed_request` capturado no se puede repetir para siempre (revisión del 29-dic, B3): si
+    // trae `issued_at`, solo vale una hora y, a lo más, cinco minutos de reloj adelantado.
+    if (read?.issuedAt != null) {
+      const ageSeconds = now() / 1000 - read.issuedAt;
+      if (ageSeconds > MAX_AGE_SECONDS || ageSeconds < -MAX_SKEW_SECONDS) return null;
+    }
+    return read;
   };
 }
 

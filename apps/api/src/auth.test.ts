@@ -345,6 +345,44 @@ describe("/health en dos niveles", () => {
   });
 });
 
+describe("/health sin sesión de administrador", () => {
+  it("reutiliza el informe unos segundos: no se usa para mantener la base despierta", async () => {
+    let calls = 0;
+    const app = createApp(
+      testDeps({
+        checks: {
+          db: async () => {
+            calls += 1;
+          },
+          storage: async () => {},
+          queue: async () => {},
+        },
+      }),
+    );
+    for (let i = 0; i < 5; i++) expect((await app.request("/health")).status).toBe(200);
+    expect(calls).toBe(1);
+  });
+
+  it("el administrador siempre ve el estado fresco", async () => {
+    let calls = 0;
+    const app = createApp(
+      testDeps({
+        checks: {
+          db: async () => {
+            calls += 1;
+          },
+          storage: async () => {},
+          queue: async () => {},
+        },
+      }),
+    );
+    const headers = { authorization: `Bearer ${TEST_ADMIN_TOKEN}` };
+    await app.request("/health", { headers });
+    await app.request("/health", { headers });
+    expect(calls).toBe(2);
+  });
+});
+
 describe("usuarios (administrador)", () => {
   const json = (body: unknown) => ({
     "content-type": "application/json",

@@ -83,7 +83,9 @@ async function setup() {
     createApp(
       testDeps({
         platformAccounts,
-        verifyMetaSignature: createSignedRequestVerifier([IG_SECRET, FB_SECRET]),
+        verifyMetaSignature: createSignedRequestVerifier([IG_SECRET, FB_SECRET], {
+          now: () => 1_791_990_300_000,
+        }),
         metaDeletion: createInMemoryMetaDeletionRepository({ platformAccounts, publications }),
         access: { allowedHosts: ["agentsales.test"], allowedOrigins: [PUBLIC] },
         panelUrl: PUBLIC,
