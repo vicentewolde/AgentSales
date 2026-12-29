@@ -1273,8 +1273,11 @@ export {
 export * from "./use-cases/knowledge-proposals.js";
 export { setListingMusic } from "./use-cases/listing-music.js";
 export {
+  type GetListingPageDeps,
   type GetPublicListingDeps,
+  getListingPage,
   getPublicListing,
+  type ListingPageDetail,
   type ListingPageState,
   listingPageNotFound,
   PUBLIC_LISTING_MAX_PHOTOS,

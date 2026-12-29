@@ -4,6 +4,7 @@ import {
   type ChangeListingStatusDeps,
   changeListingStatus,
   type FieldDefinitionRepository,
+  getListingPage,
   type ListingPageRepository,
   type ListingRepository,
   listingFields,
@@ -30,6 +31,7 @@ import {
 } from "../contracts/index.js";
 import { listingMode } from "../publish-modes.js";
 import { listScope } from "../scope.js";
+import type { ApiAccess } from "../security.js";
 import { validated } from "../validation.js";
 import { actorOf, publicationView } from "./publication-views.js";
 import { OPERATION_TIMEOUT_MS, operationError } from "./publications.js";
@@ -51,6 +53,8 @@ export type ListingRoutesDeps = {
   statusChange: Omit<ChangeListingStatusDeps, "apiMode">;
   /** Por defecto `OPERATION_TIMEOUT_MS`; los tests lo bajan para ver el corte. */
   operationTimeoutMs?: number;
+  /** El origen del panel (el primero de `allowedOrigins`): arma el enlace de la página pública. */
+  access: Pick<ApiAccess, "allowedOrigins">;
 };
 
 /**
@@ -84,6 +88,18 @@ const notFound = (id: string) =>
 export function listingRoutes(deps: ListingRoutesDeps) {
   const signedOrNull = async (path: string | undefined) =>
     path === undefined ? null : deps.storage.signedReadUrl(path);
+  const panelOrigin = deps.access.allowedOrigins[0] ?? null;
+  /** La página con su enlace completo (`GET` y `PUT /listings/:id/page`, F13-T05). */
+  const pageResponse = async (
+    user: Parameters<typeof getListingPage>[1],
+    listingId: string,
+  ): Promise<ListingPageResponse> => {
+    const state = await getListingPage(deps, user, listingId);
+    return {
+      ...state,
+      url: state.path === null || panelOrigin === null ? null : `${panelOrigin}${state.path}`,
+    };
+  };
   return (
     new Hono<AppEnv>()
       .get("/", validated("query", listingQuerySchema), async (c) => {
@@ -176,13 +192,16 @@ export function listingRoutes(deps: ListingRoutesDeps) {
         validated("param", idParamSchema),
         validated("json", listingPageBodySchema),
         async (c) => {
-          const body: ListingPageResponse = await setListingPage(deps, requireAuth(c).user, {
-            listingId: c.req.valid("param").id,
-            ...c.req.valid("json"),
-          });
-          return c.json(body, 200);
+          const { user } = requireAuth(c);
+          const id = c.req.valid("param").id;
+          await setListingPage(deps, user, { listingId: id, ...c.req.valid("json") });
+          return c.json(await pageResponse(user, id), 200);
         },
       )
+      // F13-T05: el estado de la página para el bloque del panel y `listing page` (sin cambiar nada).
+      .get("/:id/page", validated("param", idParamSchema), async (c) => {
+        return c.json(await pageResponse(requireAuth(c).user, c.req.valid("param").id), 200);
+      })
       .post(
         "/:id/status",
         validated("param", idParamSchema),

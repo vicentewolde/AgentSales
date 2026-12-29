@@ -68,6 +68,10 @@ const CalendarPage = lazy(() =>
 const LeadsPage = lazy(() =>
   import("./pages/LeadsPage.js").then((module) => ({ default: module.LeadsPage })),
 );
+// F13-T04 (ADR-0047): la página pública de una propiedad, sin sesión ni marco del panel.
+const PublicListingPage = lazy(() =>
+  import("./pages/PublicListingPage.js").then((module) => ({ default: module.PublicListingPage })),
+);
 const ListingDetailPage = lazy(() =>
   import("./pages/ListingDetailPage.js").then((module) => ({ default: module.ListingDetailPage })),
 );
@@ -120,6 +124,14 @@ export const routes: RouteObject[] = [
     element: (
       <Bare>
         <InvitationPage />
+      </Bare>
+    ),
+  },
+  {
+    path: "p/:slug",
+    element: (
+      <Bare>
+        <PublicListingPage />
       </Bare>
     ),
   },

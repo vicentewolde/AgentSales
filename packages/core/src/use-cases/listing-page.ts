@@ -88,8 +88,8 @@ function checkArea(input: NonNullable<SetListingPageInput["approxArea"]>): Listi
 /**
  * Enciende, apaga o ajusta la página pública de una propiedad (spec F13 §4.2). Permiso: el de
  * editar la propiedad (`listings.manage`); la de otro corredor no existe (`LISTING_NOT_FOUND`).
- * Encender exige que el corredor tenga un WhatsApp que sirva o `allowNoContact`
- * (`LISTING_PAGE_NO_CONTACT`, 409). Valida el nombre (`LISTING_PAGE_SLUG_INVALID`), el recorrido 3D
+ * Encender (de apagada a encendida) exige que el corredor tenga un WhatsApp que sirva o
+ * `allowNoContact` (`LISTING_PAGE_NO_CONTACT`, 409); ajustar una ya encendida no lo vuelve a pedir. Valida el nombre (`LISTING_PAGE_SLUG_INVALID`), el recorrido 3D
  * (solo `https://`, `LISTING_PAGE_TOUR_URL_INVALID`), el video aéreo (un video original de la misma
  * propiedad, `LISTING_PAGE_AERIAL_INVALID`) y la ubicación (`LISTING_PAGE_AREA_INVALID`). Un nombre
  * en uso es `LISTING_PAGE_SLUG_TAKEN` (409). Nunca se llama sin la instrucción del corredor: es
@@ -142,7 +142,8 @@ export async function setListingPage(
 
   const broker = await deps.brokers.findById(listing.brokerId);
   const hasContact = whatsappNumber(broker?.whatsapp) !== null;
-  if (input.enabled && !hasContact && input.allowNoContact !== true) {
+  // Solo al encenderla: una página ya encendida sin contacto se ajusta sin volver a pedirlo.
+  if (input.enabled && !current.enabled && !hasContact && input.allowNoContact !== true) {
     throw new AppError(
       "LISTING_PAGE_NO_CONTACT",
       "El corredor no tiene un WhatsApp que sirva para el botón de contacto: agrégalo en su marca o confirma que la página va sin contacto",
@@ -182,6 +183,50 @@ export async function setListingPage(
       if (!retry) throw error;
     }
   }
+}
+
+/** Lo que muestra el bloque «Página pública» del panel y `listing page` (F13-T05). */
+export type ListingPageDetail = ListingPageState & {
+  /** El nombre que tomaría al encenderla (D5), o `null` si ya tiene uno. */
+  suggestedSlug: string | null;
+};
+
+export type GetListingPageDeps = {
+  listings: Pick<ListingRepository, "get">;
+  listingPages: Pick<ListingPageRepository, "get" | "slugsWithPrefix">;
+  brokers: Pick<BrokerRepository, "findById">;
+};
+
+/**
+ * El estado de la página pública de una propiedad para el panel y la CLI (F13-T05): la página, su
+ * ruta, si el corredor tiene WhatsApp y el nombre sugerido si todavía no tiene. Permiso: el de la
+ * propiedad (`listings.manage`); la de otro corredor no existe (`LISTING_NOT_FOUND`).
+ */
+export async function getListingPage(
+  deps: GetListingPageDeps,
+  actor: Actor,
+  listingId: string,
+): Promise<ListingPageDetail> {
+  const listing = await deps.listings.get(listingId);
+  if (listing === null || !inScope(scopeOf(actor), listing.brokerId)) {
+    throw notFound(listingId);
+  }
+  assertCan(actor, "listings.manage", listing.brokerId);
+  const page = (await deps.listingPages.get(listing.id)) ?? EMPTY_LISTING_PAGE;
+  const broker = await deps.brokers.findById(listing.brokerId);
+  const suggestedSlug =
+    page.slug === null
+      ? suggestPageSlug(
+          listing,
+          new Set(await deps.listingPages.slugsWithPrefix(pageSlugBase(listing))),
+        )
+      : null;
+  return {
+    page,
+    path: page.slug === null ? null : listingPagePath(page.slug),
+    hasContact: whatsappNumber(broker?.whatsapp) !== null,
+    suggestedSlug,
+  };
 }
 
 export type GetPublicListingDeps = {

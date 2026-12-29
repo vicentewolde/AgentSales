@@ -25,6 +25,7 @@ import {
   createInMemoryJobQueue,
   createInMemoryLeadRepository,
   createInMemoryListingLock,
+  createInMemoryListingPageRepository,
   createInMemoryListingRepository,
   createInMemoryMediaRepository,
   createInMemoryPlanRunRepository,
@@ -108,6 +109,9 @@ export function harness(options: HarnessOptions = {}) {
     editorialProfiles,
     ...options.deps,
   };
+  // La página pública de cada propiedad (F13), sobre los mismos avisos.
+  const listingPages =
+    options.deps?.listingPages ?? createInMemoryListingPageRepository({ listings: repos.listings });
   const lock =
     options.deps?.lock ??
     createInMemoryListingLock({
@@ -147,6 +151,7 @@ export function harness(options: HarnessOptions = {}) {
         postLock,
         planRuns,
         ...repos,
+        listingPages,
         lock,
       }),
     ),
@@ -213,6 +218,8 @@ export function harness(options: HarnessOptions = {}) {
     errors: () => err.join("\n"),
     requests,
     importRuns,
+    /** La página pública de cada propiedad (F13). */
+    listingPages,
     queue,
     /** Usuarios y sesiones de la API (`seed.user`, `seed.session`, `tokens`). */
     auth,

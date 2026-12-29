@@ -49,6 +49,8 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   "POST /listings/:id/status": "session",
   // F13 (ADR-0047): encender, apagar y ajustar la página pública (`listings.manage` en core).
   "PUT /listings/:id/page": "session",
+  // F13-T05: el estado de la página para el panel y la CLI (lo ajeno es 404: `ownedBy` y core).
+  "GET /listings/:id/page": "session",
   "POST /listings/:id/content-runs": "session",
   "GET /listings/:id/content": "session",
   "GET /listings/:id/publications": "session",
