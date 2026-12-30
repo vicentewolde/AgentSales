@@ -1,9 +1,9 @@
 # Spec F13 · El corredor completo
 
-- **Estado:** Borrador del 2026-12-29 (pedido del operador: «hagámoslo así y comencemos»). Etapa 1 especificada en detalle; etapas 2 a 5 en hoja de ruta, cada una con su spec al empezar.
+- **Estado:** Borrador del 2026-12-29 (pedido del operador: «hagámoslo así y comencemos»). Etapa 1 especificada en detalle y hecha (lotes 1 y 2); etapa 2 especificada el 2026-12-30 (sección 7); etapas 3 a 5 en hoja de ruta, cada una con su spec al empezar.
 - **Rama base:** `main`
 - **Tag al cerrar la etapa 1:** `v1.9.0` (o el siguiente libre)
-- **Referencias:** `docs/06-roadmap.md` (F13), ADR-0047 (página pública por propiedad, propuesto), F10 (leads con atribución, `docs/specs/fase-10-piloto-oficina.md`), F12-T11 (vitrina pública, `docs/specs/fase-12-registro-verificable.md`), ADR-0022 (tabla de permisos), ADR-0033 (leads y ManyChat)
+- **Referencias:** `docs/06-roadmap.md` (F13), ADR-0047 (página pública por propiedad, propuesto), F10 (leads con atribución, `docs/specs/fase-10-piloto-oficina.md`), F12-T11 (vitrina pública, `docs/specs/fase-12-registro-verificable.md`), ADR-0022 (tabla de permisos), ADR-0033 (leads y ManyChat), ADR-0049 (entrada de Instagram, propuesto)
 
 ## 0. Por qué
 El 29-dic el operador revisó cuentas de Instagram que ofrecen «agentes de IA para corredores» (recepcionista de WhatsApp, agendar visitas, seguimiento, estudio de contenido, editor de video, sitio web de propiedades, CRM, precios de la competencia) y una que vende sitios 3D de terrenos. Quiere que AgentSales llegue a hacer eso, primero con sus propias propiedades (la casa de Huelquén) y después para otros corredores.
@@ -15,7 +15,7 @@ El 29-dic el operador revisó cuentas de Instagram que ofrecen «agentes de IA p
 | Etapa | Qué | Depende de |
 |---|---|---|
 | 1 | **Página pública por propiedad:** fotos, ficha, recorrido 3D, vista aérea, ubicación aproximada y botón de WhatsApp, generada desde la propiedad | Nada nuevo de terceros |
-| 2 | **Respuestas en Instagram:** comentario con palabra clave → mensaje directo con la página; respuesta a mensajes directos con lo que dice la propiedad | Permiso `instagram_business_manage_messages` y su App Review; reglas de F10 (consentimiento) |
+| 2 | **Respuestas en Instagram:** comentario con palabra clave → mensaje directo con la página; respuesta a mensajes directos con lo que dice la propiedad | Permisos `instagram_business_manage_comments` e `instagram_business_manage_messages` (App Review para los webhooks); reglas de F10 (consentimiento). Detalle en la sección 7 |
 | 3 | **WhatsApp:** recepcionista que responde con los datos de la propiedad, pregunta presupuesto y fecha, agenda la visita y la recuerda | API de WhatsApp Business (Cloud API), número propio, plantillas aprobadas; costo por mensaje a confirmar |
 | 4 | **Interesados y seguimiento:** sobre los leads de F10: estado por propiedad, borrador de seguimiento tras la visita, recontactar antiguos | F10 (ya existe la base) |
 | 5 | **Precios de la zona:** comparar con avisos parecidos y avisar si bajan | Lectura de Mercado Libre (ya conectada en F4) |
@@ -88,7 +88,117 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 - El material de Huelquén: videos, el enlace de Matterport y el video aéreo.
 - Decidir si la página se muestra con el dominio `agentsales.agentpey.com` o con uno propio más adelante.
 
-## 7. Cambios
+## 7. Etapa 2 · Respuestas en Instagram
+
+- **Estado:** borrador del 2026-12-30. Investigación en `docs/integraciones/instagram-mensajes.md`; decisión estructural en ADR-0049 (propuesto).
+- **Tag al cerrar:** el siguiente libre después del de la etapa 1.
+
+### 7.1 Objetivo
+Que el corredor publique un post o reel con «comenta CASA y te mando el recorrido» y que, cuando alguien comenta esa palabra, el sistema le mande solo un mensaje privado con el enlace a la página pública de la propiedad (`/p/:slug`) y anote a esa persona como interesada. Si después la persona pregunta por mensaje directo el precio, los dormitorios o si sigue disponible, el sistema responde con lo que dice la propiedad, sin inventar, y lo que no sabe se lo pasa a Vicente.
+
+### 7.2 Alcance
+- **Palabra clave por propiedad:** el corredor asocia una palabra (CASA, HUELQUEN) a una propiedad con la página encendida, para todos sus posts o para uno solo. Nace apagada.
+- **Comentario → respuesta privada:** un comentario que contiene la palabra (sin importar mayúsculas ni tildes) recibe **una** respuesta privada de Instagram con el enlace a `/p/:slug`. Una vez por persona y palabra cada 30 días; nunca a la propia cuenta; nunca después de 7 días del comentario (regla de Meta).
+- **Interesado:** cada persona que recibe la respuesta queda como lead de F10 con `source = instagram`, su IGSID como id externo, su nombre de usuario cifrado y la propiedad (D11).
+- **Preguntas por mensaje directo:** dentro de la ventana de 24 h que abre la persona, el sistema responde preguntas de una lista cerrada (precio, dormitorios, baños, superficie, estacionamientos, comuna, disponibilidad, enlace de la página) con los datos públicos de la propiedad (los de `publicListingView`). Hasta 3 respuestas automáticas por conversación al día.
+- **Pasar a Vicente:** lo que no está en la lista o no tiene dato (visitas, negociar, rebajas, financiamiento, cualquier otra cosa) recibe una sola vez «Le paso tu pregunta a <nombre del corredor>, te responde pronto» y la conversación queda **para el corredor**: el sistema se calla en esa conversación hasta que el corredor la devuelva o pasen 7 días. También se calla si el corredor escribe a mano desde Instagram.
+- **Seguridad de siempre:** el modo de cada mensaje sale de `effectivePublishMode` (ADR-0036): con el servidor en `dry-run` o la marca apagada, el mensaje queda **simulado** (se anota lo que se habría mandado, sin llamar a Meta). Además, las respuestas se encienden por cuenta (tercera llave, D9). Tope diario por cuenta y registro de cada mensaje recibido y enviado.
+- **Dos entradas, una lógica:** los avisos de Meta (webhook firmado) y, mientras no haya webhooks, la consulta periódica de comentarios y conversaciones (D8). Los dos terminan en el mismo caso de uso.
+
+### 7.3 Fuera de alcance (etapa 2)
+- Respuestas públicas al comentario («¡te mandé un DM!»): más riesgo de parecer spam; queda como opción después (pregunta abierta P6).
+- Agendar visitas por mensaje (etapa 3, con WhatsApp) y seguimiento de interesados (etapa 4).
+- Responder con texto libre de la IA: la IA solo **clasifica** la pregunta; la respuesta la arma una plantilla con los datos (D12).
+- La etiqueta *Human Agent* (7 días) y una bandeja de mensajes dentro del panel: el corredor contesta desde la app de Instagram.
+- Historias, Live, anuncios «clic a Direct», respuestas rápidas y botones.
+- Marcas en Instagram «a mano» (ADR-0041) y cuentas de clientes (`operator_owned = false`): no pueden encender las respuestas hasta que haya App Review y un ADR de clientes.
+- Convivir con ManyChat en la misma cuenta (NO VERIFICADO, ADR-0033): la cuenta piloto no lo usa.
+
+### 7.4 Diseño
+#### 7.4.1 Componentes afectados
+- `packages/core`: `normalizeKeyword` y `commentMatches` (puras), `decideCommentReply` (decide responder, saltar y por qué), `classifyDmQuestion` (puerto de IA con salida cerrada), `answerFromListing` (plantillas con los datos de `publicListingView`), `handleInstagramEvent` (el caso de uso que recibe un comentario o un mensaje ya normalizado), `setKeywordTrigger`, `setAccountReplies`, `returnConversation`; permisos nuevos en la tabla de core.
+- `packages/db`: tablas nuevas (7.4.3), repositorios y purga con el corredor (ADR-0035).
+- `packages/publishers` (o un paquete hermano, a decidir en T10 sin dependencia nueva): adaptador `InstagramMessaging` detrás de un puerto de core: `privateReply(commentId, text)`, `sendMessage(igsid, text)`, `listRecentComments(mediaId, since)`, `listConversations(since)`, `subscribeAccount(fields)`. Pruebas con msw.
+- `packages/llm`: el prompt corto de clasificación (`DM_INTENT_PROMPT_VERSION`), con el proveedor `fake` para pruebas y evaluaciones.
+- `apps/api`: `GET /webhooks/instagram` (verificación) y `POST /webhooks/instagram` (avisos), públicas en `ROUTE_ACCESS`; rutas con sesión para palabras clave, mensajes y conversaciones.
+- `apps/worker`: jobs `ig.event` (procesa un aviso guardado) y `ig.poll` (consulta de respaldo, cada 2 minutos, solo cuentas con respuestas encendidas).
+- `apps/cli` y `apps/web`: comandos, bloque en la propiedad, lista de mensajes y la clase «Mensajes para ti» en la agenda.
+
+#### 7.4.2 Contratos
+- `GET /webhooks/instagram?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…` → `200` con el `challenge` en texto si el token coincide con `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`; si no, `403`.
+- `POST /webhooks/instagram` (cuerpo crudo, hasta 1 MB) → verifica `X-Hub-Signature-256` con HMAC-SHA256 y comparación de tiempo constante; firma mala o ausente, `401` sin leer nada. Con firma buena responde **`200` siempre** (también con una cuenta desconocida, que se descarta), guarda cada comentario o mensaje como evento entrante (idempotente por su id de Meta) y encola `ig.event`. Nunca llama a Meta ni a la IA dentro del pedido. Límite de pedidos propio, aparte del de las páginas públicas.
+- `PUT /listings/:id/instagram-keyword` `{ keyword, accountId, mediaExternalId?|null, replyText?, enabled }` → la palabra con su vista previa del mensaje. Permiso `listings.manage`. Exige que la propiedad tenga la página encendida para encender la palabra (`LISTING_PAGE_REQUIRED`); una palabra ya usada en la misma cuenta y el mismo alcance da `IG_KEYWORD_TAKEN`.
+- `GET /listings/:id/instagram-keyword` → la palabra, su estado y los conteos (respondidos, saltados, simulados).
+- `PUT /accounts/:id/replies` `{ enabled, dailyCap? }` → solo el administrador; encender exige una cuenta de Instagram en modo API, de un corredor propio, con los permisos nuevos en el token (`IG_SCOPE_MISSING` si no).
+- `GET /brokers/:id/instagram/messages?day=AAAA-MM-DD&status=` y `GET /brokers/:id/instagram/conversations?state=human` (sesión, alcance de ADR-0022): el registro y las conversaciones que esperan al corredor. Sin el texto entrante en la lista; el detalle lo muestra descifrado solo a quien tiene el permiso.
+- `POST /instagram/conversations/:id/return` → la conversación vuelve a respuestas automáticas.
+- `POST /brokers/:id/instagram/simulate` `{ kind: comment|dm, text, mediaExternalId? }` → solo con la marca en simulación (si está en vivo, `PUBLISH_MODE_MISMATCH`): inyecta un evento inventado y recorre el flujo completo, para probar y para la demo.
+- **CLI:** `listing keyword <id_propiedad> <PALABRA>|ninguna [--account <id>] [--media <id|permalink>] [--text-file <archivo>] [--on|--off]`; `accounts replies <id> on|off [--cap N]` (administrador; pregunta siempre); `ig messages [--broker] [--day] [--json]`; `ig conversations [--broker]` y `ig return <id_conversación>`; `ig simulate --broker <slug> comment|dm "<texto>"`; `accounts connect instagram --broker <slug> --respuestas` (pide los permisos nuevos).
+
+#### 7.4.3 Datos (migración aditiva)
+- **`ig_keyword_triggers`:** `id`, `broker_id`, `account_id` (la cuenta de Instagram), `listing_id`, `keyword` (normalizada: minúsculas, sin tildes, 2 a 30 letras o números, una palabra), `media_external_id` (null = todos los posts de la cuenta), `reply_text` (plantilla con `{titulo}` y `{enlace}`, hasta 600 caracteres para quedar bajo los 1000 bytes; null = la de por defecto), `enabled` (por defecto `false`), fechas. Único `(account_id, keyword, coalesce(media_external_id, ''))`.
+- **`ig_conversations`:** `id`, `broker_id`, `account_id`, `igsid_hash` (sha256 con una sal del servidor, para buscar sin guardar el id en claro), `igsid_encrypted` y `username_encrypted` (cifrados como los leads, con el id de la fila como dato asociado), `lead_id`, `listing_id` (la propiedad de la que se está hablando), `state` (`auto`, `human`), `human_since`, `last_inbound_at` (para la ventana de 24 h), `auto_replies_today`, fechas. Único `(account_id, igsid_hash)`.
+- **`ig_messages`:** el registro. `id`, `broker_id`, `account_id`, `conversation_id`, `direction` (`in`, `out`), `kind` (`comment`, `dm`, `private_reply`, `dm_reply`, `handoff`), `external_id` (id del comentario o `mid` de Meta; único por cuenta y dirección, para no procesar dos veces un aviso repetido o uno que llega por webhook y por consulta), `trigger_id`, `listing_id`, `intent` (la clase de la pregunta), `text_in_encrypted` (lo que escribió la persona, cifrado; se borra a los 90 días), `text_out` (lo que mandó o habría mandado el sistema: no es dato personal), `mode` (`dry_run`, `live`), `status` (`received`, `processed`, `simulated`, `sent`, `skipped`, `failed`, `outcome_unknown`), `skip_reason` (`cap`, `duplicate`, `window_expired`, `comment_too_old`, `page_off`, `trigger_off`, `own_account`, `human_conversation`, `replies_off`), `error_code`, `llm_usage`, fechas.
+- **`platform_accounts`:** `replies_enabled boolean not null default false` y `replies_daily_cap int not null default 30` (1 a 200). Los permisos del token ya se guardan al conectar (se leen de ahí).
+- **`leads`:** sin columnas nuevas; `source = 'instagram'` y el contacto puede ser el nombre de usuario (cambio de regla en core, D11).
+- Todo se borra con el corredor; quitar la app o borrar los datos (ADR-0027) también borra las conversaciones y el texto entrante de esa cuenta.
+
+#### 7.4.4 Decisiones
+- **D7. Instagram Login y la misma app.** Las respuestas usan la app AgentPey y el token de la cuenta ya conectada, con dos permisos más: `instagram_business_manage_comments` (respuesta privada) e `instagram_business_manage_messages` (mensajes y conversaciones). Se piden solo al conectar con `--respuestas` (o la casilla del panel), para no cambiar la conexión de las marcas que no las usan. Con Facebook Login la mensajería de Instagram no está soportada.
+- **D8. Dos entradas, una lógica.** El destino es el webhook (segundos de demora), pero la doc dice que exige la app en Live y acceso avanzado, es decir, App Review. Mientras tanto, el worker **consulta** cada 2 minutos los comentarios de los posts con palabra activa (de los últimos 7 días) y las conversaciones de las cuentas con respuestas encendidas, con acceso estándar. Los dos caminos guardan el mismo evento entrante (idempotente por el id de Meta) y llaman a `handleInstagramEvent`. Cuando los webhooks funcionen, la consulta queda como red de seguridad cada 15 minutos.
+- **D9. Tres llaves y la prueba de entrada.** Un mensaje sale de verdad solo con el servidor en `live`, la marca encendida (`live_enabled`, corredor propio) **y** `replies_enabled` en la cuenta. Con cualquiera apagada queda `simulated` con su texto. Además, como S1 a S6, las respuestas en vivo esperan las pruebas R1 y R2 del operador (`instagram-mensajes.md` §8). Claude no enciende ninguna llave ni corre R0 a R3.
+- **D10. Tope y no insistir.** Por cuenta, como máximo `replies_daily_cap` mensajes automáticos al día de Chile (por defecto 30, muy bajo los 750 por hora de Meta); al llegar, lo demás queda `skipped: cap` y la agenda lo avisa. Por persona: una respuesta privada por palabra cada 30 días y 3 respuestas automáticas por conversación al día. Nada se reintenta solo si pudo haber salido (`sendOnce`, resultado dudoso como en las publicaciones).
+- **D11. El interesado es un lead de F10.** Quien recibe la respuesta privada queda como lead (`source = instagram`, id externo = IGSID, nombre = su usuario, la propiedad de la palabra). Cambia una regla de F10: para `source = instagram`, el contacto puede ser el usuario de Instagram (sin teléfono ni correo), y el consentimiento se anota como `{ basis: 'request', text: 'Comentó <PALABRA> para recibir información', at }`: la persona pidió la información; **no** es permiso para mandarle novedades. La etapa 4 tendrá que pedir ese permiso antes de recontactar. Lo revisa el abogado junto con el aviso de privacidad (pregunta P3).
+- **D12. La IA clasifica; la plantilla responde.** Para un mensaje directo, la IA (el proveedor del corredor, con su tope de gasto) solo elige una clase de una lista cerrada (`price`, `bedrooms`, `bathrooms`, `area`, `parking`, `location`, `availability`, `link`, `greeting`, `other`) y el idioma. La respuesta la arma `answerFromListing` con los datos de `publicListingView` (los mismos de la página pública: nunca `internal_notes`, número de departamento ni dirección sin `show_exact_address`; la disponibilidad es el estado de la propiedad, no el campo `disponibilidad`). Si la clase es `other` o falta el dato, se pasa al corredor. Así no hay datos inventados por construcción. Si la IA falla o se acabó el tope, también se pasa al corredor.
+- **D13. De qué propiedad se habla.** La conversación toma la propiedad de la respuesta privada que la abrió; si la persona escribe primero, la de una palabra clave o un `/p/<nombre>` dentro del mensaje. Sin propiedad, se pasa al corredor (con una sola propiedad con página encendida en la cuenta, se usa esa).
+- **D14. El corredor manda.** Un mensaje escrito a mano desde Instagram en esa conversación (eco que no está en el registro) la pasa a `human` y el sistema se calla 7 días o hasta `ig return`. El aviso de «te paso con…» se manda una sola vez por conversación.
+- **D15. Se dice que es automático.** La primera respuesta automática de cada conversación termina con «(respuesta automática)». Meta lo recomienda y en Chile no hay regla clara (pregunta P4).
+- **D16. El webhook guarda y encola.** La API solo verifica la firma, guarda y encola (como ADR-0033 punto 4); nunca llama a Meta ni a la IA en el pedido, y responde 200 a todo aviso bien firmado para que Meta no reintente 36 horas. Estructural (otra superficie pública que escribe en la base): ADR-0049.
+- **D17. Textos por defecto (español).** Respuesta privada: «¡Hola! Aquí está el recorrido de {titulo}: {enlace} Si tienes preguntas, escríbeme por aquí. (respuesta automática)». Pasar al corredor: «Gracias por escribir. Le paso tu pregunta a {corredor} y te responde pronto.». Precio y demás: una frase con el dato y el enlace. Revisión con `docs/04-formato-publicaciones.md` (precio con formato chileno, sin requisitos discriminatorios).
+
+### 7.5 Tareas (etapa 2)
+
+| Id | Qué | Lote |
+|---|---|---|
+| F13-T07 | Core: `normalizeKeyword`, `commentMatches`, `decideCommentReply` (página encendida, palabra activa, 7 días, una vez por persona y palabra en 30 días, propia cuenta, tope, modo con las tres llaves) y `setKeywordTrigger` con su permiso | 1 |
+| F13-T08 | Core: `classifyDmQuestion` (puerto de IA, salida validada con zod, tope de gasto), `answerFromListing` (plantillas sobre `publicListingView`), pasar al corredor, eco a mano y `handleInstagramEvent`; regla nueva de `receiveLead` para `source = instagram` (D11) | 1 |
+| F13-T09 | Base: `ig_keyword_triggers`, `ig_conversations`, `ig_messages` y las columnas de `platform_accounts` (migración aditiva), repositorios con cifrado y hash del IGSID, borrado del texto entrante a los 90 días, purga con el corredor y con el borrado de datos de Meta | 1 |
+| F13-T10 | Adaptador `InstagramMessaging` (respuesta privada, mensaje, leer comentarios y conversaciones, suscribir la cuenta) con msw; conectar con `--respuestas` pide los dos permisos y guarda los concedidos | 2 |
+| F13-T11 | API: `GET` y `POST /webhooks/instagram` (verificación, firma sobre el cuerpo crudo, 200 rápido, eventos idempotentes, límite propio), públicas en `ROUTE_ACCESS`; rutas de palabra, respuestas de la cuenta, mensajes, conversaciones, devolver y simular | 2 |
+| F13-T12 | Worker: `ig.event` (procesa, manda con `sendOnce`, anota el registro y el gasto de IA) e `ig.poll` (consulta de respaldo cada 2 minutos, solo cuentas encendidas); los dos llegan al mismo caso de uso | 2 |
+| F13-T13 | CLI y panel: `listing keyword`, `accounts replies`, `ig messages|conversations|return|simulate`; bloque «Respuestas en Instagram» en la propiedad (palabra, texto, vista previa, conteos), lista de mensajes por día y la clase «Mensajes para ti» en la agenda y en «Hoy» | 3 |
+| F13-T14 | Docs: `docs/03-plataformas.md`, `docs/08-guia-operador.md` (encender, simular y probar), `docs/11-app-review-meta.md` (textos y guion de video de los dos permisos nuevos), borrador de la página de privacidad (mensajes y comentarios) para el OK del operador | 3 |
+| F13-T15 | Operador: agregar los dos permisos al caso de uso de la app, configurar el webhook (URL y token), reconectar la cuenta con `--respuestas`, suscribirla y hacer R0 a R3 (`instagram-mensajes.md` §8) | 4 (operador) |
+| F13-T16 | Operador: enviar el App Review con `manage_comments` y `manage_messages` (junto con `basic` y `content_publish` si sigue pendiente) y, aprobado, publicar la app (Live) | 4 (operador) |
+| F13-T17 | Piloto: la palabra de la casa de Huelquén en un reel, en vivo con instrucción del operador en el chat | 4 (operador) |
+
+### Hecho cuando (etapa 2)
+- [ ] Un comentario con la palabra (con tildes o mayúsculas distintas) produce **una** respuesta privada con el enlace a `/p/:slug`; el mismo comentario repetido (webhook dos veces, o webhook y consulta) no produce otra.
+- [ ] Con el servidor en `dry-run`, la marca apagada o las respuestas de la cuenta apagadas, el mensaje queda `simulated` con su texto y ninguna prueba llama a Meta (msw, prueba del worker).
+- [ ] Al llegar al tope diario, lo demás queda `skipped: cap`; un comentario de más de 7 días, de la propia cuenta o con la página apagada queda saltado con su motivo.
+- [ ] Quien recibe la respuesta queda como lead `instagram` de la propiedad, con el usuario cifrado; en la base no hay usuario, IGSID ni texto entrante legibles.
+- [ ] Una pregunta de precio, dormitorios o disponibilidad recibe la respuesta con los datos públicos; una que no está en la lista, o sin dato, pasa al corredor con un solo aviso y el sistema se calla en esa conversación; un mensaje a mano del corredor también la calla.
+- [ ] Una prueba muestra que la respuesta nunca trae `internal_notes`, el número de departamento ni la dirección sin `show_exact_address`, aunque la IA devuelva otra cosa.
+- [ ] El webhook rechaza una firma mala (401) sin guardar nada, responde 200 a una cuenta desconocida y la verificación `GET` solo devuelve el `challenge` con el token correcto.
+- [ ] `ig simulate` recorre el flujo completo en simulación (para la demo).
+- [ ] `pnpm check` en verde.
+
+### 7.6 Dependencias y bloqueos del operador
+- **Meta (T15 y T16):** agregar los permisos, el webhook y el App Review. Sin App Review, la etapa funciona por consulta con la cuenta propia (D8), si R1 y R2 confirman que la respuesta privada y el mensaje salen en modo desarrollo.
+- La cuenta de Instagram del piloto **pública y profesional**, conectada por la API (no «a mano») al corredor de las propiedades.
+- La página pública de Huelquén encendida (T06).
+- Las variables `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` y, si R0 dice que firma el secreto de Meta y no el de Instagram, `META_APP_SECRET` en el servidor (las pone el operador; Claude no lee `.env`).
+
+### 7.7 Preguntas abiertas para el operador
+- **P1.** ¿Partimos con la consulta cada 2 minutos y la cuenta propia mientras se tramita el App Review (recomendado), o esperamos los webhooks?
+- **P2.** ¿Qué cuenta responde: `@vicentewoldec` u otra solo para propiedades? ¿Con qué nombre firma «te paso con…»?
+- **P3.** ¿Guardamos como interesado a quien solo comentó (sin teléfono ni correo) con la base «pidió información» (D11)? Lo revisa el abogado con el aviso de privacidad.
+- **P4.** ¿Se dice «(respuesta automática)» en la primera respuesta (D15)?
+- **P5.** ¿Tope de 30 mensajes automáticos al día por cuenta, o otro número?
+- **P6.** ¿Además de la respuesta privada, una respuesta pública corta al comentario («¡te escribí por interno!»)? Fuera de alcance por ahora.
+- **P7.** Cuando algo pasa al corredor, ¿basta con la agenda y «Hoy», o quieres un aviso al teléfono (exige elegir un servicio de correo o mensajería: F10-T06b)?
+
+## 8. Cambios
 - 2026-12-29: borrador inicial. Prototipo a mano de la página de Huelquén publicado como artifact privado para validar el diseño.
 - 2026-12-29: lote 1 (T01 a T03) hecho. Decisiones tomadas al implementar (la opción que expone menos datos):
   - **Pausada también es «no disponible»**, además de borrador, cerrada y archivada: una propiedad pausada no se está ofreciendo.
@@ -109,3 +219,4 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
   - **Ubicación en la página:** sin mapa (ningún proveedor); dice «Ubicación aproximada: comuna, región», el radio si hay zona y que la dirección exacta se entrega al coordinar la visita. Las coordenadas no se muestran (la dirección, solo con `show_exact_address`). **Pregunta para el operador:** la API pública igual entrega el centro redondeado de la zona (contrato del lote 1); si la página no lo usa, se puede quitar de la respuesta hasta que haya un mapa.
   - **«Ya no está disponible»** no dice por qué (pausada, vendida o retirada): «Gracias por tu interés». Una página apagada, inexistente o con un nombre inválido dice «Esta página no existe» y no se reintenta.
   - **Pendiente de mirar a ojo (el operador):** la página a 400 px y en escritorio, en claro y oscuro (criterio de «Hecho cuando»); en este equipo no hay Chromium de Playwright para capturas.
+- 2026-12-30: etapa 2 (respuestas en Instagram) especificada en la sección 7, con la nota `docs/integraciones/instagram-mensajes.md` y ADR-0049 (propuesto). Hallazgo principal: según la doc de Meta, los webhooks de Instagram exigen la app en Live y acceso avanzado (App Review), aunque la cuenta sea propia; por eso la etapa entra también por consulta periódica (D8).
