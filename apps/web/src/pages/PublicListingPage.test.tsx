@@ -89,7 +89,7 @@ async function setup({
         }
       : {}),
   });
-  return { ...h, listing };
+  return { ...h, listing, broker };
 }
 
 describe("página pública /p/:slug (F13-T04)", () => {
@@ -216,7 +216,7 @@ describe("página pública /p/:slug (F13-T04)", () => {
   it("el recorrido 3D propio: un botón que abre el visor recién al tocarlo (F13-T20)", async () => {
     const h = await setup({ extras: false });
     const scene = await h.deps.tourScenes.create({
-      brokerId: h.listing.brokerId,
+      brokerId: h.broker.id,
       listingId: h.listing.id,
       name: "Exterior",
       sortOrder: 0,
@@ -228,7 +228,7 @@ describe("página pública /p/:slug (F13-T04)", () => {
     });
     await h.deps.tourScenes.markReady(scene.id, 100);
     await h.deps.tourScenes.create({
-      brokerId: h.listing.brokerId,
+      brokerId: h.broker.id,
       listingId: h.listing.id,
       name: "Pendiente",
       sortOrder: 1,
