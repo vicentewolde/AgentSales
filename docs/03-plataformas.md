@@ -31,6 +31,8 @@ Resumen de cómo se integra cada canal. Antes de implementar un publisher, el su
 - **Caption:** el texto se guarda sin los hashtags (`contents.body`) y los hashtags aparte (`contents.hashtags`). El publisher envía `instagramCaption(content)` (core), que los suma después de una línea en blanco; enviar solo `body` publicaría sin hashtags. Límites de Meta (verificado 2026-10-04): 2.200 caracteres, 30 hashtags y 20 menciones.
 - **Despublicar (corregido 2026-10-04):** existe `DELETE /{media-id}` en la API de Instagram (novedad del 2025-12-03), pero la referencia de Meta lo limita a **Facebook Login** (host `graph.facebook.com`, permiso `instagram_manage_contents`); con Instagram Login no está documentado. Se asume que no se puede por API y se borra a mano desde la app. No se intentó en F3 (spec F3, D8): las publicaciones de la prueba se borraron a mano. "Cerrar" en Instagram = marcar como no disponible en el sistema y avisar al operador para archivarlo o borrarlo a mano.
 
+- **Respuestas en Instagram (F13 etapa 2, especificada, sin código):** respuesta privada a un comentario con palabra clave y respuestas a mensajes directos. Pide `instagram_business_manage_comments` e `instagram_business_manage_messages`; los webhooks, según la doc, exigen la app en Live y acceso avanzado (App Review), así que se parte consultando cada 2 minutos. Detalle en `docs/integraciones/instagram-mensajes.md`, spec F13 §7 y ADR-0049.
+
 ### Instagram para posts (F9-T13)
 
 Detalle en `docs/integraciones/instagram-contenido-propio.md` §13 y spec F9 §4.6.

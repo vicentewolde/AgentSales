@@ -219,7 +219,7 @@ Spec detallado: `docs/specs/fase-7-varios-corredores.md` (2026-10-16: el operado
 ## F13 · El corredor completo (spec `docs/specs/fase-13-corredor-completo.md`, borrador del 2026-12-29)
 - Lo que ofrecen las cuentas de «agentes de IA para corredores», hecho dentro de AgentSales, en cinco etapas en el orden del operador:
   1. Página pública por propiedad (fotos, ficha, recorrido 3D, vista aérea, ubicación aproximada, WhatsApp). ADR-0047 (propuesto).
-  2. Respuestas en Instagram (comentario con palabra clave → mensaje directo; respuestas a mensajes directos).
+  2. Respuestas en Instagram (comentario con palabra clave → mensaje privado con la página; respuestas a mensajes directos con los datos de la propiedad; lo demás al corredor). Especificada el 2026-12-30 (spec §7), ADR-0049 (propuesto); necesita dos permisos de Meta y, para los webhooks, App Review.
   3. WhatsApp: recepcionista, agendar y recordar visitas.
   4. Interesados y seguimiento, sobre los leads de F10.
   5. Precios de la zona con la lectura de Mercado Libre.
