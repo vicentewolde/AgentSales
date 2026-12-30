@@ -15,6 +15,9 @@ import {
   contents,
   editorialProfiles,
   fieldDefinitions,
+  igConversations,
+  igKeywordTriggers,
+  igMessages,
   importRuns,
   invitations,
   leadEvents,
@@ -200,6 +203,36 @@ async function seedBroker(
     .returning();
   await db.insert(leadEvents).values({ leadId: lead?.id ?? "", kind: "received" });
   await db.insert(leadWebhookKeys).values({ brokerId: b, secretHash: "h".repeat(64) });
+  // F13 etapa 2: una palabra clave, una conversación (con su lead) y un mensaje del registro.
+  const [trigger] = await db
+    .insert(igKeywordTriggers)
+    .values({ brokerId: b, accountId, listingId: l, keyword: "casa" })
+    .returning();
+  const [conversation] = await db
+    .insert(igConversations)
+    .values({
+      brokerId: b,
+      accountId,
+      igsidHash: `hash-${slug}`,
+      igsidEncrypted: "cifrado",
+      leadId: lead?.id ?? null,
+      listingId: l,
+    })
+    .returning();
+  await db.insert(igMessages).values({
+    brokerId: b,
+    accountId,
+    conversationId: conversation?.id ?? null,
+    direction: "in",
+    kind: "comment",
+    origin: "webhook",
+    externalId: `c-${slug}`,
+    triggerId: trigger?.id ?? null,
+    listingId: l,
+    textInEncrypted: "cifrado",
+    status: "received",
+    occurredAt: new Date(),
+  });
   // F12: el registro verificable de la propiedad.
   await db
     .insert(registryRecords)
@@ -474,6 +507,9 @@ describe("BrokerPurgeRepository (PGlite)", () => {
       "lead_events",
       "lead_webhook_keys",
       "leads",
+      "ig_keyword_triggers",
+      "ig_conversations",
+      "ig_messages",
       "editorial_profiles",
       "brand_knowledge",
       "brand_knowledge_examples",
@@ -531,6 +567,9 @@ describe("BrokerPurgeRepository (PGlite)", () => {
       post_uploads: 1,
       post_image_runs: 1,
       post_card_texts: 1,
+      ig_messages: 1,
+      ig_conversations: 1,
+      ig_keyword_triggers: 1,
       registry_records: 1,
       lead_events: 1,
       lead_webhook_keys: 1,

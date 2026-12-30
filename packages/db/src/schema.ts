@@ -10,6 +10,12 @@ import {
   CURRENCIES,
   DEFAULT_LANGUAGE,
   FIELD_TYPES,
+  IG_CONVERSATION_STATES,
+  IG_EVENT_ORIGINS,
+  IG_MESSAGE_DIRECTIONS,
+  IG_MESSAGE_KINDS,
+  IG_MESSAGE_STATUSES,
+  IG_SKIP_REASONS,
   IMPORT_RUN_STATUSES,
   INVITATION_PURPOSES,
   LEAD_SOURCES,
@@ -30,6 +36,7 @@ import {
   POST_UPLOAD_STATUSES,
   PUBLICATION_FORMATS,
   PUBLICATION_STATUSES,
+  PUBLISH_MODES,
   REGISTRY_STATUSES,
   SESSION_CLIENTS,
   TERMINAL_PUBLICATION_STATUSES,
@@ -93,6 +100,14 @@ export const postUploadStatusEnum = pgEnum("post_upload_status", POST_UPLOAD_STA
 // F9.5-T25 (ADR-0038): de dónde sale una imagen de un post y el estado de su pedido.
 export const postImageSourceEnum = pgEnum("post_image_source", POST_IMAGE_SOURCES);
 export const postImageRunStatusEnum = pgEnum("post_image_run_status", POST_IMAGE_RUN_STATUSES);
+// F13 etapa 2 (ADR-0049): las respuestas en Instagram.
+export const igEventOriginEnum = pgEnum("ig_event_origin", IG_EVENT_ORIGINS);
+export const igMessageDirectionEnum = pgEnum("ig_message_direction", IG_MESSAGE_DIRECTIONS);
+export const igMessageKindEnum = pgEnum("ig_message_kind", IG_MESSAGE_KINDS);
+export const igMessageStatusEnum = pgEnum("ig_message_status", IG_MESSAGE_STATUSES);
+export const igSkipReasonEnum = pgEnum("ig_skip_reason", IG_SKIP_REASONS);
+export const igConversationStateEnum = pgEnum("ig_conversation_state", IG_CONVERSATION_STATES);
+export const publishModeEnum = pgEnum("publish_mode", PUBLISH_MODES);
 
 // ── Columnas comunes ─────────────────────────────────────────────────────
 
@@ -314,9 +329,21 @@ export const platformAccounts = pgTable(
     tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }),
     status: platformAccountStatusEnum("status").notNull(),
     meta: jsonb("meta").notNull().default({}),
+    /**
+     * F13 etapa 2 (D9, ADR-0049): la tercera llave de las respuestas en Instagram, su tope diario,
+     * si anota interesados (P3, apagado hasta la revisión legal) y con qué nombre firma (P2). Se
+     * leen con `InstagramReplyRepository`, no en la entidad `PlatformAccount`.
+     */
+    repliesEnabled: boolean("replies_enabled").notNull().default(false),
+    repliesDailyCap: integer("replies_daily_cap").notNull().default(30),
+    repliesLeadsEnabled: boolean("replies_leads_enabled").notNull().default(false),
+    repliesSignature: text("replies_signature"),
     ...timestamps,
   },
-  (t) => [unique().on(t.brokerId, t.platform, t.externalAccountId)],
+  (t) => [
+    unique().on(t.brokerId, t.platform, t.externalAccountId),
+    check("platform_accounts_replies_daily_cap", sql`${t.repliesDailyCap} BETWEEN 1 AND 200`),
+  ],
 );
 
 export const fieldDefinitions = pgTable(
@@ -746,6 +773,130 @@ export const leadWebhookKeys = pgTable("lead_webhook_keys", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Una palabra clave de una propiedad en una cuenta de Instagram (F13 etapa 2, spec §7.4.3): una por
+ * propiedad y cuenta, y la misma palabra no se repite en una cuenta con el mismo alcance.
+ */
+export const igKeywordTriggers = pgTable(
+  "ig_keyword_triggers",
+  {
+    id: id(),
+    brokerId: uuid("broker_id")
+      .notNull()
+      .references(() => brokers.id),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => platformAccounts.id),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id),
+    keyword: text("keyword").notNull(),
+    /** El post o reel; `null`: todos los posts de la cuenta. */
+    mediaExternalId: text("media_external_id"),
+    replyText: text("reply_text"),
+    enabled: boolean("enabled").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("ig_keyword_triggers_listing_account_unique").on(t.listingId, t.accountId),
+    uniqueIndex("ig_keyword_triggers_keyword_unique").on(
+      t.accountId,
+      t.keyword,
+      sql`coalesce(${t.mediaExternalId}, '')`,
+    ),
+    index("ig_keyword_triggers_broker_idx").on(t.brokerId),
+    check("ig_keyword_triggers_keyword_format", sql`${t.keyword} ~ '^[a-z0-9]{2,30}$'`),
+    check(
+      "ig_keyword_triggers_reply_text_len",
+      sql`${t.replyText} IS NULL OR char_length(${t.replyText}) <= 600`,
+    ),
+  ],
+);
+
+/**
+ * Una conversación con una persona en una cuenta (F13 etapa 2): el IGSID se busca por su HMAC con
+ * la sal del servidor; el IGSID y el usuario van cifrados (`SecretBox`, con el id de la fila).
+ */
+export const igConversations = pgTable(
+  "ig_conversations",
+  {
+    id: id(),
+    brokerId: uuid("broker_id")
+      .notNull()
+      .references(() => brokers.id),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => platformAccounts.id),
+    igsidHash: text("igsid_hash").notNull(),
+    igsidEncrypted: text("igsid_encrypted").notNull(),
+    usernameEncrypted: text("username_encrypted"),
+    leadId: uuid("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    listingId: uuid("listing_id").references(() => listings.id, { onDelete: "set null" }),
+    state: igConversationStateEnum("state").notNull().default("auto"),
+    humanSince: timestamp("human_since", { withTimezone: true }),
+    lastInboundAt: timestamp("last_inbound_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("ig_conversations_account_igsid_unique").on(t.accountId, t.igsidHash),
+    index("ig_conversations_broker_state_idx").on(t.brokerId, t.state),
+  ],
+);
+
+/**
+ * El registro de lo que entró y salió por Instagram (F13 etapa 2): idempotente por cuenta,
+ * dirección e id de Meta, y una sola respuesta por evento (`reply_to_id`). El texto entrante va
+ * cifrado y se borra a los 90 días; lo que salió no es dato personal.
+ */
+export const igMessages = pgTable(
+  "ig_messages",
+  {
+    id: id(),
+    brokerId: uuid("broker_id")
+      .notNull()
+      .references(() => brokers.id),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => platformAccounts.id),
+    conversationId: uuid("conversation_id").references(() => igConversations.id, {
+      onDelete: "set null",
+    }),
+    replyToId: uuid("reply_to_id").references((): AnyPgColumn => igMessages.id, {
+      onDelete: "cascade",
+    }),
+    direction: igMessageDirectionEnum("direction").notNull(),
+    kind: igMessageKindEnum("kind").notNull(),
+    origin: igEventOriginEnum("origin"),
+    externalId: text("external_id"),
+    mediaExternalId: text("media_external_id"),
+    triggerId: uuid("trigger_id").references(() => igKeywordTriggers.id, { onDelete: "set null" }),
+    listingId: uuid("listing_id").references(() => listings.id, { onDelete: "set null" }),
+    intent: text("intent"),
+    textInEncrypted: text("text_in_encrypted"),
+    textOut: text("text_out"),
+    mode: publishModeEnum("mode"),
+    status: igMessageStatusEnum("status").notNull(),
+    skipReason: igSkipReasonEnum("skip_reason"),
+    errorCode: text("error_code"),
+    llmUsage: jsonb("llm_usage"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("ig_messages_account_direction_external_unique").on(
+      t.accountId,
+      t.direction,
+      t.externalId,
+    ),
+    uniqueIndex("ig_messages_reply_to_unique").on(t.replyToId),
+    index("ig_messages_broker_created_idx").on(t.brokerId, t.createdAt),
+    index("ig_messages_account_created_idx").on(t.accountId, t.createdAt),
+    index("ig_messages_conversation_idx").on(t.conversationId),
+    index("ig_messages_trigger_idx").on(t.triggerId),
+    index("ig_messages_text_in_idx").on(t.createdAt).where(sql`${t.textInEncrypted} IS NOT NULL`),
+  ],
+);
 
 /**
  * El registro verificable de una propiedad (F12, ADR-0039): uno por propiedad. `payload` guarda lo

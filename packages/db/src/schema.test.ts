@@ -9,6 +9,12 @@ import {
   CONTENT_STATUSES,
   CURRENCIES,
   FIELD_TYPES,
+  IG_CONVERSATION_STATES,
+  IG_EVENT_ORIGINS,
+  IG_MESSAGE_DIRECTIONS,
+  IG_MESSAGE_KINDS,
+  IG_MESSAGE_STATUSES,
+  IG_SKIP_REASONS,
   IMPORT_RUN_STATUSES,
   INVITATION_PURPOSES,
   LEAD_SOURCES,
@@ -29,6 +35,7 @@ import {
   POST_UPLOAD_STATUSES,
   PUBLICATION_FORMATS,
   PUBLICATION_STATUSES,
+  PUBLISH_MODES,
   REGISTRY_STATUSES,
   SESSION_CLIENTS,
   TERMINAL_PUBLICATION_STATUSES,
@@ -74,6 +81,14 @@ const EXPECTED_ENUMS: Record<string, readonly string[]> = {
   // F10-T01 (0023): leads.
   lead_source: LEAD_SOURCES,
   lead_status: LEAD_STATUSES,
+  // F13 etapa 2 (0032): las respuestas en Instagram.
+  ig_event_origin: IG_EVENT_ORIGINS,
+  ig_message_direction: IG_MESSAGE_DIRECTIONS,
+  ig_message_kind: IG_MESSAGE_KINDS,
+  ig_message_status: IG_MESSAGE_STATUSES,
+  ig_skip_reason: IG_SKIP_REASONS,
+  ig_conversation_state: IG_CONVERSATION_STATES,
+  publish_mode: PUBLISH_MODES,
 };
 
 const EXPECTED_TABLES = [
@@ -90,6 +105,10 @@ const EXPECTED_TABLES = [
   // F9-T03 (0015): el perfil editorial de una marca.
   "editorial_profiles",
   "field_definitions",
+  // F13 etapa 2 (0032): las respuestas en Instagram.
+  "ig_conversations",
+  "ig_keyword_triggers",
+  "ig_messages",
   "import_runs",
   "invitations",
   // F10-T01 (0023): los leads con atribución y sus eventos.

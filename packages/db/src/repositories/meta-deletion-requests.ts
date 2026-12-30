@@ -8,6 +8,8 @@ import { and, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import type { SchemaDatabase } from "../client.js";
 import { withDbErrors } from "../errors.js";
 import {
+  igConversations,
+  igMessages,
   metaDeletionRequests,
   platformAccounts,
   publicationEvents,
@@ -32,11 +34,36 @@ const ofInstagramUser = (instagramUserId: string) =>
     eq(platformAccounts.externalAccountId, instagramUserId),
   );
 
+type Tx = Pick<SchemaDatabase, "delete" | "update">;
+
+/**
+ * F13 etapa 2 (ADR-0049 punto 5): quitar la app o borrar los datos también borra las conversaciones
+ * y el registro de mensajes de esas cuentas, y apaga sus respuestas. Las palabras clave quedan (son
+ * la configuración del corredor, sin datos de terceros).
+ */
+async function eraseInstagramMessaging(tx: Tx, accountIds: readonly string[]): Promise<void> {
+  if (accountIds.length === 0) return;
+  await tx.delete(igMessages).where(inArray(igMessages.accountId, [...accountIds]));
+  await tx.delete(igConversations).where(inArray(igConversations.accountId, [...accountIds]));
+  await tx
+    .update(platformAccounts)
+    .set({ repliesEnabled: false })
+    .where(inArray(platformAccounts.id, [...accountIds]));
+}
+
 /** `MetaDeletionRepository` sobre Drizzle (spec F8 §4.11, T17). */
 export function createMetaDeletionRepository(db: SchemaDatabase): MetaDeletionRepository {
   return {
     async deauthorizeInstagramUser(instagramUserId) {
       return withDbErrors(async () => {
+        const accounts = await db
+          .select({ id: platformAccounts.id })
+          .from(platformAccounts)
+          .where(ofInstagramUser(instagramUserId));
+        await eraseInstagramMessaging(
+          db,
+          accounts.map(({ id }) => id),
+        );
         const changed = await db
           .update(platformAccounts)
           .set({ status: "revoked", credentialsEncrypted: null })
@@ -64,6 +91,7 @@ export function createMetaDeletionRepository(db: SchemaDatabase): MetaDeletionRe
             .where(ofInstagramUser(input.instagramUserId))
             .for("update");
           const accountIds = accounts.map(({ id }) => id);
+          await eraseInstagramMessaging(tx, accountIds);
           if (accountIds.length > 0) {
             const erased = await tx
               .update(publications)

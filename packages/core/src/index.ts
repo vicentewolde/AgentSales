@@ -149,6 +149,9 @@ export {
   uploadedMediaFileSchema,
   uploadImportRunInputSchema,
 } from "./import-run.js";
+// F13 etapa 2 (ADR-0049): respuestas en Instagram.
+export * from "./instagram-dm-intent.js";
+export * from "./instagram-replies.js";
 export {
   JOB_NAMES,
   JOB_PAYLOADS,
@@ -220,6 +223,7 @@ export {
   changeLeadStatus,
   csvCell,
   eraseLead,
+  LEAD_CONSENT_BASES,
   LEAD_SOURCES,
   LEAD_STATUS_TEXT,
   LEAD_STATUSES,
@@ -627,6 +631,8 @@ export type {
   InstagramProfile,
   InstagramToken,
 } from "./ports/instagram-auth.js";
+export type * from "./ports/instagram-messaging.js";
+export type * from "./ports/instagram-reply-repository.js";
 export type { EnqueueOptions, JobQueue } from "./ports/job-queue.js";
 export type { LeadFilters, LeadRepository } from "./ports/lead-repository.js";
 export type { LeadWebhookKeyRepository } from "./ports/lead-webhook-key-repository.js";
@@ -1270,6 +1276,8 @@ export {
   ingestMedia,
   listingMediaPath,
 } from "./use-cases/ingest-media.js";
+export * from "./use-cases/instagram-events.js";
+export * from "./use-cases/instagram-keyword.js";
 export * from "./use-cases/knowledge-proposals.js";
 export { setListingMusic } from "./use-cases/listing-music.js";
 export {

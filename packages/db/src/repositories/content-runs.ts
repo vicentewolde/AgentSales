@@ -15,7 +15,15 @@ import {
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { SchemaDatabase } from "../client.js";
 import { isUniqueViolation, withDbErrors } from "../errors.js";
-import { brandKnowledgeRuns, contentRuns, contents, listings, planRuns, posts } from "../schema.js";
+import {
+  brandKnowledgeRuns,
+  contentRuns,
+  contents,
+  igMessages,
+  listings,
+  planRuns,
+  posts,
+} from "../schema.js";
 
 /** Una corrida activa por aviso y, desde F9, por post: los dos dan `CONTENT_RUN_CONFLICT`. */
 const ONE_ACTIVE = ["content_runs_one_active_per_listing", "content_runs_one_active_per_post"];
@@ -333,7 +341,22 @@ export function createContentRunRepository(db: SchemaDatabase): ContentRunReposi
               lt(brandKnowledgeRuns.createdAt, to),
             ),
           );
-        const spend = runSpend.unionAll(planSpend).unionAll(knowledgeSpend).as("spend");
+        // F13 etapa 2 (D12): clasificar los mensajes directos de Instagram también gasta IA.
+        const igSpend = db
+          .select({ brokerId: igMessages.brokerId, llmUsage: igMessages.llmUsage })
+          .from(igMessages)
+          .where(
+            and(
+              isNotNull(igMessages.llmUsage),
+              gte(igMessages.createdAt, from),
+              lt(igMessages.createdAt, to),
+            ),
+          );
+        const spend = runSpend
+          .unionAll(planSpend)
+          .unionAll(knowledgeSpend)
+          .unionAll(igSpend)
+          .as("spend");
         const rows = await db
           .select({
             brokerId: spend.brokerId,

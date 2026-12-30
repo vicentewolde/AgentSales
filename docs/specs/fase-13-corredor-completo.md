@@ -90,7 +90,7 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 
 ## 7. Etapa 2 · Respuestas en Instagram
 
-- **Estado:** borrador del 2026-12-30. Investigación en `docs/integraciones/instagram-mensajes.md`; decisión estructural en ADR-0049 (propuesto).
+- **Estado:** aprobado el 2026-12-30 (el operador respondió P1 a P7, §7.8). Investigación en `docs/integraciones/instagram-mensajes.md`; decisión estructural en ADR-0049 (aceptado).
 - **Tag al cerrar:** el siguiente libre después del de la etapa 1.
 
 ### 7.1 Objetivo
@@ -198,6 +198,15 @@ Que el corredor publique un post o reel con «comenta CASA y te mando el recorri
 - **P6.** ¿Además de la respuesta privada, una respuesta pública corta al comentario («¡te escribí por interno!»)? Fuera de alcance por ahora.
 - **P7.** Cuando algo pasa al corredor, ¿basta con la agenda y «Hoy», o quieres un aviso al teléfono (exige elegir un servicio de correo o mensajería: F10-T06b)?
 
+### 7.8 Decisiones del operador (2026-12-30)
+- **D18 (P1).** Se parte con la **consulta cada 2 minutos** con la cuenta propia, sin esperar el App Review; el webhook firmado queda listo para cuando Meta apruebe.
+- **D19 (P2).** Responde la cuenta de Instagram de la marca `vicentewolde-propiedades` (**@vicentewolde.propiedades**), y «te paso con…» firma **«Vicente»** (`replies_signature` de la cuenta; sin firma, el nombre del corredor).
+- **D20 (P3).** Sí se anota como interesado a quien solo comentó (base «pidió información», sin teléfono ni correo), pero como cambia una regla de F10 queda detrás de un **ajuste por cuenta apagado por defecto** (`replies_leads_enabled`, `accounts replies <id> --leads on`). Antes de encenderlo: **revisión del abogado** (tarea pendiente en `docs/ESTADO.md`). Solo se anota si la respuesta salió de verdad (no en simulación).
+- **D21 (P4).** La primera respuesta automática de cada conversación dice «(respuesta automática)».
+- **D22 (P5).** Tope de **30** mensajes automáticos al día por cuenta (por defecto; de 1 a 200).
+- **D23 (P6).** No se responde en público al comentario.
+- **D24 (P7).** Basta con la agenda (`cli agenda` y el panel); el aviso al teléfono queda fuera de alcance.
+
 ## 8. Cambios
 - 2026-12-29: borrador inicial. Prototipo a mano de la página de Huelquén publicado como artifact privado para validar el diseño.
 - 2026-12-29: lote 1 (T01 a T03) hecho. Decisiones tomadas al implementar (la opción que expone menos datos):
@@ -220,3 +229,14 @@ Que el corredor publique un post o reel con «comenta CASA y te mando el recorri
   - **«Ya no está disponible»** no dice por qué (pausada, vendida o retirada): «Gracias por tu interés». Una página apagada, inexistente o con un nombre inválido dice «Esta página no existe» y no se reintenta.
   - **Pendiente de mirar a ojo (el operador):** la página a 400 px y en escritorio, en claro y oscuro (criterio de «Hecho cuando»); en este equipo no hay Chromium de Playwright para capturas.
 - 2026-12-30: etapa 2 (respuestas en Instagram) especificada en la sección 7, con la nota `docs/integraciones/instagram-mensajes.md` y ADR-0049 (propuesto). Hallazgo principal: según la doc de Meta, los webhooks de Instagram exigen la app en Live y acceso avanzado (App Review), aunque la cuenta sea propia; por eso la etapa entra también por consulta periódica (D8).
+- 2026-12-30: el operador respondió P1 a P7 (§7.8, D18 a D24); ADR-0049 pasa a aceptado. Lote 1 de la etapa 2 (T07 a T09: core y base). Decisiones tomadas al implementar (la opción que expone menos datos):
+  - **Comentarios que no calzan no se guardan:** el ingreso compara con las palabras de la cuenta (también las apagadas, para dejar el salto `trigger_off` en el registro) y descarta lo demás sin escribir.
+  - **El eco** de un mensaje propio se guarda como evento de entrada `echo` (sin su texto). Es del sistema si su `mid` es el de un mensaje enviado o si hubo un envío en esa conversación en los últimos 2 minutos (el eco puede llegar antes de anotar el id); si no, lo escribió el corredor a mano y la conversación pasa a él (D14).
+  - **«Mandar una vez»:** lo que sale se anota antes de llamar a Meta (`sending`, único por evento con `reply_to_id`); si la respuesta se pierde (`IG_UNAVAILABLE`, `IG_ABORTED`, `IG_UNEXPECTED_RESPONSE` o un error que no es de Meta) queda `outcome_unknown`, y un reintento del job que encuentra `sending` lo pasa a `outcome_unknown` sin volver a mandar. Estado nuevo `sending` (no estaba en §7.4.3).
+  - **Motivo nuevo `conversation_cap`:** la cuarta respuesta automática del día en una conversación se salta (antes no tenía motivo). `replies_off` queda para cuentas que no pueden usar las respuestas (a mano, de un cliente o desconocidas); con las respuestas de la cuenta apagadas el mensaje queda simulado, como dice «Hecho cuando».
+  - **Los topes y «una vez por persona y palabra»** cuentan lo `simulated`, `sending`, `sent` y `outcome_unknown` **del mismo modo** (lo simulado no gasta el tope de lo real).
+  - **Sin columna `auto_replies_today`:** se cuenta del registro, desde el inicio del día de Chile.
+  - **Lead:** `external_id` es el HMAC del IGSID (no el IGSID), el nombre es el usuario, y la base es `request` (`leadConsentSchema.basis`, nueva; los leads de antes son `consent`). Solo con el ajuste encendido y la respuesta `sent`.
+  - **El prompt de clasificación** vive en core (`DM_INTENT_PROMPT_VERSION`, como los demás prompts, ADR-0013), no en `packages/llm`; su gasto se anota en el mensaje (`ig_messages.llm_usage`) y entra en el tope del mes del corredor.
+  - **Permisos sin cambios en la tabla:** la palabra pide `listings.manage`; las respuestas de la cuenta, `accounts.manage` (solo el administrador); el registro, las conversaciones y devolver, `leads.manage` (datos de terceros); simular, `listings.manage`.
+  - **Respuestas en DM:** con la propiedad no disponible solo se responde la disponibilidad («ya no está disponible»); un mensaje sin texto (una foto, un audio) pasa al corredor.

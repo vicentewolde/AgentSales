@@ -8,7 +8,12 @@ import { brokerData, harness } from "../../test/harness.js";
 
 afterEach(cleanup);
 
-const CONSENT = { given: true as const, text: "Acepto", at: new Date("2026-11-06T12:00:00Z") };
+const CONSENT = {
+  given: true as const,
+  basis: "consent" as const,
+  text: "Acepto",
+  at: new Date("2026-11-06T12:00:00Z"),
+};
 
 async function setup() {
   const h = harness();

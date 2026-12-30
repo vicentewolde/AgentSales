@@ -7,7 +7,12 @@ import { createTestDatabase, type TestDatabase } from "./pglite.js";
 
 // F10-T01 (ADR-0033): leads cifrados, idempotentes y borrables, sobre PGlite con la migración 0023.
 
-const CONSENT = { given: true as const, text: "Acepto", at: new Date("2026-11-06T12:00:00Z") };
+const CONSENT = {
+  given: true as const,
+  basis: "consent" as const,
+  text: "Acepto",
+  at: new Date("2026-11-06T12:00:00Z"),
+};
 
 describe("LeadRepository (Drizzle sobre PGlite)", () => {
   let testDb: TestDatabase;

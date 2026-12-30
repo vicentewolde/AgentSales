@@ -1,6 +1,6 @@
 # ADR-0049 · Instagram entra por un webhook firmado y por consulta; las respuestas automáticas salen solo de datos públicos
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado (2026-12-30: el operador respondió P1 a P7 del spec F13 §7.7 y pidió implementar la etapa 2)
 - **Fecha:** 2026-12-30
 - **Reemplaza a / Modifica a:** precisa ADR-0033 (punto 6 dejaba fuera el comentario → mensaje directo y la Instagram Messaging API: la etapa 2 de F13 los incorpora para cuentas propias, y ManyChat sigue conviviendo donde ya está) y amplía ADR-0036 (una tercera llave por cuenta para los mensajes)
 
