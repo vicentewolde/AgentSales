@@ -678,6 +678,44 @@ export const media = pgTable(
 );
 
 /**
+ * El recorrido 3D propio de una propiedad (spec F13 §4.5, ADR-0050): cada fila es una vista (un
+ * escaneo SPZ en R2). Aparte de `media` (D18): la preparación, los publicadores y la IA no la ven.
+ * Se borra con el corredor (purga de ADR-0035).
+ */
+export const listingTourScenes = pgTable(
+  "listing_tour_scenes",
+  {
+    id: id(),
+    brokerId: uuid("broker_id")
+      .notNull()
+      .references(() => brokers.id),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id),
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    /** `pending` hasta que la API revisa la cabecera SPZ; `ready` se muestra (`TOUR_SCENE_STATUSES`). */
+    status: text("status").notNull().default("pending"),
+    storagePath: text("storage_path").notNull(),
+    bytes: bigint("bytes", { mode: "number" }).notNull(),
+    /** sha256 del archivo, en hexadecimal (va en la clave de R2). */
+    checksum: text("checksum").notNull(),
+    pointCount: integer("point_count"),
+    /** `{ position: [x, y, z], target: [x, y, z] }` (`tourCameraSchema`, core). */
+    startCamera: jsonb("start_camera"),
+    flip: boolean("flip").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    unique("listing_tour_scenes_storage_path_unique").on(t.storagePath),
+    unique("listing_tour_scenes_listing_checksum_unique").on(t.listingId, t.checksum),
+    index("listing_tour_scenes_listing_order_idx").on(t.listingId, t.sortOrder),
+    check("listing_tour_scenes_status", sql`${t.status} IN ('pending', 'ready')`),
+    check("listing_tour_scenes_name", sql`char_length(${t.name}) BETWEEN 1 AND 40`),
+  ],
+);
+
+/**
  * `WHERE status IN (<activos>)`: una sola corrida activa por aviso.
  * `sql.raw` es seguro aquí: los valores son literales constantes de `core`, nunca entrada externa.
  */

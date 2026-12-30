@@ -24,6 +24,7 @@ import type { ListingPageRepository } from "../ports/listing-page-repository.js"
 import type { ListingRepository } from "../ports/listing-repository.js";
 import type { MediaRepository } from "../ports/media-repository.js";
 import type { MediaStorage } from "../ports/media-storage.js";
+import type { TourSceneRepository } from "../ports/tour-scene-repository.js";
 import { listingSubject } from "../subject.js";
 import type { User } from "../user.js";
 
@@ -233,6 +234,8 @@ export type GetPublicListingDeps = {
   listingPages: Pick<ListingPageRepository, "findBySlug">;
   brokers: Pick<BrokerRepository, "findById">;
   media: Pick<MediaRepository, "listBySubject">;
+  /** El recorrido 3D propio (spec F13 §4.5): solo las vistas listas salen. */
+  tourScenes: Pick<TourSceneRepository, "listByListing">;
   storage: Pick<MediaStorage, "signedReadUrl">;
 };
 
@@ -248,7 +251,8 @@ export const listingPageNotFound = () =>
  * existe, no es válido o la página está apagada (los tres iguales). Si la propiedad no está
  * disponible, `{ available: false }` sin leer medios ni el corredor. Las fotos son las variantes
  * `pi_4x3` (nunca el original, que puede traer datos del archivo), firmadas por `ttlSeconds`; el
- * video aéreo es el original que eligió el corredor.
+ * video aéreo es el original que eligió el corredor; el recorrido 3D, las vistas listas en su orden
+ * (spec F13 §4.5), firmadas igual.
  */
 export async function getPublicListing(
   deps: GetPublicListingDeps,
@@ -262,9 +266,10 @@ export async function getPublicListing(
     return { slug, view: { available: false } };
   }
 
-  const [broker, media] = await Promise.all([
+  const [broker, media, scenes] = await Promise.all([
     deps.brokers.findById(listing.brokerId),
     deps.media.listBySubject(listingSubject(listing.id)),
+    deps.tourScenes.listByListing(listing.id),
   ]);
   const sign = (path: string) => deps.storage.signedReadUrl(path, ttlSeconds);
   const photos = await Promise.all(
@@ -291,6 +296,17 @@ export async function getPublicListing(
       brokerWhatsapp: broker?.whatsapp ?? null,
       photos,
       aerialVideoUrl: aerial === undefined ? null : await sign(aerial.storagePath),
+      tour3d: await Promise.all(
+        scenes
+          .filter((scene) => scene.status === "ready")
+          .map(async (scene) => ({
+            id: scene.id,
+            name: scene.name,
+            url: await sign(scene.storagePath),
+            startCamera: scene.startCamera,
+            flip: scene.flip,
+          })),
+      ),
     }),
   };
 }

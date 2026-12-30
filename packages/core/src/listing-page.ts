@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Currency, ListingStatus, Operation } from "./enums.js";
 import type { Listing } from "./listing.js";
 import { formatListingPrice, formatNumber, formatPrice } from "./price.js";
+import type { TourCamera } from "./tour-scene.js";
 
 // La página pública de una propiedad (spec F13 §2 y §4, ADR-0047): nace apagada, la enciende el
 // corredor, y lo que muestra lo decide `publicListingView`, una función pura que arma la respuesta
@@ -211,6 +212,15 @@ export type PublicListingPhoto = {
   alt: string;
 };
 
+/** Una vista del recorrido 3D propio en la página (spec F13 §4.5): la URL ya firmada. */
+export type PublicTourScene = {
+  id: string;
+  name: string;
+  url: string;
+  startCamera: TourCamera | null;
+  flip: boolean;
+};
+
 /** Lo que entrega `GET /public/listings/:slug` (spec F13 §4.2). */
 export type PublicListing =
   | { available: false }
@@ -228,6 +238,8 @@ export type PublicListing =
       highlights: string | null;
       photos: PublicListingPhoto[];
       tourUrl: string | null;
+      /** El recorrido 3D propio (spec F13 §4.5): las vistas listas, en su orden. */
+      tour3d: PublicTourScene[];
       aerialVideoUrl: string | null;
       area: { lat: number; lng: number; radiusM: number } | null;
       whatsapp: { number: string; text: string } | null;
@@ -242,6 +254,8 @@ export type PublicListingInput = {
   photos: ReadonlyArray<{ url: string; width: number | null; height: number | null }>;
   /** El video aéreo ya firmado, o `null`. */
   aerialVideoUrl: string | null;
+  /** Las vistas listas del recorrido 3D, ya firmadas y en su orden (sin el campo, ninguna). */
+  tour3d?: readonly PublicTourScene[];
 };
 
 /**
@@ -297,6 +311,13 @@ export function publicListingView(input: PublicListingInput): PublicListing {
       alt: `${title}, foto ${index + 1}`,
     })),
     tourUrl: page.tourUrl !== null && isValidTourUrl(page.tourUrl) ? page.tourUrl : null,
+    tour3d: (input.tour3d ?? []).map((scene) => ({
+      id: scene.id,
+      name: scene.name,
+      url: scene.url,
+      startCamera: scene.startCamera,
+      flip: scene.flip,
+    })),
     aerialVideoUrl: input.aerialVideoUrl,
     area,
     whatsapp:
