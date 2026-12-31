@@ -37,7 +37,7 @@ export const IG_POLL_QUEUE: QueuePolicy = {
 
 export const IG_POLL_KEY = "ig.poll";
 
-/** Cada 2 minutos (D18). Cuando funcionen los webhooks, cada 15 (D8). */
+/** Cada 2 minutos (D25). Cuando funcionen los webhooks, cada 15 (D8). */
 export const IG_POLL_SCHEDULE: JobSchedule<"ig.poll"> = {
   cron: "*/2 * * * *",
   tz: "America/Santiago",

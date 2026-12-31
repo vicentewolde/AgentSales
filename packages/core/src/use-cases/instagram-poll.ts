@@ -15,7 +15,7 @@ import {
   ingestInstagramEvents,
 } from "./instagram-events.js";
 
-// La consulta de respaldo (spec F13 §7.4.1, D8 y D18): mientras los webhooks no funcionen (sin App
+// La consulta de respaldo (spec F13 §7.4.1, D8 y D25): mientras los webhooks no funcionen (sin App
 // Review), el worker lee cada 2 minutos los comentarios de los posts con palabra activa y las
 // conversaciones de las cuentas con respuestas encendidas, y los lleva al mismo caso de uso que el
 // webhook. También retoma los eventos que quedaron sin procesar y borra el texto de 90 días.

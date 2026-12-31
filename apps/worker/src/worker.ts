@@ -1017,7 +1017,7 @@ try {
           probe: createIdleProbe({
             pendingJobs: pendingJobsOf(boss.getDb()),
             publications,
-            // F13 etapa 2: con respuestas encendidas, la consulta de Instagram es trabajo (D18).
+            // F13 etapa 2: con respuestas encendidas, la consulta de Instagram es trabajo (D25).
             repliesActive: async () => (await igReplies.listRepliesEnabledAccountIds()).length > 0,
             ...(marketplaceAutomation
               ? { openMarketplaceWindows: () => marketplaceWindows.size() }

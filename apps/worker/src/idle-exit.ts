@@ -25,7 +25,7 @@ export type IdleProbeDeps = {
   /** Formularios de Marketplace abiertos esperando al operador (solo en el Mac). */
   openMarketplaceWindows?: () => number;
   /**
-   * F13 etapa 2 (D18): si alguna cuenta tiene las respuestas de Instagram encendidas. Entonces la
+   * F13 etapa 2 (D25): si alguna cuenta tiene las respuestas de Instagram encendidas. Entonces la
    * consulta de cada 2 minutos es trabajo y el worker no se apaga solo.
    */
   repliesActive?: () => Promise<boolean>;

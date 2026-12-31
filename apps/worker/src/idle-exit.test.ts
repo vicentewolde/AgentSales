@@ -221,7 +221,7 @@ describe("createIdleProbe", () => {
 });
 
 describe("pendingJobsOf", () => {
-  it("con respuestas de Instagram encendidas no se apaga (F13, D18)", async () => {
+  it("con respuestas de Instagram encendidas no se apaga (F13, D25)", async () => {
     const replies = (active: boolean) =>
       createIdleProbe({
         pendingJobs: async () => 0,
