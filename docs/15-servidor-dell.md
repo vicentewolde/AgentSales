@@ -67,6 +67,7 @@ En la raíz del repo del Dell (`~/agentes/AgentSales/.env.dell`; git no lo sube 
 - **`APP_ENCRYPTION_KEY`, idéntica.** Si cambia, los tokens guardados de todas las redes quedan ilegibles y hay que reconectarlo todo.
 - `ANTHROPIC_API_KEY`
 - `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `FACEBOOK_APP_SECRET`
+- `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` (F13 etapa 2, opcional): solo cuando configures el webhook de Instagram; una clave larga (16 caracteres o más) que escribes igual en el panel de Meta (`docs/08-guia-operador.md`, «Respuestas en Instagram», paso 10)
 - `ML_APP_ID`, `ML_CLIENT_SECRET`
 - `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`
 - `X_CLIENT_ID`, `X_CLIENT_SECRET`
