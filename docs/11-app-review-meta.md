@@ -96,3 +96,39 @@ Para grabar de nuevo hace falta otro post sin publicar: pídele a Claude que cre
 - Cambiar los ajustes de la app después de enviar puede reiniciar la revisión.
 - **Las páginas legales todavía dicen «AgentSales» y hablan de corredores de propiedades,** mientras la app en Meta se llama AgentPey. El revisor puede comparar los nombres. Claude puede preparar la actualización de `privacidad`, `terminos` y `eliminacion-de-datos`, pero tú las aprobaste el 2026-10-20 y el cambio va con tu OK.
 - Después de la aprobación, una vez al año toca el **Data Use Checkup**. Si no se hace, Meta puede quitar el acceso.
+
+## 8. Los dos permisos de las respuestas (F13 etapa 2, ADR-0049)
+Para el envío de `instagram_business_manage_comments` e `instagram_business_manage_messages`. Conviene sumarlos al mismo envío de `basic` y `content_publish` si todavía no se manda: cambiar la función de la app después de aprobada obliga a otra revisión. La llamada exitosa de cada permiso en los 30 días previos sale de las pruebas R1 (respuesta privada) y R2 (mensaje) de `docs/08-guia-operador.md` («Respuestas en Instagram», paso 8). Mientras no haya App Review, la cuenta propia funciona por consulta cada 2 minutos.
+
+### 8.1 Qué hace AgentPey con cada permiso
+- **`instagram_business_manage_comments`:** lee los comentarios de los posts de la cuenta y, cuando un comentario contiene la palabra clave que la empresa eligió para una propiedad, le manda a esa persona **un** mensaje privado (respuesta privada) con el enlace a la página de la propiedad. Nunca publica ni borra comentarios.
+- **`instagram_business_manage_messages`:** dentro de las 24 h que abre la persona, responde preguntas simples (precio, dormitorios, superficie, ubicación, disponibilidad) con los datos públicos de la propiedad, y lo demás lo pasa a la empresa, que contesta desde la app de Instagram. Se dice que es una respuesta automática.
+
+### 8.2 Textos para el formulario (en inglés)
+**`instagram_business_manage_comments`**
+> AgentPey helps real-estate businesses answer people interested in a property they posted on their own Instagram account. The business chooses a keyword for a property (for example "HOUSE") and writes in the post "comment HOUSE and we'll send you the tour". We use `instagram_business_manage_comments` to read the comments on the business's own posts and, when a comment contains that keyword, to send that person one private reply with the link to the property's public page. We send at most one private reply per comment, within 7 days, and at most one per person and keyword every 30 days. We never post, hide or delete comments, and we do not store comments that do not contain an active keyword.
+
+**`instagram_business_manage_messages`**
+> When a person replies to that private message (or writes to the business first), we use `instagram_business_manage_messages` to read the conversation and answer simple questions (price, bedrooms, bathrooms, area, parking, location, availability) only with the property's public data, inside the 24-hour messaging window. An AI model only classifies the question into a fixed list; the answer is built from a template with the property's public data, so nothing is invented. Anything else (visits, negotiation, financing) gets one message saying the business will answer, and the automation stops in that conversation until the business returns it. The first automatic message says "(respuesta automática)". There is a daily cap per account. The business answers from the Instagram app.
+
+### 8.3 Instrucciones para el revisor (agregar al §5)
+> **Comments and messages:** the demo brand has a sample property with the keyword **CASA** and its public page turned on. From a second Instagram account, comment "CASA" on a post of the connected account. Within about 2 minutes you receive a private message with the property's link (`instagram_business_manage_comments`). Reply "¿Cuál es el precio?" (What's the price?) and you receive the price with the link; reply "¿Puedo visitarla?" (Can I visit?) and you receive "the business will answer you" (`instagram_business_manage_messages`). In AgentPey, **Mensajes** shows the log and the conversations handed over to the business.
+
+*(Antes de pegarlo: la marca de prueba necesita una propiedad con página encendida, la palabra encendida, la cuenta del revisor conectada con `--respuestas`, sus respuestas encendidas y la marca en vivo durante la revisión; todo eso lo enciendes tú.)*
+
+### 8.4 Guion de los videos
+**`instagram_business_manage_comments` (≈1-2 min)**
+1. En AgentPey, la propiedad de ejemplo con su bloque «Respuestas en Instagram»: palabra CASA encendida y la vista previa del mensaje. *"The business chooses a keyword for a property".*
+2. En el teléfono (o la web) con otra cuenta, comentar «CASA» en el post. *"A person comments the keyword".*
+3. Esperar y mostrar el mensaje privado que llega con el enlace (en Solicitudes si no sigue a la cuenta). *"AgentPey sends one private reply with the property's link (instagram_business_manage_comments)".*
+4. En AgentPey → **Mensajes**, la fila «respuesta privada · enviado». *"The log of what was sent".*
+
+**`instagram_business_manage_messages` (≈1-2 min)**
+1. Desde la otra cuenta, responder «¿Cuál es el precio?» y mostrar la respuesta con el precio y el enlace. *"Simple questions are answered with the property's public data".*
+2. Escribir «¿Puedo visitarla el sábado?» y mostrar «Le paso tu pregunta a Vicente…». *"Anything else is handed over to the business".*
+3. En AgentPey → **Mensajes** → «Mensajes para ti», abrir la conversación y apretar «Volver a automático». *"The business answers from Instagram and can return the conversation to automatic replies (instagram_business_manage_messages)".*
+
+### 8.5 Borrador para la política de privacidad (para tu OK y el del abogado)
+Para sumar a `apps/web/public/legal/privacidad.html` cuando lo apruebes (no está publicado):
+
+> **Comentarios y mensajes de Instagram.** Si una empresa que usa AgentPey activa las respuestas automáticas en su cuenta de Instagram, y tú comentas la palabra que indica uno de sus posts o le escribes por mensaje directo, AgentPey trata por cuenta de esa empresa: tu identificador de Instagram para esa cuenta (guardado cifrado y como un código que no permite recuperarlo), tu nombre de usuario (cifrado), el texto de tu comentario o mensaje (cifrado, y se borra a los 90 días) y lo que se te respondió. Se usan solo para responderte con la información de la propiedad que pediste y para que la empresa te conteste. La IA solo clasifica tu pregunta; no decide nada sobre ti. Las respuestas automáticas lo dicen. Si la empresa lo activa, quedas registrado como interesado en esa propiedad, con la base de que pediste la información; eso no autoriza a mandarte novedades. Puedes pedir que se borren tus datos a la empresa o a vicente@agentpey.com, y se borran también si la empresa quita la app o deja de usar AgentPey.

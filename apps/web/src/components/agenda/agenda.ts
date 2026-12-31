@@ -42,6 +42,11 @@ export const AGENDA_ACTION_TEXT: Readonly<Record<AgendaAction, string>> = {
     "Sin horario, el worker debe estar encendido: enciéndelo (en el servidor, GitHub → Actions → «Encender el worker» → Run workflow; en el Mac, pnpm dev)",
   backup:
     "En el Mac, corre pnpm db:backup en tu terminal; en el servidor lo hace el worker al encenderse y a las 13:00 (el error está en sus logs)",
+  // F13 etapa 2: «Mensajes para ti» de Instagram.
+  reply_instagram:
+    "Respóndele desde la app de Instagram (la ventana de Meta es de 24 h); después, «Volver a automático» en Mensajes",
+  instagram_cap:
+    "La cuenta llegó hoy a su tope de mensajes automáticos: lo demás quedó sin responder (míralo en Mensajes)",
   none: "",
 };
 
@@ -50,6 +55,7 @@ export const AGENDA_KIND_TONE: Readonly<Record<AgendaKind, BadgeTone>> = {
   worker_off: "warning",
   overdue: "danger",
   your_turn: "warning",
+  instagram_messages: "warning",
   did_it_go_out: "warning",
   outcome_unknown: "warning",
   stuck: "warning",
@@ -99,6 +105,7 @@ export function agendaItemPath(item: AgendaItem): string | null {
   if (item.listingId !== null) return `/propiedades/${item.listingId}`;
   if (item.kind === "token_expiring") return "/cuentas";
   if (item.kind === "backup") return "/estado";
+  if (item.kind === "instagram_messages") return "/mensajes";
   return null;
 }
 

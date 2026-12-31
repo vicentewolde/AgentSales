@@ -194,6 +194,8 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   "DELETE /listings/:id/instagram-keyword": "session",
   "GET /accounts/:id/replies": "session",
   "PUT /accounts/:id/replies": "admin",
+  // F13-T15: suscribir la cuenta a los avisos del webhook (habla con Meta; el administrador).
+  "POST /accounts/:id/replies/subscribe": "admin",
   "GET /brokers/:id/instagram/messages": "session",
   "GET /brokers/:id/instagram/conversations": "session",
   "POST /brokers/:id/instagram/simulate": "session",

@@ -1443,6 +1443,8 @@ export const agendaItemSchema = z.object({
   daysLeft: z.number().int().nullable(),
   expired: z.boolean(),
   stale: z.boolean(),
+  /** F13 etapa 2: la conversación de Instagram de `reply_instagram` (un servidor anterior no la trae). */
+  conversationId: z.string().nullable().optional(),
 });
 export const agendaResponseSchema = z.object({ items: z.array(agendaItemSchema) });
 export type AgendaResponse = z.infer<typeof agendaResponseSchema>;

@@ -68,6 +68,10 @@ const CalendarPage = lazy(() =>
 const LeadsPage = lazy(() =>
   import("./pages/LeadsPage.js").then((module) => ({ default: module.LeadsPage })),
 );
+// F13-T13 (ADR-0049): los mensajes de Instagram (para el corredor y el registro del día).
+const MessagesPage = lazy(() =>
+  import("./pages/MessagesPage.js").then((module) => ({ default: module.MessagesPage })),
+);
 // F13-T04 (ADR-0047): la página pública de una propiedad, sin sesión ni marco del panel.
 const PublicListingPage = lazy(() =>
   import("./pages/PublicListingPage.js").then((module) => ({ default: module.PublicListingPage })),
@@ -161,6 +165,7 @@ export const routes: RouteObject[] = [
           { path: "calendario", element: <CalendarPage /> },
           // F10-T06: Leads (`?estado=`).
           { path: "leads", element: <LeadsPage /> },
+          { path: "mensajes", element: <MessagesPage /> },
           // F7-T18: Corredores (el administrador) y Mi marca (el corredor).
           { path: "corredores", element: <BrokersPage /> },
           { path: "corredores/:id", element: <BrokerPage /> },

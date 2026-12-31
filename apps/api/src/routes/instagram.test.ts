@@ -296,3 +296,15 @@ describe("simular, el registro y las conversaciones", () => {
     expect(await res.json()).toMatchObject({ messageId: null });
   });
 });
+
+describe("POST /accounts/:id/replies/subscribe", () => {
+  it("solo el administrador suscribe la cuenta al webhook", async () => {
+    const s = await setup();
+    expect(
+      (await s.broker(`/accounts/${s.account.id}/replies/subscribe`, { method: "POST" })).status,
+    ).toBe(403);
+    expect(
+      (await s.admin(`/accounts/${s.account.id}/replies/subscribe`, { method: "POST" })).status,
+    ).toBe(200);
+  });
+});

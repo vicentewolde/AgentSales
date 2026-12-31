@@ -597,6 +597,42 @@ Debajo de cada publicación fallida, el panel (**Qué hacer:**), `post show`, `p
 | `YOUTUBE_NO_CHANNEL` | Esa cuenta de Google no tiene canal: crea el canal o elige el de la marca al conectar |
 | `TIKTOK_DELETE_UNSUPPORTED` | TikTok no deja borrar por la API: bórralo a mano en la app de TikTok y `publications retire <id>` (sin `--delete`) |
 
+## Respuestas en Instagram (F13 etapa 2, ADR-0049)
+
+Quien comenta la palabra clave de una propiedad (CASA, HUELQUEN) en un post o reel recibe por mensaje privado el enlace de su página pública, y las preguntas por mensaje directo (precio, dormitorios, superficie, ubicación, si sigue disponible) se responden solo con los datos de la página; lo demás pasa a ti con un aviso («Le paso tu pregunta a Vicente») y el sistema se calla en esa conversación 7 días o hasta que la devuelvas. Un mensaje sale de verdad **solo** con tres llaves: el servidor en `live`, la marca encendida y las respuestas de la cuenta encendidas. Con cualquiera apagada se anota lo que se habría mandado, sin mandar nada.
+
+### Lo que haces tú, en orden (Claude no hace ninguno de estos pasos)
+1. **Desplegar** la versión con las respuestas (migración `0033`, aditiva).
+2. **En Meta** (developers.facebook.com → AgentPey → Casos de uso → «Administrar mensajes y contenido en Instagram» → Permisos): agrega `instagram_business_manage_comments` e `instagram_business_manage_messages`.
+3. **En el teléfono, con @vicentewolde.propiedades:** que sea **pública y profesional**, y que tenga encendido *Configuración → Privacidad → Mensajes → Herramientas conectadas → Permitir acceso a los mensajes*. Si no es una cuenta con rol en la app AgentPey-IG, invítala como evaluadora y acepta la invitación.
+4. **Conectar la cuenta al corredor de las propiedades pidiendo los permisos nuevos** (en el navegador donde tienes el panel abierto, acepta todos los permisos):
+   ```bash
+   pnpm -s cli accounts connect instagram --broker vicentewolde-propiedades --respuestas
+   pnpm -s cli accounts            # anota el id de la cuenta de Instagram
+   ```
+5. **La página pública de la propiedad encendida** (Huelquén, F13-T06) y su **palabra clave**, apagada primero para revisar la vista previa y después encendida:
+   ```bash
+   pnpm -s cli listing keyword <id_propiedad> CASA          # guarda la palabra (nace apagada) y muestra la vista previa
+   pnpm -s cli listing keyword <id_propiedad> --on          # la enciende (pregunta antes)
+   ```
+   Con `--media <id_del_post>` vale solo para un post; con `--text-file <archivo>`, un texto propio con `{titulo}` y `{enlace}`.
+6. **Encender las respuestas de la cuenta con tu firma** (con el servidor en simulación nada sale todavía; desde ese momento el worker consulta cada 2 minutos):
+   ```bash
+   pnpm -s cli accounts replies <id_cuenta> on --firma Vicente     # tope por defecto: 30 al día (--cap N)
+   ```
+7. **Probar en simulación:** comenta CASA desde otra cuenta en un post y, a los 2 o 3 minutos, mira `pnpm -s cli ig messages`: debe aparecer la respuesta privada como «simulado». También sin Instagram: `pnpm -s cli ig simulate --broker vicentewolde-propiedades comment "quiero la CASA"` y `… dm "¿cuál es el precio?"` (con la marca en vivo, `ig simulate` se niega).
+8. **R1 y R2 en vivo, con tu instrucción en el chat** (`docs/integraciones/instagram-mensajes.md` §8): el servidor en `live` y `pnpm -s cli brokers live vicentewolde-propiedades on --confirm vicentewolde-propiedades`. **R1:** desde una cuenta que no sigue a @vicentewolde.propiedades, comenta CASA y revisa que el mensaje llegue a Solicitudes con el enlace. **R2:** responde ese mensaje con «¿cuál es el precio?» (debe llegar el precio) y después con algo que no sepa (debe llegar «Le paso tu pregunta a Vicente»). Anota el resultado en la nota y pásaselo a Claude.
+9. **R3, solo si R1 o R2 fallan con un error de permisos:** revisa el interruptor del paso 3.
+10. **El webhook (cuando quieras pasar de minutos a segundos; según Meta exige el App Review):** una clave larga en `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` en el `.env` del servidor (16 caracteres o más) y reinicia la API; en Meta → Casos de uso → Instagram → Webhooks, la URL `https://agentsales.agentpey.com/api/webhooks/instagram` con ese mismo token, y suscribe `comments` y `messages`. Luego `pnpm -s cli accounts replies <id_cuenta> --subscribe`. **R0:** comenta desde otra cuenta y mira si el evento llega (`ig messages` con origen webhook, sin esperar los 2 minutos).
+11. **App Review** de los dos permisos (textos y guion de video en `docs/11-app-review-meta.md` §8) y, aprobado, **Publicar** la app (Live).
+12. **Antes de anotar como interesado a quien comenta** (`accounts replies <id_cuenta> --leads on`): la revisión del abogado junto con el aviso de privacidad (borrador en `docs/11-app-review-meta.md` §8.5).
+
+### El día a día
+- **«Mensajes para ti»** en la agenda (`pnpm -s cli agenda`) y en el panel (**Mensajes** y la portada **Hoy**): las conversaciones que pasaron a ti. Respóndeles desde la app de Instagram (la ventana de Meta es de 24 h) y después devuélvelas a las respuestas automáticas con `pnpm -s cli ig return <id>` o «Volver a automático». Escribirle a mano desde Instagram también la deja contigo 7 días.
+- **El registro del día:** `pnpm -s cli ig messages [--day AAAA-MM-DD]` (lo que llegó y lo que se mandó, sin el texto de la persona) y `pnpm -s cli ig show <id_conversación>` (con lo que escribió: dato personal; se borra a los 90 días).
+- **El tope:** si la cuenta llega a su tope del día, lo demás queda saltado y la agenda lo avisa; se sube con `accounts replies <id> --cap N` (hasta 200).
+- **Apagar todo:** `pnpm -s cli accounts replies <id_cuenta> off` (deja de consultar y de responder) o `listing keyword <id_propiedad> --off`.
+
 ## Restaurar un respaldo de la base
 
 > Esto es para un respaldo de tu Mac. Para uno del servidor (el de R2), sigue `docs/10-despliegue.md`, "Paso 10 · Restaurar un respaldo".

@@ -217,3 +217,20 @@ describe("tracking con posts", () => {
     expect(text).toContain("post [en] programada");
   });
 });
+
+describe("agenda · Mensajes para ti (F13 etapa 2)", () => {
+  it("una conversación de Instagram que pasó a ti da los comandos para verla y devolverla", () => {
+    const commands = agendaCommands(
+      item({
+        kind: "instagram_messages",
+        action: "reply_instagram",
+        postId: null,
+        publicationId: null,
+        platform: "instagram",
+        format: null,
+        conversationId: "conv-1",
+      }),
+    );
+    expect(commands).toContain("agentsales ig return conv-1");
+  });
+});

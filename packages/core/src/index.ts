@@ -1047,6 +1047,7 @@ export {
   type AgendaAccount,
   type AgendaAction,
   type AgendaInput,
+  type AgendaInstagram,
   type AgendaItem,
   type AgendaKind,
   agendaItems,
