@@ -21,6 +21,9 @@ import {
   contents,
   editorialProfiles,
   fieldDefinitions,
+  igConversations,
+  igKeywordTriggers,
+  igMessages,
   importRuns,
   invitations,
   leadEvents,
@@ -353,6 +356,29 @@ export function createBrokerPurgeRepository(db: SchemaDatabase): BrokerPurgeRepo
               .delete(brandCardStyles)
               .where(eq(brandCardStyles.brokerId, brokerId))
               .returning({ brokerId: brandCardStyles.brokerId }),
+          );
+          // 5c. Las respuestas en Instagram (F13 etapa 2): el registro, las conversaciones (cuelgan de
+          // los leads) y las palabras, antes de los leads, las propiedades y las cuentas.
+          note(
+            "ig_messages",
+            await tx
+              .delete(igMessages)
+              .where(eq(igMessages.brokerId, brokerId))
+              .returning({ id: igMessages.id }),
+          );
+          note(
+            "ig_conversations",
+            await tx
+              .delete(igConversations)
+              .where(eq(igConversations.brokerId, brokerId))
+              .returning({ id: igConversations.id }),
+          );
+          note(
+            "ig_keyword_triggers",
+            await tx
+              .delete(igKeywordTriggers)
+              .where(eq(igKeywordTriggers.brokerId, brokerId))
+              .returning({ id: igKeywordTriggers.id }),
           );
           // 5b. Los leads con sus eventos (F10): datos personales de terceros, antes de las propiedades.
           note(

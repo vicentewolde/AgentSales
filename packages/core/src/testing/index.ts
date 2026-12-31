@@ -61,6 +61,10 @@ export {
   type InMemoryListingRepository,
   type StoredListing,
 } from "./import-repositories.js";
+export {
+  createInMemoryInstagramReplyRepository,
+  type InMemoryInstagramReplyRepository,
+} from "./instagram-replies.js";
 export { createInMemoryJobQueue, type EnqueuedJob, type InMemoryJobQueue } from "./job-queue.js";
 export {
   createInMemoryLeadRepository,

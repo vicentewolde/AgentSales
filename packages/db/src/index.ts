@@ -29,6 +29,7 @@ export { createContentRepository } from "./repositories/contents.js";
 export { createEditorialProfileRepository } from "./repositories/editorial-profiles.js";
 export { createFieldDefinitionRepository } from "./repositories/field-definitions.js";
 export { createImportRunRepository } from "./repositories/import-runs.js";
+export { createInstagramReplyRepository } from "./repositories/instagram-replies.js";
 export { createLeadWebhookKeyRepository } from "./repositories/lead-webhook-keys.js";
 export { createLeadRepository } from "./repositories/leads.js";
 export { createListingPageRepository } from "./repositories/listing-pages.js";

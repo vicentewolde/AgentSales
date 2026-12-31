@@ -16,7 +16,12 @@ import {
 // F10-T05: `agentsales leads …` contra la API en proceso. Los leads tienen datos personales:
 // borrar pregunta antes y exportar no pisa un archivo.
 
-const CONSENT = { given: true as const, text: "Acepto", at: new Date("2026-11-06T12:00:00Z") };
+const CONSENT = {
+  given: true as const,
+  basis: "consent" as const,
+  text: "Acepto",
+  at: new Date("2026-11-06T12:00:00Z"),
+};
 
 async function setup(confirmAnswer = true) {
   const h = harness();

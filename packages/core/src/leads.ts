@@ -6,15 +6,28 @@ import type { ListingRepository } from "./ports/listing-repository.js";
 // Leads con atribución (F10, ADR-0033): datos personales de terceros. La corredora es la
 // responsable y AgentSales la encargada; por eso hay consentimiento obligatorio, cifrado y borrado.
 
-export const LEAD_SOURCES = ["manychat", "manual"] as const;
+/**
+ * Desde F13-T08 (D11), `instagram`: quien comentó la palabra clave y recibió la respuesta privada
+ * (su contacto es el usuario de Instagram).
+ */
+export const LEAD_SOURCES = ["manychat", "manual", "instagram"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
 export const LEAD_STATUSES = ["new", "contacted", "visit_scheduled", "won", "lost"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
+/**
+ * La base del dato (F13-T08, D11): `consent`, dijo que sí a que lo contacten (ManyChat, a mano);
+ * `request`, pidió la información (comentó la palabra en Instagram). `request` **no** es permiso
+ * para mandarle novedades: la etapa 4 tendrá que pedirlo antes de recontactar.
+ */
+export const LEAD_CONSENT_BASES = ["consent", "request"] as const;
+
 export const leadConsentSchema = z.object({
-  /** Dijo que sí a que lo contacten. Sin esto el lead no se guarda. */
+  /** Dijo que sí a que lo contacten o pidió la información. Sin esto el lead no se guarda. */
   given: z.literal(true),
+  /** Los leads de antes de F13 no la tienen: son `consent`. */
+  basis: z.enum(LEAD_CONSENT_BASES).default("consent"),
   /** El texto que vio o aceptó (para poder probarlo). */
   text: z.string().max(500).nullable(),
   at: z.coerce.date(),
@@ -35,9 +48,14 @@ export const newLeadSchema = z
     email: z.string().trim().toLowerCase().email().max(200).nullable().default(null),
     consent: leadConsentSchema,
   })
-  .refine((l) => l.phone !== null || l.email !== null, {
-    message: "El lead necesita un teléfono o un correo",
-  });
+  .refine(
+    (l) =>
+      l.phone !== null ||
+      l.email !== null ||
+      // F13-T08 (D11): en Instagram, el contacto es el usuario (sin teléfono ni correo).
+      (l.source === "instagram" && l.name !== null && l.name !== ""),
+    { message: "El lead necesita un teléfono o un correo" },
+  );
 export type NewLead = z.infer<typeof newLeadSchema>;
 export type NewLeadInput = z.input<typeof newLeadSchema>;
 

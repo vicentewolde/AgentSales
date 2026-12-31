@@ -72,6 +72,37 @@ describe("receiveLead", () => {
   });
 });
 
+describe("receiveLead desde Instagram (F13-T08, D11)", () => {
+  it("acepta el usuario como contacto, con la base «pidió información»", async () => {
+    const deps = setup();
+    const { lead } = await receiveLead(deps, {
+      brokerId: "B1",
+      source: "instagram",
+      externalId: "hash-del-igsid",
+      name: "persona.uno",
+      consent: { ...CONSENT, basis: "request", text: "Comentó CASA para recibir información" },
+    });
+    expect(lead.consent.basis).toBe("request");
+    expect(lead.phone).toBeNull();
+  });
+
+  it("sin usuario no se guarda, y otro origen sigue pidiendo teléfono o correo", async () => {
+    const deps = setup();
+    await expect(
+      receiveLead(deps, { brokerId: "B1", source: "instagram", externalId: "h", consent: CONSENT }),
+    ).rejects.toMatchObject({ code: "LEAD_INVALID" });
+    await expect(
+      receiveLead(deps, { ...base, phone: null, name: "Alguien", externalId: "mc-9" }),
+    ).rejects.toMatchObject({ code: "LEAD_INVALID" });
+  });
+
+  it("un lead de antes sin base es «consent»", async () => {
+    const deps = setup();
+    const { lead } = await receiveLead(deps, base);
+    expect(lead.consent.basis).toBe("consent");
+  });
+});
+
 describe("estado y borrado", () => {
   it("solo avanza por las transiciones permitidas", async () => {
     const deps = setup();
