@@ -10,6 +10,7 @@ import * as content from "./commands/content.js";
 import * as doctor from "./commands/doctor/index.js";
 import * as importCommand from "./commands/import.js";
 import * as imports from "./commands/imports.js";
+import * as instagram from "./commands/instagram.js";
 import * as leads from "./commands/leads.js";
 import * as listing from "./commands/listing.js";
 import * as listings from "./commands/listings.js";
@@ -58,6 +59,7 @@ for (const command of [
   users,
   usage,
   leads,
+  instagram,
 ]) {
   command.register(program, ctx);
 }

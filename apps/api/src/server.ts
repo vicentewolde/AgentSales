@@ -81,6 +81,7 @@ import { createLogoNormalizer } from "@agentsales/media/logo";
 import { createTourSceneHeadReader } from "@agentsales/media/splat";
 import {
   createInstagramAuth,
+  createInstagramMessaging,
   createMercadoLibreAuth,
   createMercadoLibreItems,
   MERCADOLIBRE_API_TIMEOUT_MS,
@@ -288,6 +289,7 @@ const app = createApp({
   // webhook de Meta: la firma con la clave de la app de Instagram o la de Meta (cuál firma es la
   // prueba R0), el «Verify Token» y el HMAC del IGSID.
   igReplies: createInstagramReplyRepository(database.db, secretBox),
+  igMessaging: createInstagramMessaging(),
   igWebhook: {
     verifySignature: createWebhookSignatureVerifier([
       env.INSTAGRAM_APP_SECRET,

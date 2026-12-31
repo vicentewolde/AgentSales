@@ -128,6 +128,18 @@ export function agendaCommands(item: Item): string[] {
     case "start_worker":
     case "wait_worker":
       return [...START_WORKER_COMMANDS];
+    // F13 etapa 2: «Mensajes para ti» de Instagram.
+    case "reply_instagram":
+      return [
+        "respóndele desde la app de Instagram (la ventana de Meta es de 24 h)",
+        `agentsales ig show ${item.conversationId ?? "<id>"}`,
+        `agentsales ig return ${item.conversationId ?? "<id>"}`,
+      ];
+    case "instagram_cap":
+      return [
+        `agentsales ig messages --broker ${item.brokerSlug ?? "<slug>"} --status skipped`,
+        `agentsales accounts replies ${item.accountId ?? "<id>"} --cap <n>`,
+      ];
     case "backup":
       // En el servidor (F8-T13) el respaldo va a R2 y lo hace el worker: `pnpm db:backup` del Mac
       // no actualiza su estado.

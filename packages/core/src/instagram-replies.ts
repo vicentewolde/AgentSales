@@ -456,3 +456,41 @@ export type InstagramInboundEvent =
       isEcho: boolean;
       occurredAt: Date;
     };
+
+// ── Textos para la CLI y el panel ───────────────────────────────────────
+
+/** El texto de cada estado del registro. */
+export const IG_STATUS_TEXT: Readonly<Record<IgMessageStatus, string>> = {
+  received: "por procesar",
+  processed: "procesado",
+  skipped: "saltado",
+  simulated: "simulado",
+  sending: "enviándose",
+  sent: "enviado",
+  failed: "falló",
+  outcome_unknown: "no se sabe si salió",
+};
+
+/** Por qué no se respondió, en palabras. */
+export const IG_SKIP_TEXT: Readonly<Record<IgSkipReason, string>> = {
+  cap: "tope diario de la cuenta",
+  conversation_cap: "tope de la conversación (3 al día)",
+  duplicate: "ya se le respondió por esa palabra",
+  window_expired: "pasaron más de 24 h",
+  comment_too_old: "comentario de más de 7 días",
+  page_off: "la página pública está apagada",
+  trigger_off: "la palabra está apagada",
+  own_account: "lo escribió la propia cuenta",
+  human_conversation: "la conversación es tuya",
+  replies_off: "la cuenta no puede responder",
+};
+
+/** Qué es cada fila del registro. */
+export const IG_KIND_TEXT: Readonly<Record<IgMessageKind, string>> = {
+  comment: "comentario",
+  dm: "mensaje",
+  echo: "eco",
+  private_reply: "respuesta privada",
+  dm_reply: "respuesta",
+  handoff: "te paso con…",
+};

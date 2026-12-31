@@ -7,6 +7,7 @@ import { clearAllOneTimeLinks } from "../components/brokers/one-time-link-store.
 import {
   CalendarIcon,
   ChartIcon,
+  ChatIcon,
   CloseIcon,
   HomeIcon,
   InboxIcon,
@@ -62,6 +63,8 @@ export const MENU: readonly MenuItem[] = [
   { label: "Calendario", to: "/calendario", icon: CalendarIcon },
   // F10-T06: las personas que escribieron por un anuncio o por ManyChat.
   { label: "Leads", to: "/leads", icon: InboxIcon },
+  // F13-T13: las conversaciones de Instagram que pasaron a ti y el registro del día.
+  { label: "Mensajes", to: "/mensajes", icon: ChatIcon },
   { label: "Seguimiento", to: "/seguimiento", icon: ChartIcon },
   { label: "Cuentas", to: "/cuentas", icon: LinkIcon },
   { label: "Corredores", to: "/corredores", needs: "brokers.create", icon: UsersIcon },

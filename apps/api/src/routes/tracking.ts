@@ -1,5 +1,6 @@
 import {
   type AccessScope,
+  type AgendaInstagram,
   agendaItems,
   autoPublishApplies,
   type BackupStatus,
@@ -9,7 +10,11 @@ import {
   type ContentRepository,
   calendarDrafts,
   calendarEntries,
+  chileDateOf,
+  chileDateStart,
   connectedPlatforms,
+  conversationIsHuman,
+  type InstagramReplyRepository,
   type Listing,
   type ListingRepository,
   listingIdOf,
@@ -64,8 +69,73 @@ export type TrackingRoutesDeps = {
   workerHeartbeats?: () => Promise<WorkerHeartbeat[]>;
   /** Si el worker se apaga solo y lo enciende el horario (F9.5-T24): cambia qué hacer con `worker_off`. */
   workerScheduled?: boolean;
+  /**
+   * F13 etapa 2: las conversaciones de Instagram que esperan al corredor y los topes alcanzados hoy
+   * («Mensajes para ti» de la agenda). Sin él, la agenda no los informa.
+   */
+  igReplies?: Pick<InstagramReplyRepository, "listConversations" | "listMessages">;
   now?: () => Date;
 };
+
+/** «Mensajes para ti» (F13 etapa 2): por cada corredor con cuentas de Instagram del alcance. */
+async function instagramAgenda(
+  igReplies: NonNullable<TrackingRoutesDeps["igReplies"]>,
+  accounts: ReadonlyArray<{
+    id: string;
+    brokerId: string;
+    platform: string;
+    displayName: string;
+    brokerSlug: string | null;
+  }>,
+  at: Date,
+): Promise<AgendaInstagram> {
+  const instagram = accounts.filter((account) => account.platform === "instagram");
+  const byId = new Map(instagram.map((account) => [account.id, account]));
+  const brokerIds = [...new Set(instagram.map((account) => account.brokerId))];
+  const result: {
+    conversations: AgendaInstagram["conversations"][number][];
+    capped: AgendaInstagram["capped"][number][];
+  } = {
+    conversations: [],
+    capped: [],
+  };
+  const today = chileDateStart(chileDateOf(at));
+  for (const brokerId of brokerIds) {
+    const waiting = await igReplies.listConversations({ brokerId, state: "human" }, 50);
+    for (const conversation of waiting) {
+      if (!conversationIsHuman(conversation, at)) continue;
+      result.conversations.push({
+        id: conversation.id,
+        accountId: conversation.accountId,
+        brokerSlug: byId.get(conversation.accountId)?.brokerSlug ?? null,
+        username: conversation.username,
+        humanSince: conversation.humanSince,
+      });
+    }
+    const skipped = await igReplies.listMessages({ brokerId, from: today, status: "skipped" }, 500);
+    const capped = new Map<string, { skipped: number; at: Date }>();
+    for (const message of skipped) {
+      if (message.skipReason !== "cap") continue;
+      const current = capped.get(message.accountId);
+      capped.set(message.accountId, {
+        skipped: (current?.skipped ?? 0) + 1,
+        at:
+          current === undefined || message.createdAt < current.at ? message.createdAt : current.at,
+      });
+    }
+    for (const [accountId, value] of capped) {
+      const account = byId.get(accountId);
+      if (account === undefined) continue;
+      result.capped.push({
+        accountId,
+        displayName: account.displayName,
+        brokerSlug: account.brokerSlug,
+        ...value,
+      });
+    }
+  }
+  return result;
+}
 
 /**
  * El alcance del pedido (spec F7 §4.4): el de un corredor (`?broker`, el administrador) o todo lo
@@ -205,6 +275,9 @@ export function trackingRoutes(deps: TrackingRoutesDeps) {
           pendingReviews: await pendingReviews(deps, listings, brokers),
           ...(backup === undefined ? {} : { backup }),
           ...(worker === undefined ? {} : { worker }),
+          ...(deps.igReplies === undefined
+            ? {}
+            : { instagram: await instagramAgenda(deps.igReplies, accounts, at) }),
           now: at,
         }),
       };

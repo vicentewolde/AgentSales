@@ -5,6 +5,7 @@ import { ApiError } from "../api/client.js";
 import { ContentSection } from "../components/content/ContentSection.js";
 import { ErrorAlert } from "../components/ErrorAlert.js";
 import { ListingActions } from "../components/listing/ListingActions.js";
+import { ListingInstagramSection } from "../components/listing/ListingInstagramSection.js";
 import { ListingPageSection } from "../components/listing/ListingPageSection.js";
 import { StatusBadge } from "../components/StatusBadge.js";
 import { HomeIllustration } from "../components/ui/illustrations.js";
@@ -242,6 +243,8 @@ function DetailView({ detail }: { detail: Detail }) {
           .filter((item) => item.kind === "video")
           .map((item) => ({ id: item.id, durationS: item.durationS }))}
       />
+
+      <ListingInstagramSection listingId={listing.id} />
 
       <ContentSection
         listingId={listing.id}

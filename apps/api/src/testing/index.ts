@@ -576,6 +576,8 @@ export function testDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     },
     // F13 etapa 2: las respuestas en Instagram en memoria; la firma y el token, de prueba.
     igReplies: createInMemoryInstagramReplyRepository(),
+    // Suscribir al webhook no llama a Meta en las pruebas.
+    igMessaging: { subscribeAccount: async () => {} },
     igWebhook: {
       verifySignature: createWebhookSignatureVerifier([TEST_INSTAGRAM_APP_SECRET]),
       verifyToken: (presented) => verifyTokenMatches(TEST_INSTAGRAM_VERIFY_TOKEN, presented),

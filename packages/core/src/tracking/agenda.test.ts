@@ -155,10 +155,15 @@ describe("agendaItems", () => {
       expired: false,
     });
     expect(items.find((item) => item.kind === "manual_task")?.externalRef).toBe("L2");
-    // Es el orden declarado (sin el estado del worker no hay `worker_off`; «¿Salió?» tiene su caso).
+    // Es el orden declarado (sin el estado del worker no hay `worker_off`; «¿Salió?» y los mensajes
+    // de Instagram tienen su caso).
     expect([...new Set(items.map((item) => item.kind))]).toEqual(
       AGENDA_KINDS.filter(
-        (kind) => kind !== "approved_waiting" && kind !== "worker_off" && kind !== "did_it_go_out",
+        (kind) =>
+          kind !== "approved_waiting" &&
+          kind !== "worker_off" &&
+          kind !== "did_it_go_out" &&
+          kind !== "instagram_messages",
       ),
     );
   });

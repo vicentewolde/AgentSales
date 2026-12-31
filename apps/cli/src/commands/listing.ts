@@ -23,6 +23,7 @@ import type { Command } from "commander";
 import { type ApiClient, unwrap } from "../api-client.js";
 import { type CliContext, exitWith, type Terminal } from "../context.js";
 import { CliError, formatBytes, guarded, type Io } from "../output.js";
+import { registerListingKeyword } from "./instagram.js";
 import { type ListingTourOptions, runListingTour } from "./listing-tour.js";
 import { publicationName } from "./publication-view.js";
 import {
@@ -445,6 +446,8 @@ export function register(program: Command, ctx: CliContext): void {
           ),
         ),
     );
+  // F13 etapa 2: la palabra clave de Instagram de la propiedad.
+  registerListingKeyword(listing, ctx);
   listing
     .command("tour")
     .description(

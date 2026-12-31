@@ -33,6 +33,9 @@ import { accountTokenExpiry } from "./token-expiry.js";
  *   estado del worker (`AgendaInput.worker`);
  * - `overdue`: programada que no salió (más de 12 h de atraso);
  * - `your_turn`: recordatorio de Marketplace con la hora vencida ("te toca");
+ * - `instagram_messages` («Mensajes para ti», F13 etapa 2, D31): una conversación de Instagram que
+ *   pasó al corredor (responderle desde la app; la ventana de Meta es de 24 h), o una cuenta que llegó
+ *   hoy a su tope de mensajes automáticos (lo demás quedó sin responder);
  * - `did_it_go_out` («¿Salió?», F9.7 B10): una publicación de un post en una cuenta **a mano**
  *   (aprobada, programada o lista para publicar a mano) cuya hora pasó hace más de 12 h: el operador
  *   dice «Ya lo publiqué» (con o sin enlace) o «No salió». Nunca lo ya confirmado ni las redes por API;
@@ -61,6 +64,7 @@ export const AGENDA_KINDS = [
   "worker_off",
   "overdue",
   "your_turn",
+  "instagram_messages",
   "did_it_go_out",
   "outcome_unknown",
   "stuck",
@@ -101,6 +105,10 @@ export const AGENDA_ACTIONS = [
   /** `worker_off` con horario: sale en la próxima revisión, que lo enciende (o encenderlo ya). */
   "wait_worker",
   "backup",
+  /** F13 etapa 2: una conversación de Instagram espera al corredor (responder desde la app). */
+  "reply_instagram",
+  /** F13 etapa 2: la cuenta llegó hoy a su tope de mensajes automáticos. */
+  "instagram_cap",
   "none",
 ] as const;
 export type AgendaAction = (typeof AGENDA_ACTIONS)[number];
@@ -148,6 +156,28 @@ export type AgendaItem = {
   expired: boolean;
   /** El respaldo tiene más de 8 días, o no hay ninguno. */
   stale: boolean;
+  /** F13 etapa 2: la conversación de Instagram de `reply_instagram`; sin el campo, ninguna. */
+  conversationId?: string | null;
+};
+
+/** Lo de Instagram que entra a la agenda (F13 etapa 2): lo arma la API. */
+export type AgendaInstagram = {
+  /** Las conversaciones que esperan al corredor (`state = human`, dentro de los 7 días). */
+  conversations: ReadonlyArray<{
+    id: string;
+    accountId: string;
+    brokerSlug: string | null;
+    username: string | null;
+    humanSince: Date | null;
+  }>;
+  /** Las cuentas que hoy saltaron algo por su tope diario (`skipped: cap`). */
+  capped: ReadonlyArray<{
+    accountId: string;
+    displayName: string;
+    brokerSlug: string | null;
+    skipped: number;
+    at: Date;
+  }>;
 };
 
 /**
@@ -209,6 +239,8 @@ export type AgendaInput = {
    * por ejemplo a un corredor) o `null` (no se supo): sin `worker_off`.
    */
   worker?: (Pick<WorkerStatus, "running"> & { scheduled?: boolean }) | null;
+  /** F13 etapa 2: las conversaciones de Instagram para el corredor y los topes alcanzados. */
+  instagram?: AgendaInstagram;
   now: Date;
 };
 
@@ -328,6 +360,33 @@ export function agendaItems(input: AgendaInput): AgendaItem[] {
       at: expiry.expiresAt,
       daysLeft: expiry.daysLeft,
       expired: expiry.expired,
+    });
+  }
+  for (const conversation of input.instagram?.conversations ?? []) {
+    items.push({
+      ...NOT_A_PUBLICATION,
+      kind: "instagram_messages",
+      action: "reply_instagram",
+      title: conversation.username === null ? "(sin usuario)" : `@${conversation.username}`,
+      accountId: conversation.accountId,
+      brokerSlug: conversation.brokerSlug,
+      platform: "instagram",
+      at: conversation.humanSince,
+      conversationId: conversation.id,
+    });
+  }
+  for (const capped of input.instagram?.capped ?? []) {
+    items.push({
+      ...NOT_A_PUBLICATION,
+      kind: "instagram_messages",
+      action: "instagram_cap",
+      title: capped.displayName,
+      accountId: capped.accountId,
+      brokerSlug: capped.brokerSlug,
+      platform: "instagram",
+      at: capped.at,
+      code: "cap",
+      daysLeft: null,
     });
   }
   if (input.backup !== undefined) {

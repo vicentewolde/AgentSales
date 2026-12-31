@@ -1,5 +1,6 @@
 import {
   AppError,
+  accessTokenOf,
   assertCan,
   type BrokerRepository,
   chileDateOf,
@@ -9,6 +10,7 @@ import {
   type IgConversation,
   type IgMessage,
   type InstagramInboundEvent,
+  type InstagramMessaging,
   type InstagramReplyRepository,
   ingestInstagramEvents,
   isManualAccount,
@@ -57,13 +59,15 @@ export type InstagramRoutesDeps = {
   igReplies: InstagramReplyRepository;
   listings: Pick<ListingRepository, "get">;
   listingPages: Pick<ListingPageRepository, "get">;
-  platformAccounts: Pick<PlatformAccountRepository, "get" | "listByBroker">;
+  platformAccounts: Pick<PlatformAccountRepository, "get" | "listByBroker" | "getCredentials">;
   brokers: Pick<BrokerRepository, "findById">;
   queue: JobQueue;
   /** El modo del servidor: `ig simulate` se niega si la marca está en vivo (ADR-0036). */
   publishMode: PublishMode;
   /** El origen del panel (el primero de `allowedOrigins`): arma el enlace de la página pública. */
   access: Pick<ApiAccess, "allowedOrigins">;
+  /** Suscribir la cuenta a los avisos del webhook (T15; lo pide el administrador, nunca Claude). */
+  igMessaging: Pick<InstagramMessaging, "subscribeAccount">;
   igWebhook: {
     /** `X-Hub-Signature-256` sobre el cuerpo crudo (`createWebhookSignatureVerifier`). */
     verifySignature: (rawBody: Uint8Array, header: string | undefined) => boolean;
@@ -232,24 +236,45 @@ export function accountRepliesRoutes(deps: InstagramRoutesDeps) {
     }
     return { ...settings, missingScopes: missingReplyScopes(account) };
   };
-  return new Hono<AppEnv>()
-    .get("/:id/replies", validated("param", idParamSchema), async (c) => {
-      const accountId = c.req.valid("param").id;
-      const account = await deps.platformAccounts.get(accountId);
-      if (account === null) throw new AppError("ACCOUNT_NOT_FOUND", "No existe la cuenta");
-      assertCan(requireAuth(c).user, "broker.view", account.brokerId);
-      return c.json(await view(accountId), 200);
-    })
-    .put(
-      "/:id/replies",
-      validated("param", idParamSchema),
-      validated("json", accountRepliesBodySchema),
-      async (c) => {
+  return (
+    new Hono<AppEnv>()
+      .get("/:id/replies", validated("param", idParamSchema), async (c) => {
         const accountId = c.req.valid("param").id;
-        await setAccountReplies(deps, requireAuth(c).user, accountId, c.req.valid("json"));
+        const account = await deps.platformAccounts.get(accountId);
+        if (account === null) throw new AppError("ACCOUNT_NOT_FOUND", "No existe la cuenta");
+        assertCan(requireAuth(c).user, "broker.view", account.brokerId);
         return c.json(await view(accountId), 200);
-      },
-    );
+      })
+      // F13-T15: suscribe la cuenta a `comments` y `messages` del webhook (habla con Meta; no publica).
+      .post("/:id/replies/subscribe", validated("param", idParamSchema), async (c) => {
+        const accountId = c.req.valid("param").id;
+        const account = await deps.platformAccounts.get(accountId);
+        if (account === null) throw new AppError("ACCOUNT_NOT_FOUND", "No existe la cuenta");
+        assertCan(requireAuth(c).user, "accounts.manage", account.brokerId);
+        if (account.platform !== "instagram" || isManualAccount(account)) {
+          throw new AppError(
+            "IG_ACCOUNT_INVALID",
+            "Solo una cuenta de Instagram conectada por la API se suscribe al webhook",
+          );
+        }
+        const token = accessTokenOf(await deps.platformAccounts.getCredentials(account.id));
+        await deps.igMessaging.subscribeAccount(token, account.externalAccountId, [
+          "comments",
+          "messages",
+        ]);
+        return c.json(await view(accountId), 200);
+      })
+      .put(
+        "/:id/replies",
+        validated("param", idParamSchema),
+        validated("json", accountRepliesBodySchema),
+        async (c) => {
+          const accountId = c.req.valid("param").id;
+          await setAccountReplies(deps, requireAuth(c).user, accountId, c.req.valid("json"));
+          return c.json(await view(accountId), 200);
+        },
+      )
+  );
 }
 
 /**

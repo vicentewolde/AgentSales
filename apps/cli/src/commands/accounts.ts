@@ -34,6 +34,7 @@ import { ApiCallError, type ApiClient, unwrap } from "../api-client.js";
 import type { Colors } from "../colors.js";
 import { type CliContext, exitWith, type Terminal } from "../context.js";
 import { CliError, formatDateTime, guarded, type Io, renderTable } from "../output.js";
+import { registerAccountReplies } from "./instagram.js";
 import { brokerSlugOf, fetchBrokers, manualConfirmHint } from "./shared.js";
 import { type WaitDeps, waitForRun } from "./wait-run.js";
 
@@ -207,6 +208,8 @@ export type ConnectOptions = {
   manual?: boolean;
   /** Instagram a mano (F9.6): el usuario de la cuenta. */
   handle?: string;
+  /** Instagram por OAuth (F13, D7): pedir también los permisos de comentarios y mensajes. */
+  respuestas?: boolean;
   /** Discord (F9-T14): la URL del webhook por la entrada estándar. */
   webhookStdin?: boolean;
 };
@@ -696,6 +699,12 @@ export function runConnect(deps: AccountsDeps, platform: string, options: Connec
       );
     }
     // Instagram a mano (F9.6, ADR-0041): `--manual --handle <usuario>`, sin el token.
+    if (options.respuestas && (channel !== "instagram" || options.manual || options.tokenStdin)) {
+      throw new CliError(
+        "OPTION_NOT_FOR_PLATFORM",
+        "--respuestas es de Instagram por OAuth (sin --manual ni --token-stdin): accounts connect instagram --broker <slug> --respuestas",
+      );
+    }
     if (channel === "instagram" && options.manual && options.tokenStdin) {
       throw new CliError(
         "OPTION_NOT_FOR_PLATFORM",
@@ -757,8 +766,9 @@ export function runConnect(deps: AccountsDeps, platform: string, options: Connec
           `Copia el token y corre: ${pipeCommand}`,
         );
       }
-      // El host lo decide la API (el de la URI de retorno: la cookie del `state` lo distingue).
-      const url = `${connect.instagram.startUrl}?broker=${encodeURIComponent(broker)}`;
+      // El host lo decide la API (el de la URI de retorno: la cookie del `state` lo distingue). Con
+      // `--respuestas` (F13, D7), también los permisos de comentarios y mensajes.
+      const url = `${connect.instagram.startUrl}?broker=${encodeURIComponent(broker)}${options.respuestas ? "&respuestas=1" : ""}`;
       deps.print(`Abre este enlace para conectar Instagram: ${url}`);
       deps.openUrl(url);
       deps.print(c.dim("→ Al terminar, revisa la cuenta con: agentsales accounts"));
@@ -1202,9 +1212,15 @@ Ejemplos:
       "--webhook-stdin",
       "Discord: lee la URL del webhook del canal desde la entrada estándar (pbpaste | …)",
     )
+    .option(
+      "--respuestas",
+      "Instagram por OAuth: pide también los permisos de comentarios y mensajes (respuestas automáticas, F13)",
+    )
     .action((platform: string, options: ConnectOptions) =>
       exitWith(() => runConnect(deps(), platform, options)),
     );
+  // F13 etapa 2: las respuestas automáticas de Instagram de una cuenta (administrador).
+  registerAccountReplies(accounts, ctx);
   // X (F9-T16): el tope de gasto del mes de una cuenta (administrador).
   accounts
     .command("spend-limit")

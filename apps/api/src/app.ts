@@ -182,6 +182,7 @@ export type AppDeps = {
    */
   igReplies: InstagramRoutesDeps["igReplies"];
   igWebhook: InstagramRoutesDeps["igWebhook"];
+  igMessaging: InstagramRoutesDeps["igMessaging"];
   /** El azar, el hash y la comparación del secreto (`node:crypto`, lo compone `server.ts`). */
   leadSecrets: Pick<LeadWebhookSecretDeps, "randomSecret" | "hash" | "safeEqual">;
   /**
