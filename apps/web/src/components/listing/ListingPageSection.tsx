@@ -6,6 +6,7 @@ import { Badge } from "../ui/Badge.js";
 import { Button } from "../ui/Button.js";
 import { Field, Input, Select } from "../ui/Field.js";
 import { buttonClasses } from "../ui/styles.js";
+import { ListingTourSection } from "./ListingTourSection.js";
 import { parseLatLng } from "./listing-page-format.js";
 
 // F13-T05 (spec F13 §4.2, ADR-0047): el bloque «Página pública» del detalle de una propiedad.
@@ -82,8 +83,8 @@ function PageForm({
         />
       </Field>
       <Field
-        label="Recorrido 3D (enlace)"
-        hint="Matterport u otro, con https://. Se abre en otra pestaña."
+        label="Recorrido 3D externo (enlace)"
+        hint="Matterport u otro, con https://. Se abre en otra pestaña. El propio va más abajo."
       >
         <Input
           type="url"
@@ -300,6 +301,8 @@ export function ListingPageSection({
             saving={save.isPending}
             onSave={(body) => save.mutate(body)}
           />
+
+          <ListingTourSection listingId={listingId} />
         </>
       )}
     </section>

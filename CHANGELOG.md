@@ -5,6 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [Sin publicar]
 
 ### Añadido
+- **Recorrido 3D propio en la página pública** (F13 §4.5, ADR-0050): los escaneos `.spz` de Scaniverse se suben como vistas de la propiedad (panel o `listing tour … add`), con nombre, orden, punto inicial de la cámara y «dar vuelta», y se ven en `/p/<nombre>` con «Ver el recorrido 3D» desde tu dominio, sin servicios externos. El visor (three.js y Spark) se carga solo al tocar el botón. Falta, tuyo: agregar `GET` al CORS del bucket de producción.
 - **La API enciende el worker cuando hay trabajo** (ADR-0044): al encolar algo y antes de cada publicación programada, con la API de Machines de Fly y el secreto nuevo `FLY_WORKER_WAKE_TOKEN`. Así el worker puede volver a apagarse solo sin depender del cron de GitHub, que queda de respaldo. Sin el secreto no cambia nada; lo activas tú (`docs/10-despliegue.md`, «El worker con horario»).
 
 ## [1.6.0] - 2026-10-23 · F9.5 Lista para mostrar, lote 3

@@ -2,6 +2,7 @@ import type { PublicListingResponse } from "@agentsales/api/contracts";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { displayWhatsapp, whatsappLink } from "../components/listing/listing-page-format.js";
+import { TourDialog } from "../components/tour/TourDialog.js";
 import { isPublicPageMissing, usePublicListing } from "../queries/listing-page.js";
 import "./public-listing.css";
 
@@ -159,6 +160,10 @@ function Gallery({ photos }: { photos: readonly Photo[] }) {
 
 function ListingView({ listing }: { listing: Listing }) {
   const [hero] = listing.photos;
+  // El recorrido 3D propio (spec F13 §4.5): el visor se pide recién al tocar el botón (D22).
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourButton = useRef<HTMLButtonElement>(null);
+  const hasOwnTour = listing.tour3d.length > 0;
   const place = [listing.comuna, listing.region].filter(Boolean).join(", ");
   const eyebrow = [listing.operation ? OPERATION_LABEL[listing.operation] : null, place]
     .filter(Boolean)
@@ -223,12 +228,34 @@ function ListingView({ listing }: { listing: Listing }) {
 
       {listing.photos.length > 0 && <Gallery photos={listing.photos} />}
 
-      {(listing.tourUrl !== null || listing.aerialVideoUrl !== null) && (
+      {(hasOwnTour || listing.tourUrl !== null || listing.aerialVideoUrl !== null) && (
         <div className="pp-extras">
+          {hasOwnTour && (
+            <section aria-labelledby="pp-tour3d" className="pp-box">
+              <h2 id="pp-tour3d" className="pp-h2">
+                Recorrido 3D
+              </h2>
+              <p>
+                Recorre la propiedad en 3D desde tu teléfono, como si estuvieras ahí
+                {listing.tour3d.length > 1
+                  ? ` (${listing.tour3d.map((scene) => scene.name).join(", ")})`
+                  : ""}
+                .
+              </p>
+              <button
+                ref={tourButton}
+                type="button"
+                className="pp-btn"
+                onClick={() => setTourOpen(true)}
+              >
+                Ver el recorrido 3D
+              </button>
+            </section>
+          )}
           {listing.tourUrl !== null && (
             <section aria-labelledby="pp-tour" className="pp-box">
               <h2 id="pp-tour" className="pp-h2">
-                Recorrido 3D
+                {hasOwnTour ? "Otro recorrido" : "Recorrido 3D"}
               </h2>
               <p>Recorre la propiedad pieza por pieza desde tu teléfono, sin tener que ir.</p>
               <a
@@ -292,6 +319,17 @@ function ListingView({ listing }: { listing: Listing }) {
             Escribir por WhatsApp
           </a>
         </section>
+      )}
+
+      {tourOpen && (
+        <TourDialog
+          title={listing.title}
+          scenes={listing.tour3d}
+          onClose={() => {
+            setTourOpen(false);
+            tourButton.current?.focus();
+          }}
+        />
       )}
     </main>
   );

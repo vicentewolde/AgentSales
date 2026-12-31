@@ -97,6 +97,7 @@ const EXPECTED_TABLES = [
   // F10-T04 (0024): el secreto del webhook de leads de cada corredor.
   "lead_webhook_keys",
   "leads",
+  "listing_tour_scenes",
   "listings",
   // F8-T15 (0012): el segundo paso de entrar.
   "login_challenges",

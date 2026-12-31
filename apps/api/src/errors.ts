@@ -17,6 +17,11 @@ const INTERNAL_MESSAGE = "Error interno del servidor";
  * entre intentos de un job) son 500; `PUBLICATION_CONFLICT` es 409 por el spec F3 §4.8.
  */
 const CONFLICTS = new Set([
+  // F13 §4.5: el tope de vistas 3D, un objeto que no llegó a R2 (se vuelve a subir) y dos pedidos
+  // del mismo archivo a la vez.
+  "TOUR_SCENES_LIMIT",
+  "TOUR_SCENE_UPLOAD_MISSING",
+  "TOUR_SCENE_CONFLICT",
   // Dos idiomas de un post programados en la misma red a la misma hora.
   "SCHEDULE_SAME_TIME",
   // F10-T05: un estado al que el lead no puede pasar, o un lead ya borrado.
@@ -387,6 +392,8 @@ export function httpStatusFor(code: string): ContentfulStatusCode {
   if (code === "REQUEST_TOO_LARGE" || code === "IMPORT_UPLOAD_TOO_LARGE") return 413;
   // F9-T10: un medio de un post sobre el tope de la carga.
   if (code === "POST_UPLOAD_TOO_LARGE") return 413;
+  // F13 §4.5: un escaneo SPZ de más de 60 MB.
+  if (code === "TOUR_SCENE_TOO_LARGE") return 413;
   if (code === "IMPORT_XLSX_TOO_LARGE") return 413;
   // F7-T14: el logo no es PNG, JPEG ni WebP.
   if (code === "LOGO_INVALID") return 415;

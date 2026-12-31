@@ -32,6 +32,7 @@ export { createImportRunRepository } from "./repositories/import-runs.js";
 export { createLeadWebhookKeyRepository } from "./repositories/lead-webhook-keys.js";
 export { createLeadRepository } from "./repositories/leads.js";
 export { createListingPageRepository } from "./repositories/listing-pages.js";
+export { createTourSceneRepository } from "./repositories/listing-tour-scenes.js";
 export { createListingRepository } from "./repositories/listings.js";
 export { createMediaRepository } from "./repositories/media.js";
 export { createMetaDeletionRepository } from "./repositories/meta-deletion-requests.js";

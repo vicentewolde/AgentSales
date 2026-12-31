@@ -23,6 +23,7 @@ import type { Command } from "commander";
 import { type ApiClient, unwrap } from "../api-client.js";
 import { type CliContext, exitWith, type Terminal } from "../context.js";
 import { CliError, formatBytes, guarded, type Io } from "../output.js";
+import { type ListingTourOptions, runListingTour } from "./listing-tour.js";
 import { publicationName } from "./publication-view.js";
 import {
   fetchBrokers,
@@ -441,6 +442,44 @@ export function register(program: Command, ctx: CliContext): void {
             ref,
             value,
             command.optsWithGlobals<ListingPageOptions>(),
+          ),
+        ),
+    );
+  listing
+    .command("tour")
+    .description(
+      "El recorrido 3D propio (escaneos .spz de Scaniverse): list, add <archivo.spz> --name, edit <id_vista>, order <id_vista…>, remove <id_vista>",
+    )
+    .argument("<propiedad>", "id_propiedad del Excel, o el id del aviso")
+    .argument("[accion]", "list (por defecto), add, edit, order o remove")
+    .argument("[args...]", "el archivo (add), el id de la vista (edit, remove) o los ids en orden")
+    .option("--name <nombre>", "el nombre de la vista («Exterior», «Living»)")
+    .option("--camera <x,y,z>", "dónde parte la cámara (con --target), o ninguna (edit)")
+    .option("--target <x,y,z>", "hacia dónde mira la cámara al partir")
+    .option("--flip", "da vuelta la escena (si quedó cabeza abajo)")
+    .option("--no-flip", "la deja derecha (edit)")
+    .option("--broker <slug>", "corredor, si el id_propiedad está en más de uno")
+    .option("--yes", "no pide confirmación al quitar")
+    .option("--json", "salida en JSON")
+    .action(
+      (
+        ref: string,
+        action: string | undefined,
+        args: string[],
+        _options: ListingTourOptions,
+        command: Command,
+      ) =>
+        exitWith(() =>
+          runListingTour(
+            {
+              ...ctx,
+              client: ctx.api(),
+              sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+            },
+            ref,
+            action,
+            args,
+            command.optsWithGlobals<ListingTourOptions>(),
           ),
         ),
     );

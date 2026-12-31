@@ -24,6 +24,9 @@ export default defineConfig(({ mode }) => {
     // Paquetes internos desde su código fuente (ADR-0010), más las condiciones por defecto de Vite.
     resolve: { conditions: ["@agentsales/source", ...defaultClientConditions] },
     build: {
+      // El visor del recorrido 3D (three.js y Spark con su WebAssembly, F13 §4.5) pesa ~3,2 MB en
+      // su propio trozo, que solo se pide al tocar «Recorrido 3D» (`TourDialog`): no es el panel.
+      chunkSizeWarningLimit: 3500,
       rollupOptions: {
         output: {
           // zod y su configuración sin `eval` (`src/zod-config.ts`, F8-T10) en un mismo trozo: se

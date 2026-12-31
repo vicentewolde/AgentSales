@@ -130,6 +130,27 @@ Una definición del corredor con el mismo `key` **sobrescribe** la global. Únic
 
 Único: `(broker_id, external_ref)`. Ese par es la llave de la **importación idempotente**.
 
+### listing_tour_scenes — vistas del recorrido 3D propio (F13 §4.5, ADR-0050)
+Cada fila es un escaneo *Gaussian splat* en formato SPZ (lo exporta Scaniverse) que la página pública muestra con «Ver el recorrido 3D». Aparte de `media` a propósito (D18): la preparación, los publicadores y la IA no la ven. La lee y escribe `TourSceneRepository`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| broker_id | uuid FK → `brokers` | El dueño de la propiedad |
+| listing_id | uuid FK → `listings` | |
+| name | text | «Exterior», «Living»: 1 a 40 caracteres (`CHECK listing_tour_scenes_name`, y core antes) |
+| sort_order | integer, default 0 | El orden en la página (`PUT /listings/:id/tour/order`) |
+| status | text, default `pending` | `pending` hasta que la API revisa la cabecera SPZ al completar; `ready` se muestra (`CHECK listing_tour_scenes_status`) |
+| storage_path | text, único | `brokers/{broker}/listings/{propiedad}/tour/{sha256}.spz` en R2 |
+| bytes | bigint | Tamaño exacto (la URL prefirmada solo acepta ese largo); hasta 60 MB (`TOUR_SCENE.maxBytes`) |
+| checksum | text | sha256 del archivo (la URL prefirmada lo exige) |
+| point_count | integer null | Los puntos del escaneo, leídos de la cabecera al completar |
+| start_camera | jsonb null | `{ position: [x, y, z], target: [x, y, z] }` (`tourCameraSchema`): dónde parte la cámara; sin él, el origen del escaneo mirando adelante |
+| flip | boolean, default false | Dar vuelta la escena (180° en X) |
+| created_at, updated_at | timestamptz | |
+
+Únicos: `storage_path` y `(listing_id, checksum)` (el mismo archivo en la misma propiedad es la misma vista; `TOUR_SCENE_CONFLICT` en una carrera). Índice `(listing_id, sort_order)`. Hasta 8 vistas por propiedad (core). Se borran con el corredor (purga de ADR-0035; sus archivos caen con el prefijo `brokers/{id}/`).
+
 ### media — fotos, videos y derivados
 | Columna | Tipo | Notas |
 |---|---|---|
@@ -485,6 +506,8 @@ Son **aditivas salvo la `0015`**, que además quita el `NOT NULL` de `listing_id
 **F9.5 (lista para mostrar):** `0019_f95_musica` (T19) agrega `listings.music_track_id` y `posts.music_track_id` (texto nulo): aditiva; la versión anterior no las lee, y volver atrás no pide deshacerla. `0020_f95_en_vivo_por_marca` (T22) agrega `brokers.live_enabled` (ver `brokers`). `0021_f95_imagenes_post` (T25) agrega la tabla `post_image_runs` con sus tipos `post_image_source` y `post_image_run_status`: aditiva; la versión anterior no la lee, y volver atrás no pide deshacerla.
 
 **F13 (página pública, ADR-0047):** `0031_f13_pagina_publica` (T02) agrega a `listings` `page_enabled` (`boolean not null default false`), `page_slug` (único, con su `CHECK` de formato), `page_tour_url`, `page_aerial_media_id` (FK a `media`, `ON DELETE SET NULL`) y `page_area` (jsonb): aditiva; con todo apagado nada cambia, la versión anterior no las lee, y volver atrás no pide deshacerla. Se borran con el corredor (la purga borra sus propiedades).
+
+**F13 (recorrido 3D propio, ADR-0050):** `0032_f13_recorrido_3d` (T18) agrega la tabla `listing_tour_scenes`: aditiva; la versión anterior no la lee, y volver atrás no pide deshacerla.
 
 **F9.8 (YouTube, ADR-0045):** `0030_youtube` suma `youtube` al enum `platform` (`ALTER TYPE … ADD VALUE`): aditiva; la versión anterior no tiene cuentas de YouTube, y volver atrás no pide deshacerla (un valor de enum no se quita).
 

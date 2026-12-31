@@ -147,6 +147,7 @@ export {
   type InMemorySlideTemplates,
   type SlideTemplateCall,
 } from "./slides.js";
+export { createInMemoryTourSceneRepository, syntheticSpzBytes } from "./tour-scenes.js";
 export { createInMemoryUserRepositories, type InMemoryUserRepositories } from "./users.js";
 export {
   createInMemoryWorkerHeartbeatRepository,
