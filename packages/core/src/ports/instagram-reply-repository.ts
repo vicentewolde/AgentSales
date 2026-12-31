@@ -72,6 +72,8 @@ export type IgOutboundCount = {
   statuses: readonly IgMessageStatus[];
   mode?: PublishMode;
   since?: Date;
+  /** Hasta esta fecha (excluida). */
+  until?: Date;
 };
 
 export type IgMessageFilters = {
@@ -157,6 +159,8 @@ export interface InstagramReplyRepository {
     inbound: Partial<Record<IgMessageStatus, number>>;
     outbound: Partial<Record<IgMessageStatus, number>>;
   }>;
+  /** Eventos de entrada que siguen `received` desde antes de `before` (para retomarlos). */
+  listReceivedBefore(before: Date, limit: number): Promise<string[]>;
   /** Borra el texto entrante anterior a `before` (90 días); devuelve cuántos. */
   eraseInboundTextBefore(before: Date): Promise<number>;
 }

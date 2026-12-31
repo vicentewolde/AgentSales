@@ -22,7 +22,7 @@ import {
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { type AppEnv, requireAuth } from "../auth.js";
-import { oauthStartQuerySchema } from "../contracts/index.js";
+import { instagramOAuthStartQuerySchema, oauthStartQuerySchema } from "../contracts/index.js";
 import type { AppLogger } from "../logger.js";
 import { validated } from "../validation.js";
 
@@ -372,8 +372,8 @@ export function oauthRoutes(deps: OAuthDeps) {
 
   return (
     new Hono<AppEnv>()
-      .get("/instagram/start", validated("query", oauthStartQuerySchema), async (c) => {
-        const { broker } = c.req.valid("query");
+      .get("/instagram/start", validated("query", instagramOAuthStartQuerySchema), async (c) => {
+        const { broker, respuestas } = c.req.valid("query");
         if (!deps.instagram.oauthConfigured) {
           return c.redirect(toPanel({ error: "INSTAGRAM_NOT_CONFIGURED" }), 302);
         }
@@ -391,7 +391,12 @@ export function oauthRoutes(deps: OAuthDeps) {
           ...cookieOptions,
           maxAge: OAUTH_STATE_TTL_SECONDS,
         });
-        return c.redirect(deps.instagram.auth.authorizeUrl(state), 302);
+        // F13 etapa 2 (D7): `respuestas=1` pide también comentarios y mensajes; los permisos que la
+        // cuenta conceda se guardan al conectar (`meta.permissions`).
+        return c.redirect(
+          deps.instagram.auth.authorizeUrl(state, { replies: respuestas === "1" }),
+          302,
+        );
       })
       .get("/instagram/callback", async (c) => {
         const cookie = getCookie(c, cookieName);

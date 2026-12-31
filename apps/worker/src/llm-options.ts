@@ -3,6 +3,7 @@ import {
   SAMPLE_CONTENT_DRAFT,
   SAMPLE_KNOWLEDGE_RESPONSE,
   SAMPLE_SOCIAL_DRAFT,
+  sampleDmIntent,
   samplePlanResponse,
 } from "@agentsales/core";
 import type { LlmProviderOptions } from "@agentsales/llm";
@@ -100,5 +101,19 @@ export function knowledgeLlmProviderOptions(
 ): LlmProviderOptions {
   return env.LLM_PROVIDER === "fake"
     ? { provider: "fake", data: SAMPLE_KNOWLEDGE_RESPONSE }
+    : llmProviderOptions(env, baseEnv);
+}
+
+/**
+ * Las opciones del proveedor para clasificar los mensajes de Instagram (`ig.event`, F13-T08): las
+ * mismas que `llmProviderOptions`, salvo con `fake`, que clasifica por palabras del mensaje
+ * (`sampleDmIntent`): así `ig simulate` recorre el flujo completo sin gastar cuota.
+ */
+export function dmIntentLlmProviderOptions(
+  env: LlmEnv,
+  baseEnv: Readonly<Record<string, string | undefined>>,
+): LlmProviderOptions {
+  return env.LLM_PROVIDER === "fake"
+    ? { provider: "fake", data: null, respond: ({ prompt }) => sampleDmIntent(prompt) }
     : llmProviderOptions(env, baseEnv);
 }

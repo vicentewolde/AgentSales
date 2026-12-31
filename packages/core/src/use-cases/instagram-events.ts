@@ -549,12 +549,16 @@ async function handleEcho(ctx: Context): Promise<HandleInstagramResult> {
       ? null
       : await deps.igReplies.findOutboundByExternalId(ctx.account.id, inbound.externalId);
   if (own === null && inbound.conversationId !== null) {
-    const pending = await deps.igReplies.countOutbound({
+    // Un envío del sistema en esa conversación cerca de la hora del eco (por consulta, el eco se ve
+    // minutos después) también es propio: el id del eco puede no ser el que devolvió el envío.
+    const at = inbound.occurredAt.getTime();
+    const nearby = await deps.igReplies.countOutbound({
       conversationId: inbound.conversationId,
       statuses: ["sending", "sent", "outcome_unknown"],
-      since: new Date(ctx.now.getTime() - OWN_ECHO_GRACE_MS),
+      since: new Date(at - OWN_ECHO_GRACE_MS),
+      until: new Date(at + OWN_ECHO_GRACE_MS),
     });
-    if (pending === 0) {
+    if (nearby === 0) {
       await deps.igReplies.updateConversation(inbound.conversationId, {
         state: "human",
         humanSince: ctx.now,

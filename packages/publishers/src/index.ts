@@ -6,6 +6,8 @@ export {
   INSTAGRAM_POLL,
   INSTAGRAM_REEL_THUMB_OFFSET_MS,
   INSTAGRAM_SCOPES,
+  INSTAGRAM_SCOPES_WITH_REPLIES,
+  INSTAGRAM_WEBHOOK_FIELDS,
 } from "./instagram/constants.js";
 export { instagramContainerError } from "./instagram/errors.js";
 export {
@@ -18,6 +20,7 @@ export {
   type InstagramMedia,
   type PublishingLimit,
 } from "./instagram/graph.js";
+export { createInstagramMessaging } from "./instagram/messaging.js";
 export {
   abortableSleep,
   createInstagramPublisher,
@@ -26,6 +29,7 @@ export {
   type InstagramPublishNote,
 } from "./instagram/publisher.js";
 export { validateInstagramInput } from "./instagram/validate.js";
+export { parseInstagramWebhook } from "./instagram/webhook.js";
 export {
   createMercadoLibreAuth,
   type MercadoLibreAuthOptions,

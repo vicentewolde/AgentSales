@@ -111,6 +111,7 @@ export function createInstagramReplyRepository(
       inArray(igMessages.status, [...f.statuses]),
       f.mode === undefined ? undefined : eq(igMessages.mode, f.mode),
       f.since === undefined ? undefined : gte(igMessages.createdAt, f.since),
+      f.until === undefined ? undefined : lt(igMessages.createdAt, f.until),
     );
 
   const tally = (rows: Array<{ status: IgMessageStatus; n: number }>) => {
@@ -554,6 +555,24 @@ export function createInstagramReplyRepository(
           inbound: tally(rows.filter((r) => r.direction === "in")),
           outbound: tally(rows.filter((r) => r.direction === "out")),
         };
+      });
+    },
+
+    listReceivedBefore(before, limit) {
+      return withDbErrors(async () => {
+        const rows = await db
+          .select({ id: igMessages.id })
+          .from(igMessages)
+          .where(
+            and(
+              eq(igMessages.direction, "in"),
+              eq(igMessages.status, "received"),
+              lt(igMessages.createdAt, before),
+            ),
+          )
+          .orderBy(igMessages.createdAt)
+          .limit(limit);
+        return rows.map(({ id }) => id);
       });
     },
 

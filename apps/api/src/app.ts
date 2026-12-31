@@ -65,6 +65,14 @@ import { cardStyleRoutes } from "./routes/card-style.js";
 import { contentRoutes, contentRunRoutes, listingContentRoutes } from "./routes/content.js";
 import { editorialProfileRoutes } from "./routes/editorial-profile.js";
 import { importRoutes } from "./routes/imports.js";
+import {
+  accountRepliesRoutes,
+  brokerInstagramRoutes,
+  type InstagramRoutesDeps,
+  instagramConversationRoutes,
+  instagramWebhookRoutes,
+  listingInstagramRoutes,
+} from "./routes/instagram.js";
 import { brokerLeadRoutes, leadRoutes, leadWebhookRoutes } from "./routes/leads.js";
 import { listingTourRoutes } from "./routes/listing-tour.js";
 import { listingRoutes } from "./routes/listings.js";
@@ -168,6 +176,12 @@ export type AppDeps = {
   leads: LeadRepository;
   /** El hash del secreto del webhook de cada corredor. */
   leadWebhookKeys: LeadWebhookKeyRepository;
+  /**
+   * F13 etapa 2 (ADR-0049): las respuestas en Instagram (palabras, ajustes, conversaciones y
+   * registro) y lo del webhook de Meta (la firma, el «Verify Token» y el HMAC del IGSID).
+   */
+  igReplies: InstagramRoutesDeps["igReplies"];
+  igWebhook: InstagramRoutesDeps["igWebhook"];
   /** El azar, el hash y la comparación del secreto (`node:crypto`, lo compone `server.ts`). */
   leadSecrets: Pick<LeadWebhookSecretDeps, "randomSecret" | "hash" | "safeEqual">;
   /**
@@ -416,6 +430,11 @@ export function createApp(input: AppDeps) {
       async (id) => (await deps.platformAccounts.get(id))?.brokerId ?? null,
       notFound("ACCOUNT_NOT_FOUND", "No existe la cuenta"),
     ),
+    // F13 etapa 2: una conversación de Instagram es del corredor de su cuenta.
+    igConversation: ownedBy(
+      async (id) => (await deps.igReplies.getConversation(id))?.brokerId ?? null,
+      notFound("IG_CONVERSATION_NOT_FOUND", "No existe la conversación"),
+    ),
     // Un plan de ideas es de su marca (F9-T21).
     plan: ownedBy(
       async (id) => (await deps.planRuns.get(id))?.brokerId ?? null,
@@ -457,6 +476,7 @@ export function createApp(input: AppDeps) {
     .use("/leads/:id/*", ownership.lead)
     .use("/accounts/:id/*", ownership.account)
     .use("/brokers/:id/*", ownership.broker)
+    .use("/instagram/conversations/:id/*", ownership.igConversation)
     // El chequeo del proveedor (F8-T11): solo que el proceso responde, sin base ni R2. Así una base
     // despertando no saca la API del balanceo de Fly (`/health` puede tardar hasta 25 s).
     .get("/health/live", (c) => c.json({ status: "ok" as const }, 200))
@@ -507,6 +527,12 @@ export function createApp(input: AppDeps) {
     .route("/brokers", brokerLeadRoutes(deps))
     .route("/leads", leadRoutes(deps))
     .route("/webhooks", leadWebhookRoutes(deps))
+    // F13 etapa 2 (ADR-0049): el webhook de Instagram y las rutas de las respuestas.
+    .route("/webhooks", instagramWebhookRoutes(deps))
+    .route("/listings", listingInstagramRoutes(deps))
+    .route("/accounts", accountRepliesRoutes(deps))
+    .route("/brokers", brokerInstagramRoutes(deps))
+    .route("/instagram", instagramConversationRoutes(deps))
     // F13 (ADR-0047): la página pública de una propiedad, sin sesión y con su límite de pedidos.
     .route("/public", publicListingRoutes(deps))
     .route("/posts", postRoutes(deps))

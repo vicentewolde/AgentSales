@@ -16,7 +16,7 @@ export const IDLE_CHECK_INTERVAL_MS = 60_000;
 export const IDLE_IGNORED_JOBS: readonly JobName[] = BACKGROUND_JOBS;
 
 /** Por qué el worker sigue encendido (para el log), o `null` si no queda nada que hacer. */
-export type IdleReason = "jobs" | "publications" | "marketplace_windows";
+export type IdleReason = "jobs" | "publications" | "marketplace_windows" | "instagram_replies";
 
 export type IdleProbeDeps = {
   /** Jobs activos, o en cola que empiezan dentro del margen (sin `IDLE_IGNORED_JOBS`). */
@@ -24,6 +24,11 @@ export type IdleProbeDeps = {
   publications: Pick<PublicationRepository, "listDue">;
   /** Formularios de Marketplace abiertos esperando al operador (solo en el Mac). */
   openMarketplaceWindows?: () => number;
+  /**
+   * F13 etapa 2 (D25): si alguna cuenta tiene las respuestas de Instagram encendidas. Entonces la
+   * consulta de cada 2 minutos es trabajo y el worker no se apaga solo.
+   */
+  repliesActive?: () => Promise<boolean>;
   now?: () => Date;
 };
 
@@ -40,6 +45,7 @@ export function createIdleProbe(
   return async (aheadMs) => {
     if ((deps.openMarketplaceWindows?.() ?? 0) > 0) return "marketplace_windows";
     if ((await deps.pendingJobs(aheadMs)) > 0) return "jobs";
+    if ((await deps.repliesActive?.()) === true) return "instagram_replies";
     const due = await deps.publications.listDue({ ...dueQuery(now(), aheadMs), limit: 1 });
     return due.length > 0 ? "publications" : null;
   };

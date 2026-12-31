@@ -22,8 +22,11 @@ export type InstagramProfile = {
  * nunca llevan tokens, el secret ni el código.
  */
 export interface InstagramAuth {
-  /** URL de la pantalla de permisos, con los scopes de F3 y el `state` firmado. */
-  authorizeUrl(state: string): string;
+  /**
+   * URL de la pantalla de permisos, con los scopes de F3 y el `state` firmado. Con `replies`
+   * (F13 etapa 2, D7), también los de comentarios y mensajes.
+   */
+  authorizeUrl(state: string, options?: { replies?: boolean }): string;
   /**
    * Canjea el código de la redirección (con o sin el `#_` final, que se quita) por el token corto
    * y este por el largo. El código vale 1 hora y sirve una sola vez.

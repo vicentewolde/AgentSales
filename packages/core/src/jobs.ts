@@ -21,6 +21,8 @@ export const JOB_NAMES = [
   "content.plan",
   "post.image",
   "brand.propose",
+  "ig.event",
+  "ig.poll",
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
@@ -109,6 +111,16 @@ export const JOB_PAYLOADS = {
    * lleva su id. Lo encola `requestKnowledgeProposals`; lo atiende `runKnowledgeProposals`.
    */
   "brand.propose": z.object({ knowledgeRunId: z.uuid() }),
+  /**
+   * Un evento de Instagram guardado (spec F13 §7.4.1, ADR-0049): lo encolan el webhook y
+   * `ig simulate`; lo atiende `handleInstagramEvent`. Lleva solo el id de la fila de `ig_messages`.
+   */
+  "ig.event": z.object({ messageId: z.uuid() }),
+  /**
+   * La consulta de respaldo (D8): su cron de cada 2 minutos lee comentarios y conversaciones de las
+   * cuentas con respuestas encendidas y retoma los eventos que quedaron sin procesar. Sin datos.
+   */
+  "ig.poll": z.object({}),
 } as const satisfies Record<JobName, z.ZodType>;
 
 export type JobPayload<N extends JobName> = z.infer<(typeof JOB_PAYLOADS)[N]>;

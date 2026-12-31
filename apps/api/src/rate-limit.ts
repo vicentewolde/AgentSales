@@ -29,6 +29,11 @@ export const RATE_LIMITS = {
    * página `/p/:slug` con sus etiquetas Open Graph comparten 60 por minuto por IP.
    */
   publicListing: [{ name: "public-listing-minute", limit: 60, windowMs: MINUTE }],
+  /**
+   * El webhook de Instagram (F13 etapa 2, ADR-0049): de servidor a servidor, con su propio tope por
+   * IP aparte del de las páginas públicas (Meta reintenta lo que no recibe 200).
+   */
+  instagramWebhook: [{ name: "instagram-webhook-minute", limit: 120, windowMs: MINUTE }],
   api: [{ name: "api-minute", limit: 300, windowMs: MINUTE }],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 
@@ -37,6 +42,8 @@ const LOGIN_PATHS = new Set(["/auth/login", "/auth/login/totp"]);
 const INVITATION_PATH = "/auth/invitations/accept";
 /** La lectura pública de una propiedad (F13) y la página del panel que la muestra. */
 const PUBLIC_LISTING_PREFIXES = ["/public/", "/p/"] as const;
+/** El webhook de Instagram (F13 etapa 2). */
+const INSTAGRAM_WEBHOOK_PATH = "/webhooks/instagram";
 
 export type RateLimiter = {
   /**
@@ -181,7 +188,9 @@ export function rateLimitByIp(deps: RateLimitDeps): MiddlewareHandler<AppEnv> {
           ? RATE_LIMITS.invitation
           : PUBLIC_LISTING_PREFIXES.some((prefix) => path.startsWith(prefix))
             ? RATE_LIMITS.publicListing
-            : null;
+            : path === INSTAGRAM_WEBHOOK_PATH
+              ? RATE_LIMITS.instagramWebhook
+              : null;
     const wait = Math.max(
       firstExceeded(deps.limiter, `ip:${ip}`, RATE_LIMITS.api) ?? -1,
       route === null ? -1 : (firstExceeded(deps.limiter, `ip:${ip}`, route) ?? -1),

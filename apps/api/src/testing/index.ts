@@ -3,7 +3,13 @@
 // Solo para tests: Biome prohíbe importarlo desde código de aplicación.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { Writable } from "node:stream";
-import { createLogger, createStateSigner, type Logger } from "@agentsales/config";
+import {
+  createLogger,
+  createStateSigner,
+  createWebhookSignatureVerifier,
+  type Logger,
+  verifyTokenMatches,
+} from "@agentsales/config";
 import {
   AppError,
   type DiscordWebhooks,
@@ -31,6 +37,7 @@ import {
   createInMemoryEditorialProfileRepository,
   createInMemoryFieldDefinitionRepository,
   createInMemoryImportRunRepository,
+  createInMemoryInstagramReplyRepository,
   createInMemoryJobQueue,
   createInMemoryKnowledgeProposalRepository,
   createInMemoryLeadRepository,
@@ -61,6 +68,9 @@ import { createRequestContext } from "../request-context-node.js";
 
 /** Clave de prueba para el `state` del OAuth (nunca la de `.env`). */
 export const TEST_ENCRYPTION_KEY = "clave-de-prueba-de-32-caracteres-o-mas-0123456789";
+/** F13 etapa 2: la clave que firma los avisos del webhook de Instagram y el «Verify Token». */
+export const TEST_INSTAGRAM_APP_SECRET = "clave-de-la-app-de-instagram-de-prueba";
+export const TEST_INSTAGRAM_VERIFY_TOKEN = "token-de-verificacion-de-prueba";
 
 /**
  * Instagram falso para la API: canjea un código conocido, responde `/me` por token, refresca y
@@ -563,6 +573,13 @@ export function testDeps(overrides: Partial<AppDeps> = {}): AppDeps {
       randomSecret: () => randomBytes(32).toString("base64url"),
       hash: (secret) => createHash("sha256").update(secret).digest("hex"),
       safeEqual: (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b)),
+    },
+    // F13 etapa 2: las respuestas en Instagram en memoria; la firma y el token, de prueba.
+    igReplies: createInMemoryInstagramReplyRepository(),
+    igWebhook: {
+      verifySignature: createWebhookSignatureVerifier([TEST_INSTAGRAM_APP_SECRET]),
+      verifyToken: (presented) => verifyTokenMatches(TEST_INSTAGRAM_VERIFY_TOKEN, presented),
+      hashIgsid: (igsid) => createHash("sha256").update(`prueba:${igsid}`).digest("hex"),
     },
     postUploads,
     planRuns,

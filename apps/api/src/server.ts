@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   createErrorThrottle,
+  createIgsidHasher,
   createLogger,
   createMetaUserIdHasher,
   createPasswordHasher,
@@ -11,6 +12,7 @@ import {
   createSignedRequestVerifier,
   createStateSigner,
   createTotpProvider,
+  createWebhookSignatureVerifier,
   findWorkspaceRoot,
   KEY_PURPOSES,
   loadAppEnvFile,
@@ -18,6 +20,7 @@ import {
   marketplaceAutomationEnabled,
   panelUrlOf,
   resolveBackupDir,
+  verifyTokenMatches,
   withoutBackupCredentials,
   withoutImageAiKey,
 } from "@agentsales/config";
@@ -39,6 +42,7 @@ import {
   createEditorialProfileRepository,
   createFieldDefinitionRepository,
   createImportRunRepository,
+  createInstagramReplyRepository,
   createInvitationRepository,
   createKnowledgeProposalRepository,
   createLeadRepository,
@@ -280,6 +284,18 @@ const app = createApp({
     safeEqual: (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b)),
   },
   postLock: createPostLock(database.db, { secretBox }),
+  // F13 etapa 2 (ADR-0049): las respuestas en Instagram, cifradas con la clave del servidor, y el
+  // webhook de Meta: la firma con la clave de la app de Instagram o la de Meta (cuál firma es la
+  // prueba R0), el «Verify Token» y el HMAC del IGSID.
+  igReplies: createInstagramReplyRepository(database.db, secretBox),
+  igWebhook: {
+    verifySignature: createWebhookSignatureVerifier([
+      env.INSTAGRAM_APP_SECRET,
+      env.FACEBOOK_APP_SECRET,
+    ]),
+    verifyToken: (presented) => verifyTokenMatches(env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN, presented),
+    hashIgsid: createIgsidHasher(env.APP_ENCRYPTION_KEY),
+  },
   postUploads: createPostUploadRepository(database.db),
   // F9.7 (ADR-0043): el perfil trae el conocimiento de la marca al leerlo (lo ve la IA y la revisión).
   editorialProfiles: editorialProfilesWithKnowledge(

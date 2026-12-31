@@ -281,3 +281,11 @@ Que el corredor publique un post o reel con «comenta CASA y te mando el recorri
   - **El prompt de clasificación** vive en core (`DM_INTENT_PROMPT_VERSION`, como los demás prompts, ADR-0013), no en `packages/llm`; su gasto se anota en el mensaje (`ig_messages.llm_usage`) y entra en el tope del mes del corredor.
   - **Permisos sin cambios en la tabla:** la palabra pide `listings.manage`; las respuestas de la cuenta, `accounts.manage` (solo el administrador); el registro, las conversaciones y devolver, `leads.manage` (datos de terceros); simular, `listings.manage`.
   - **Respuestas en DM:** con la propiedad no disponible solo se responde la disponibilidad («ya no está disponible»); un mensaje sin texto (una foto, un audio) pasa al corredor.
+- 2026-12-30: lote 2 de la etapa 2 (T10 a T12: adaptador, API y worker). Decisiones tomadas al implementar:
+  - **Firma:** se acepta la de `INSTAGRAM_APP_SECRET` o la de `FACEBOOK_APP_SECRET` (como las vueltas de Meta de F8-T17), en vez de una variable nueva `META_APP_SECRET` (ese nombre ya es un alias viejo de `INSTAGRAM_APP_SECRET` en config). La única variable nueva es `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` (16 caracteres o más).
+  - **El webhook responde 200 también si encolar falla:** el evento queda guardado y `ig.poll` retoma los `received` de más de 2 minutos.
+  - **Límite propio del webhook:** 120 por minuto por IP (aparte de los 60 de las páginas públicas y los 300 de toda la API).
+  - **El eco por consulta:** como el eco se ve minutos después, es del sistema si hubo un envío en esa conversación hasta 2 minutos antes o después de la hora del eco (no de la hora en que se procesa).
+  - **El worker no se apaga solo** mientras alguna cuenta tenga las respuestas encendidas (la consulta es trabajo); el job `ig.poll` en la cola no cuenta.
+  - **`ig simulate`** usa una persona inventada fija por corredor (para seguir la conversación entre simulaciones) y la primera cuenta de Instagram por la API del corredor; responde `messageId: null` si el comentario no calza con ninguna palabra. Con `LLM_PROVIDER=fake` la clasificación es por palabras (`sampleDmIntent`).
+  - **`GET /accounts/:id/replies`** (no estaba en §7.4.2) da los ajustes y los permisos que faltan, para la CLI y el panel. **`DELETE /listings/:id/instagram-keyword`** (tampoco) quita la palabra (`listing keyword <id> ninguna`).

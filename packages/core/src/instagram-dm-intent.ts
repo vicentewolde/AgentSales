@@ -2,7 +2,12 @@ import { z } from "zod";
 import type { AbortSignalLike } from "./abort.js";
 import type { Broker } from "./broker.js";
 import { describeIssues, generateValidated } from "./content/generate.js";
-import { IG_DM_INTENTS, type IgDmIntent, igDmClassificationSchema } from "./instagram-replies.js";
+import {
+  IG_DM_INTENTS,
+  type IgDmClassification,
+  type IgDmIntent,
+  igDmClassificationSchema,
+} from "./instagram-replies.js";
 import { assertLlmBudget, llmProviderFor } from "./llm-budget.js";
 import { addLlmCall, type LlmUsage, llmCallCost } from "./llm-usage.js";
 import type { ContentRunRepository } from "./ports/content-repository.js";
@@ -95,4 +100,27 @@ export async function classifyDmQuestion(
     },
   );
   return { intent: data.intent, usage };
+}
+
+/** Palabras con que la clasificación de ejemplo (`LLM_PROVIDER=fake`) reconoce cada clase. */
+const SAMPLE_INTENT_WORDS: ReadonlyArray<[IgDmIntent, RegExp]> = [
+  ["price", /precio|valor|cu[aá]nto (sale|cuesta|vale)/i],
+  ["bedrooms", /dormitorio|pieza|habitaci/i],
+  ["bathrooms", /baño|bano/i],
+  ["area", /metro|m2|m²|superficie|terreno/i],
+  ["parking", /estacionamiento/i],
+  ["location", /d[oó]nde|direcci|comuna|ubicaci/i],
+  ["availability", /disponible/i],
+  ["link", /enlace|link|fotos/i],
+  ["greeting", /^\s*(hola|buenas|buenos d[ií]as)[\s!.,]*$/i],
+];
+
+/**
+ * La clasificación de ejemplo del proveedor `fake` (desarrollo, pruebas y la demo con `ig simulate`):
+ * busca palabras del mensaje dentro del prompt; sin ninguna, `other` (pasa al corredor).
+ */
+export function sampleDmIntent(prompt: string): IgDmClassification {
+  const message = /<mensaje>\n([\s\S]*?)\n<\/mensaje>/.exec(prompt)?.[1] ?? "";
+  const found = SAMPLE_INTENT_WORDS.find(([, words]) => words.test(message));
+  return { intent: found?.[0] ?? "other", language: "es" };
 }

@@ -6,6 +6,7 @@ import {
   INSTAGRAM_GRAPH_ORIGIN,
   INSTAGRAM_REQUEST_TIMEOUT_MS,
   INSTAGRAM_SCOPES,
+  INSTAGRAM_SCOPES_WITH_REPLIES,
 } from "./constants.js";
 import {
   createInstagramGraph,
@@ -61,12 +62,15 @@ export function createInstagramAuth(options: InstagramAuthOptions): InstagramAut
   const expiresAt = (seconds: number) => new Date(now().getTime() + seconds * 1000);
 
   return {
-    authorizeUrl(state) {
+    authorizeUrl(state, { replies = false } = {}) {
       const url = new URL(INSTAGRAM_AUTHORIZE_URL);
       url.searchParams.set("client_id", options.appId);
       url.searchParams.set("redirect_uri", options.redirectUri);
       url.searchParams.set("response_type", "code");
-      url.searchParams.set("scope", INSTAGRAM_SCOPES.join(","));
+      url.searchParams.set(
+        "scope",
+        (replies ? INSTAGRAM_SCOPES_WITH_REPLIES : INSTAGRAM_SCOPES).join(","),
+      );
       url.searchParams.set("state", state);
       return url.toString();
     },
