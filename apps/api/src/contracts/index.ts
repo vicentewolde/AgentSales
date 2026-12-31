@@ -24,6 +24,7 @@ import {
   IMPORT_UPLOAD,
   importRunSchema,
   LANGUAGES,
+  LEAD_CONSENT_BASES,
   LEAD_SOURCES,
   LEAD_STATUSES,
   LISTING_ACTIONS,
@@ -1155,6 +1156,10 @@ export type MercadoLibreConnectBody = z.infer<typeof mercadoLibreConnectBodySche
 /** `GET /oauth/instagram/start?broker=<slug>`. */
 export const oauthStartQuerySchema = z.object({ broker: brokerSlugSchema });
 export type OAuthStartQuery = z.infer<typeof oauthStartQuerySchema>;
+/** El inicio de Instagram: con `respuestas=1` pide también comentarios y mensajes (F13, D7). */
+export const instagramOAuthStartQuerySchema = oauthStartQuerySchema.extend({
+  respuestas: z.enum(["1"]).optional(),
+});
 
 /**
  * Códigos con que el OAuth vuelve al panel (`/cuentas?error=<código>`, spec F3 §4.6), además de los
@@ -2584,7 +2589,13 @@ export const leadViewSchema = z.object({
   name: z.string().nullable(),
   phone: z.string().nullable(),
   email: z.string().nullable(),
-  consent: z.object({ given: z.literal(true), text: z.string().nullable(), at: z.coerce.date() }),
+  consent: z.object({
+    given: z.literal(true),
+    // F13-T08 (D11): `request` si pidió la información (Instagram); sin la clave, `consent`.
+    basis: z.enum(LEAD_CONSENT_BASES).default("consent"),
+    text: z.string().nullable(),
+    at: z.coerce.date(),
+  }),
   status: z.enum(LEAD_STATUSES),
   assignedTo: z.string().nullable(),
   erasedAt: z.coerce.date().nullable(),
@@ -2618,3 +2629,4 @@ export type LeadWebhookSecretResponse = z.infer<typeof leadWebhookSecretResponse
 /** Lo que recibe ManyChat: solo si se guardó y si ya existía, nunca datos personales. */
 export const leadWebhookResponseSchema = z.object({ ok: z.literal(true), created: z.boolean() });
 export * from "./brand.js";
+export * from "./instagram.js";

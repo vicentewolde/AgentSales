@@ -221,7 +221,18 @@ describe("createIdleProbe", () => {
 });
 
 describe("pendingJobsOf", () => {
-  it("pide a la cola los jobs del margen, sin publication.due ni publications.watch", async () => {
+  it("con respuestas de Instagram encendidas no se apaga (F13, D18)", async () => {
+    const replies = (active: boolean) =>
+      createIdleProbe({
+        pendingJobs: async () => 0,
+        publications: { listDue: async () => [] },
+        repliesActive: async () => active,
+      })(10 * MINUTE);
+    expect(await replies(true)).toBe("instagram_replies");
+    expect(await replies(false)).toBeNull();
+  });
+
+  it("pide a la cola los jobs del margen, sin publication.due, publications.watch ni ig.poll", async () => {
     const calls: unknown[][] = [];
     const count = pendingJobsOf({
       executeSql: async (_text, values) => {
@@ -231,6 +242,10 @@ describe("pendingJobsOf", () => {
     });
 
     expect(await count(70 * MINUTE)).toBe(2);
-    expect(calls[0]).toEqual(["__pgboss__", ["publication.due", "publications.watch"], 4200]);
+    expect(calls[0]).toEqual([
+      "__pgboss__",
+      ["publication.due", "publications.watch", "ig.poll"],
+      4200,
+    ]);
   });
 });

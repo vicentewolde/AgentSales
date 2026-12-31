@@ -12,7 +12,13 @@ export type QueueSql = {
  * `publications.watch` cada hora (es vigilancia, y el arranque del worker ya hace lo mismo). Ni el
  * worker se queda encendido por ellos ni la API lo enciende por ellos.
  */
-export const BACKGROUND_JOBS: readonly JobName[] = ["publication.due", "publications.watch"];
+export const BACKGROUND_JOBS: readonly JobName[] = [
+  "publication.due",
+  "publications.watch",
+  // F13 etapa 2: la consulta de Instagram corre cada 2 minutos; lo que la hace trabajo es tener
+  // respuestas encendidas (`repliesActive` del worker), no el job en la cola.
+  "ig.poll",
+];
 
 /** El prefijo de las colas internas de pg-boss (por ejemplo `__pgboss__send-it`, del cron). */
 export const PGBOSS_INTERNAL_PREFIX = "__pgboss__";

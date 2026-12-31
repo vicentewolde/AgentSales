@@ -5,6 +5,7 @@ import { type ContentPrepareJobDeps, contentPrepareJob } from "./content-prepare
 import { type DbBackupJobDeps, dbBackupJob } from "./db-backup.js";
 import type { Job } from "./define.js";
 import { importRunJob } from "./import-run.js";
+import { type IgEventJobDeps, type IgPollJobDeps, igEventJob, igPollJob } from "./instagram.js";
 import { type MarketplaceProfileJobDeps, marketplaceProfileJob } from "./marketplace-profile.js";
 import { type PostDraftJobDeps, postDraftJob } from "./post-draft.js";
 import { type PostImageJobDeps, postImageJob } from "./post-image.js";
@@ -49,6 +50,9 @@ export type JobDeps = {
   postImage: PostImageJobDeps;
   /** «Actualizar desde un texto» (F9.7 B2): la IA propone novedades y hechos de la marca. */
   brandPropose: BrandProposeJobDeps;
+  /** F13 etapa 2 (ADR-0049): un evento de Instagram y la consulta de respaldo. */
+  igEvent: IgEventJobDeps;
+  igPoll: IgPollJobDeps;
 };
 
 /** Jobs que procesa el worker, con sus dependencias inyectadas. Los de ADR-0005 llegan en su fase. */
@@ -69,5 +73,7 @@ export function buildJobs(deps: JobDeps): readonly Job[] {
     contentPlanJob(deps.contentPlan),
     postImageJob(deps.postImage),
     brandProposeJob(deps.brandPropose),
+    igEventJob(deps.igEvent),
+    igPollJob(deps.igPoll),
   ];
 }

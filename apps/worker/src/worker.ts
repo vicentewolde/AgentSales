@@ -3,18 +3,22 @@ import { homedir } from "node:os";
 import {
   backupStorageOf,
   createErrorThrottle,
+  createIgsidHasher,
   createLogger,
   createSecretBox,
   findWorkspaceRoot,
   loadAppEnvFile,
   loadEnv,
   marketplaceAutomationEnabled,
+  panelUrlOf,
   resolveBackupDir,
   resolveBrowserProfilesDir,
   withoutWorkerWakeToken,
 } from "@agentsales/config";
 import {
   type AutoPublishDeps,
+  type ClassifyDm,
+  classifyDmQuestion,
   confirmManualPublication,
   editorialProfilesWithKnowledge,
   enqueueLiveSyncs,
@@ -31,8 +35,11 @@ import {
   createEditorialProfileRepository,
   createFieldDefinitionRepository,
   createImportRunRepository,
+  createInstagramReplyRepository,
   createKnowledgeProposalRepository,
+  createLeadRepository,
   createListingLock,
+  createListingPageRepository,
   createListingRepository,
   createLoginChallengeRepository,
   createMediaRepository,
@@ -55,6 +62,7 @@ import { createLlmProvider } from "@agentsales/llm";
 import { createCardRenderer, createHtmlRenderer, createMediaProcessor } from "@agentsales/media";
 import {
   createInstagramAuth,
+  createInstagramMessaging,
   createInstagramPublisher,
   createMercadoLibreAuth,
   MERCADOLIBRE_REFRESH_TIMEOUT_MS,
@@ -95,6 +103,7 @@ import { registerJobs } from "./jobs/registry.js";
 import { enqueueTokensRefresh } from "./jobs/tokens-refresh.js";
 import {
   apiLlmOptions,
+  dmIntentLlmProviderOptions,
   knowledgeLlmProviderOptions,
   llmProviderOptions,
   planLlmProviderOptions,
@@ -348,6 +357,30 @@ const autoPublish: AutoPublishDeps = {
 const apiLlm = ((options) => (options === null ? null : createLlmProvider(options)))(
   apiLlmOptions(env),
 );
+// F13 etapa 2 (ADR-0049): las respuestas en Instagram. El modo de cada mensaje sale de las tres
+// llaves (`igReplyMode`: el servidor, la marca y la cuenta); el texto, de las plantillas con los
+// datos públicos de la propiedad; la IA solo clasifica (con su tope de gasto del corredor).
+const igReplies = createInstagramReplyRepository(database.db, secretBox);
+const dmIntentLlm = createLlmProvider(dmIntentLlmProviderOptions(env, process.env));
+const instagramReplies = {
+  igReplies,
+  platformAccounts,
+  brokers: repositories.brokers,
+  listings: repositories.listings,
+  listingPages: createListingPageRepository(database.db),
+  leads: createLeadRepository(database.db, secretBox),
+  messaging: createInstagramMessaging(),
+  classify: ((broker, text, options) =>
+    classifyDmQuestion(
+      { llm: { own: dmIntentLlm, api: apiLlm }, contentRuns },
+      broker,
+      text,
+      options,
+    )) satisfies ClassifyDm,
+  serverMode: env.PUBLISH_MODE,
+  publicBaseUrl: panelUrlOf(env),
+  hashIgsid: createIgsidHasher(env.APP_ENCRYPTION_KEY),
+};
 const jobs = buildJobs({
   importRun,
   contentPrepare: {
@@ -531,6 +564,8 @@ const jobs = buildJobs({
     signal: jobsAbort.signal,
   },
   // «Actualizar desde un texto» (F9.7 B2, ADR-0043): la IA de la marca propone novedades y hechos.
+  igEvent: { shared: instagramReplies, signal: jobsAbort.signal },
+  igPoll: { shared: instagramReplies, signal: jobsAbort.signal },
   brandPropose: {
     shared: {
       knowledgeProposals,
@@ -982,6 +1017,8 @@ try {
           probe: createIdleProbe({
             pendingJobs: pendingJobsOf(boss.getDb()),
             publications,
+            // F13 etapa 2: con respuestas encendidas, la consulta de Instagram es trabajo (D18).
+            repliesActive: async () => (await igReplies.listRepliesEnabledAccountIds()).length > 0,
             ...(marketplaceAutomation
               ? { openMarketplaceWindows: () => marketplaceWindows.size() }
               : {}),

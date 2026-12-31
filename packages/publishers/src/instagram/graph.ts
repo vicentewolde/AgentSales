@@ -302,6 +302,8 @@ type RequestSpec = {
   method: "GET" | "POST";
   accessToken?: string;
   form?: Record<string, string>;
+  /** Un cuerpo JSON (los mensajes de F13, `recipient` y `message`); no va junto con `form`. */
+  json?: unknown;
 };
 
 /** Un token válido: solo caracteres visibles de ASCII, sin espacios. */
@@ -330,13 +332,19 @@ export async function instagramRequest(
   const timeout = AbortSignal.timeout(timeoutMs);
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.accessToken !== undefined) headers.Authorization = `Bearer ${init.accessToken}`;
+  if (init.json !== undefined) headers["Content-Type"] = "application/json";
   try {
     let response: Response;
     try {
       response = await fetch(target, {
         method: init.method,
         headers,
-        body: init.form === undefined ? undefined : new URLSearchParams(init.form),
+        body:
+          init.json !== undefined
+            ? JSON.stringify(init.json)
+            : init.form === undefined
+              ? undefined
+              : new URLSearchParams(init.form),
         signal: AbortSignal.any([caller.signal, timeout]),
       });
     } catch {

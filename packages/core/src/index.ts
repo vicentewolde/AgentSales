@@ -1278,6 +1278,7 @@ export {
 } from "./use-cases/ingest-media.js";
 export * from "./use-cases/instagram-events.js";
 export * from "./use-cases/instagram-keyword.js";
+export * from "./use-cases/instagram-poll.js";
 export * from "./use-cases/knowledge-proposals.js";
 export { setListingMusic } from "./use-cases/listing-music.js";
 export {

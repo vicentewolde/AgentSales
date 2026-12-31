@@ -69,3 +69,14 @@ describe("classifyDmQuestion", () => {
     expect(prompt.match(/<\/mensaje>/g)).toHaveLength(1);
   });
 });
+
+describe("sampleDmIntent (proveedor fake)", () => {
+  it("reconoce las clases por palabras del mensaje y lo demás es other", async () => {
+    const { sampleDmIntent } = await import("./instagram-dm-intent.js");
+    const of = (text: string) => sampleDmIntent(buildDmIntentPrompt(text).prompt).intent;
+    expect(of("¿Cuál es el precio?")).toBe("price");
+    expect(of("¿cuántos dormitorios tiene?")).toBe("bedrooms");
+    expect(of("hola!")).toBe("greeting");
+    expect(of("¿puedo visitarla el sábado?")).toBe("other");
+  });
+});

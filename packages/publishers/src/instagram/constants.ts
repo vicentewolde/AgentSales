@@ -2,6 +2,7 @@ import {
   CAROUSEL_MAX_ITEMS,
   INSTAGRAM_CAPTION_MAX_LENGTH,
   INSTAGRAM_PUBLISH_SCOPE,
+  INSTAGRAM_REPLY_SCOPES,
 } from "@agentsales/core";
 
 // Constantes de la plataforma (spec F3 §4.5, nota `docs/integraciones/instagram.md`): un solo
@@ -17,6 +18,13 @@ export const INSTAGRAM_AUTHORIZE_URL = "https://www.instagram.com/oauth/authoriz
 export const INSTAGRAM_CODE_EXCHANGE_URL = "https://api.instagram.com/oauth/access_token";
 /** Permisos que pide F3 (nota §2): leer la cuenta y publicar (este, de core). */
 export const INSTAGRAM_SCOPES = ["instagram_business_basic", INSTAGRAM_PUBLISH_SCOPE] as const;
+/** Con las respuestas (F13 etapa 2, D7): además, comentarios y mensajes. */
+export const INSTAGRAM_SCOPES_WITH_REPLIES = [
+  ...INSTAGRAM_SCOPES,
+  ...INSTAGRAM_REPLY_SCOPES,
+] as const;
+/** Los avisos del webhook a los que se suscribe una cuenta con respuestas. */
+export const INSTAGRAM_WEBHOOK_FIELDS = ["comments", "messages"] as const;
 
 /** Tope de cada llamada: después, `IG_UNAVAILABLE` (reintentable). */
 export const INSTAGRAM_REQUEST_TIMEOUT_MS = 30_000;

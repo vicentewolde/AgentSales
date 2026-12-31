@@ -35,6 +35,11 @@ export {
 } from "./env.js";
 export { EnvFileError, findWorkspaceRoot, loadAppEnvFile, loadEnvFile } from "./env-file.js";
 export { createErrorThrottle, type ErrorThrottleOptions } from "./error-throttle.js";
+export {
+  createIgsidHasher,
+  createWebhookSignatureVerifier,
+  verifyTokenMatches,
+} from "./instagram-webhook.js";
 export { createLogger, type LoggerOptions, REDACTED, redact, redactText } from "./logger.js";
 export { createPasswordHasher } from "./password.js";
 export { createSecretTokens } from "./secret-tokens.js";

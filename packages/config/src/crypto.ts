@@ -24,6 +24,8 @@ export const KEY_PURPOSES = {
   totp: "agentsales/totp/v1",
   // El hash del `user_id` de un pedido de borrado de Meta (F8-T17): sin la clave no se revierte.
   metaUserId: "agentsales/meta-user-id/v1",
+  // El HMAC del IGSID de las respuestas en Instagram (F13 etapa 2, ADR-0049).
+  igsid: "agentsales/igsid/v1",
 } as const;
 
 /** El propósito de una clave de `SecretBox`. */

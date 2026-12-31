@@ -329,6 +329,10 @@ const envSchema = z
     FACEBOOK_APP_SECRET: z.string().optional(),
     // Sin valor: `<PUBLIC_URL>/api/oauth/instagram/callback`, o la API local (ver abajo).
     INSTAGRAM_REDIRECT_URI: httpUrl.optional(),
+    // F13 etapa 2 (ADR-0049): el «Verify Token» del webhook de Instagram (el mismo que se escribe
+    // en el panel de Meta). Sin valor, la verificación del webhook responde 403. La firma de los
+    // avisos se revisa con INSTAGRAM_APP_SECRET o FACEBOOK_APP_SECRET (cuál firma: prueba R0).
+    INSTAGRAM_WEBHOOK_VERIFY_TOKEN: z.string().min(16).optional(),
 
     // Mercado Libre / Portal Inmobiliario (F4): la app de developers.mercadolibre.cl. La dirección
     // de retorno es la misma registrada en la app (comparación exacta) y no necesita cargar: el

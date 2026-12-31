@@ -175,6 +175,23 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   "POST /leads/:id/erase": "session",
   // El «External Request» de ManyChat: de servidor a servidor, lo protege el secreto del corredor.
   "POST /webhooks/manychat/:brokerId": "public",
+  // F13 etapa 2 (ADR-0049): el webhook de Instagram. La verificación la protege el «Verify Token»
+  // y cada aviso, la firma de la app sobre el cuerpo crudo; con su propio límite por IP.
+  "GET /webhooks/instagram": "public",
+  "POST /webhooks/instagram": "public",
+  // La palabra clave de una propiedad (`listings.manage`), las respuestas de una cuenta (verlas,
+  // `broker.view`; cambiarlas, el administrador), el registro y las conversaciones (`leads.manage`)
+  // y la simulación (`listings.manage`); lo de otro corredor es 404 (`ownedBy`).
+  "GET /listings/:id/instagram-keyword": "session",
+  "PUT /listings/:id/instagram-keyword": "session",
+  "DELETE /listings/:id/instagram-keyword": "session",
+  "GET /accounts/:id/replies": "session",
+  "PUT /accounts/:id/replies": "admin",
+  "GET /brokers/:id/instagram/messages": "session",
+  "GET /brokers/:id/instagram/conversations": "session",
+  "POST /brokers/:id/instagram/simulate": "session",
+  "GET /instagram/conversations/:id": "session",
+  "POST /instagram/conversations/:id/return": "session",
   // F13 (ADR-0047): la página pública de una propiedad. Apagada o inexistente, el mismo 404; con su
   // propio límite de pedidos por IP (`RATE_LIMITS.publicListing`).
   "GET /public/listings/:slug": "public",

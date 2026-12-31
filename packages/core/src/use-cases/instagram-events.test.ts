@@ -368,10 +368,16 @@ describe("handleInstagramEvent: mensajes directos", () => {
     const [ownEcho] = await s.ingest([dm({ mid: "m-1", isEcho: true, text: "eco" })]);
     await handleInstagramEvent(s.deps, ownEcho ?? "");
     expect([...s.igReplies.conversations.values()][0]?.state).toBe("auto");
-    // Pasados los 2 minutos de gracia, un eco que no es del sistema lo escribió el corredor.
-    const later = { ...s.deps, now: () => new Date(NOW.getTime() + 5 * 60_000) };
-    const [handEcho] = await s.ingest([dm({ mid: "mano-1", isEcho: true, text: "hola" })]);
-    await handleInstagramEvent(later, handEcho ?? "");
+    // Un eco lejos de cualquier envío del sistema lo escribió el corredor a mano.
+    const [handEcho] = await s.ingest([
+      dm({
+        mid: "mano-1",
+        isEcho: true,
+        text: "hola",
+        occurredAt: new Date(NOW.getTime() + 10 * 60_000),
+      }),
+    ]);
+    await handleInstagramEvent(s.deps, handEcho ?? "");
     expect([...s.igReplies.conversations.values()][0]?.state).toBe("human");
     // El texto del eco no se guarda.
     expect(s.igReplies.messages.get(handEcho ?? "")?.textIn).toBeNull();

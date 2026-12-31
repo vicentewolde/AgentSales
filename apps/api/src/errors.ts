@@ -113,6 +113,13 @@ const CONFLICTS = new Set([
   // WhatsApp del corredor y sin aceptar que vaya sin contacto.
   "LISTING_PAGE_SLUG_TAKEN",
   "LISTING_PAGE_NO_CONTACT",
+  // F13 etapa 2 (ADR-0049): una palabra clave ya usada en la cuenta, encender una palabra sin la
+  // página pública encendida, encender las respuestas sin los permisos en el token, y una palabra
+  // que cambió entre dos pedidos.
+  "IG_KEYWORD_TAKEN",
+  "LISTING_PAGE_REQUIRED",
+  "IG_SCOPE_MISSING",
+  "IG_KEYWORD_CONFLICT",
   // F9.5-T14 (ADR-0035): borrar un corredor sin repetir su `slug`, o con publicaciones en curso,
   // programadas, esperando el clic o con resultado dudoso (se cancelan o resuelven antes).
   "BROKER_DELETE_NOT_CONFIRMED",

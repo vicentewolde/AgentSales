@@ -52,7 +52,8 @@ export function createInMemoryInstagramReplyRepository(
     (f.kinds === undefined || f.kinds.includes(m.kind)) &&
     f.statuses.includes(m.status) &&
     (f.mode === undefined || m.mode === f.mode) &&
-    (f.since === undefined || m.createdAt.getTime() >= f.since.getTime());
+    (f.since === undefined || m.createdAt.getTime() >= f.since.getTime()) &&
+    (f.until === undefined || m.createdAt.getTime() < f.until.getTime());
 
   const tally = (rows: IgMessage[]) => {
     const out: Partial<Record<IgMessageStatus, number>> = {};
@@ -310,6 +311,13 @@ export function createInMemoryInstagramReplyRepository(
         inbound: tally(rows.filter((m) => m.direction === "in")),
         outbound: tally(rows.filter((m) => m.direction === "out")),
       };
+    },
+    async listReceivedBefore(before, limit) {
+      return [...messages.values()]
+        .filter((m) => m.direction === "in" && m.status === "received" && m.createdAt < before)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .slice(0, limit)
+        .map((m) => m.id);
     },
     async eraseInboundTextBefore(before) {
       let count = 0;

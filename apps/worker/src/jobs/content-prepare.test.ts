@@ -27,6 +27,7 @@ import {
 } from "./content-prepare.js";
 import type { DbBackupJobDeps } from "./db-backup.js";
 import { buildJobs } from "./index.js";
+import type { IgEventJobDeps, IgPollJobDeps } from "./instagram.js";
 import type { MarketplaceProfileJobDeps } from "./marketplace-profile.js";
 import type { PostDraftJobDeps } from "./post-draft.js";
 import type { PostImageJobDeps } from "./post-image.js";
@@ -91,6 +92,8 @@ describe("job content.prepare · cola", () => {
         contentPlan: {} as ContentPlanJobDeps,
         postImage: {} as PostImageJobDeps,
         brandPropose: {} as BrandProposeJobDeps,
+        igEvent: {} as IgEventJobDeps,
+        igPoll: {} as IgPollJobDeps,
       }).map((job) => job.name),
     ).toEqual([
       "system.ping",
@@ -108,6 +111,8 @@ describe("job content.prepare · cola", () => {
       "content.plan",
       "post.image",
       "brand.propose",
+      "ig.event",
+      "ig.poll",
     ]);
   });
 });
@@ -131,6 +136,8 @@ describe("jobs · Marketplace en producción (F8-T20, D4)", () => {
         contentPlan: {} as ContentPlanJobDeps,
         postImage: {} as PostImageJobDeps,
         brandPropose: {} as BrandProposeJobDeps,
+        igEvent: {} as IgEventJobDeps,
+        igPoll: {} as IgPollJobDeps,
       }).map((job) => job.name);
 
     expect(names(null)).not.toContain("marketplace.profile");
