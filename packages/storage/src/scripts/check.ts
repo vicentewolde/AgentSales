@@ -217,6 +217,28 @@ try {
     `CORS: PUT desde ${panelOrigin} con content-type y ${CHECKSUM_SHA256_HEADER} (${preflight.status})`,
   );
 
+  // El recorrido 3D (spec F13 §4.5, D24): la página baja el escaneo de R2 con `fetch`, así que la
+  // regla de CORS debe aceptar también `GET` desde el panel. Solo avisa: sin eso, todo lo demás
+  // funciona y el visor dice que no pudo cargar la vista.
+  const readPreflight = await fetch(await storage.signedReadUrl(presignedPath, 300), {
+    method: "OPTIONS",
+    headers: { Origin: panelOrigin, "Access-Control-Request-Method": "GET" },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  const readAllowOrigin = readPreflight.headers.get("access-control-allow-origin");
+  const readAllowMethods = readPreflight.headers.get("access-control-allow-methods") ?? "";
+  if (
+    readPreflight.ok &&
+    (readAllowOrigin === panelOrigin || readAllowOrigin === "*") &&
+    /\bGET\b/i.test(readAllowMethods)
+  ) {
+    logger.info(`✓ CORS: GET desde ${panelOrigin} (el recorrido 3D) (${readPreflight.status})`);
+  } else {
+    logger.warn(
+      `⚠ CORS: el bucket no acepta GET desde ${panelOrigin} (${readPreflight.status}): agrega GET a la regla de CORS para que se vea el recorrido 3D (docs/10-despliegue.md)`,
+    );
+  }
+
   logger.info("storage:check OK");
 } catch (error) {
   logger.error({ err: error }, "storage:check falló");

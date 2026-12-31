@@ -1,0 +1,178 @@
+/*
+ * El recorrido 3D a pantalla completa (spec F13 §4.5): el mismo en la página pública y en el panel.
+ * Oscuro siempre (el escaneo se ve mejor sobre fondo oscuro), con la paleta de campo de la página.
+ * Todo bajo `.tv`: no toca el resto del panel.
+ */
+.tv {
+  --tv-bg: #0f1411;
+  --tv-panel: rgba(15, 20, 17, 0.78);
+  --tv-ink: #eef2ec;
+  --tv-muted: #a9b5ab;
+  --tv-accent: #e0965c;
+  --tv-line: rgba(238, 242, 236, 0.18);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--tv-bg);
+  color: var(--tv-ink);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  color-scheme: dark;
+}
+
+html.tv-locked {
+  overflow: hidden;
+}
+
+.tv *,
+.tv *::before,
+.tv *::after {
+  box-sizing: border-box;
+}
+
+.tv-stage,
+.tv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tv-canvas {
+  display: block;
+  touch-action: none;
+}
+
+.tv-bar,
+.tv-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+
+.tv-bar > *,
+.tv-foot > *,
+.tv-views {
+  pointer-events: auto;
+}
+
+.tv-bar {
+  top: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-bottom: 12px;
+  background: linear-gradient(var(--tv-panel), rgba(15, 20, 17, 0));
+}
+
+.tv-title {
+  margin: 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.1rem, 3.4vw, 1.5rem);
+  line-height: 1.15;
+}
+
+.tv-title small {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 13px;
+  color: var(--tv-muted);
+}
+
+.tv-views {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tv-views {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.tv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tv-foot {
+  bottom: 0;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  font-size: 13px;
+  color: var(--tv-muted);
+}
+
+.tv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tv-views button,
+.tv-tool {
+  min-height: 40px;
+  font: 500 14px var(--font-sans, system-ui, sans-serif);
+  color: var(--tv-ink);
+  background: var(--tv-panel);
+  border: 1px solid var(--tv-line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.tv-views button[aria-pressed="true"] {
+  background: var(--tv-accent);
+  border-color: var(--tv-accent);
+  color: #1a120b;
+}
+
+.tv-views button:focus-visible,
+.tv-tool:focus-visible {
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
+}
+
+.tv-tool:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.tv-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tv-status div {
+  max-width: 36ch;
+  padding: 14px 18px;
+  background: var(--tv-panel);
+  border: 1px solid var(--tv-line);
+  border-radius: 10px;
+}
+
+@media (max-width: 520px) {
+  .tv-help {
+    display: none;
+  }
+}

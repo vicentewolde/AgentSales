@@ -81,7 +81,7 @@ const EXPECTED_ENUMS: Record<string, readonly string[]> = {
   // F10-T01 (0023): leads.
   lead_source: LEAD_SOURCES,
   lead_status: LEAD_STATUSES,
-  // F13 etapa 2 (0032): las respuestas en Instagram.
+  // F13 etapa 2 (0033): las respuestas en Instagram.
   ig_event_origin: IG_EVENT_ORIGINS,
   ig_message_direction: IG_MESSAGE_DIRECTIONS,
   ig_message_kind: IG_MESSAGE_KINDS,
@@ -105,7 +105,7 @@ const EXPECTED_TABLES = [
   // F9-T03 (0015): el perfil editorial de una marca.
   "editorial_profiles",
   "field_definitions",
-  // F13 etapa 2 (0032): las respuestas en Instagram.
+  // F13 etapa 2 (0033): las respuestas en Instagram.
   "ig_conversations",
   "ig_keyword_triggers",
   "ig_messages",
@@ -116,6 +116,7 @@ const EXPECTED_TABLES = [
   // F10-T04 (0024): el secreto del webhook de leads de cada corredor.
   "lead_webhook_keys",
   "leads",
+  "listing_tour_scenes",
   "listings",
   // F8-T15 (0012): el segundo paso de entrar.
   "login_challenges",

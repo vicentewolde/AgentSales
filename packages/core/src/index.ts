@@ -291,6 +291,7 @@ export {
   type PublicListingAttribute,
   type PublicListingInput,
   type PublicListingPhoto,
+  type PublicTourScene,
   pageSlugBase,
   publicListingTitle,
   publicListingView,
@@ -792,6 +793,12 @@ export {
 } from "./ports/slide-templates.js";
 export type { TikTokAuth, TikTokCodeExchange, TikTokUser } from "./ports/tiktok-auth.js";
 export type { PlatformTokenRefresher, RefreshedTokens } from "./ports/token-refresher.js";
+export type {
+  NewTourScene,
+  TourSceneHeadReader,
+  TourScenePatch,
+  TourSceneRepository,
+} from "./ports/tour-scene-repository.js";
 export type { UfValue, UfValueSource } from "./ports/uf-value-source.js";
 export type {
   InvitationRepository,
@@ -1032,6 +1039,7 @@ export {
   tiktokAccountMetaSchema,
 } from "./tiktok/account.js";
 export { parseTikTokVideoUrl, type TikTokVideoRef, tiktokVideoUrl } from "./tiktok/url.js";
+export * from "./tour-scene.js";
 export {
   AGENDA_ACTIONS,
   AGENDA_KINDS,
@@ -1293,6 +1301,7 @@ export {
   type SetListingPageInput,
   setListingPage,
 } from "./use-cases/listing-page.js";
+export * from "./use-cases/listing-tour.js";
 export {
   getMetaDeletionRequest,
   handleMetaDataDeletion,

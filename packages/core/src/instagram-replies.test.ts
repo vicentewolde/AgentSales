@@ -141,6 +141,7 @@ describe("answerFromListing", () => {
     tourUrl: null,
     aerialVideoUrl: null,
     area: null,
+    tour3d: [],
     whatsapp: null,
   };
   const link = "https://x/p/casa";

@@ -7,6 +7,7 @@ import {
   createInMemoryListingPageRepository,
   createInMemoryListingRepository,
   createInMemoryMediaRepository,
+  createInMemoryTourSceneRepository,
 } from "../testing/index.js";
 import { getListingPage, getPublicListing, setListingPage } from "./listing-page.js";
 
@@ -70,8 +71,9 @@ async function setup() {
   const mute = await brokers.create(brokerData("sin-whatsapp", null));
   const listing = await listings.create(newListing(mine.id, "P1"));
   await listings.promoteToReady(listing.id);
-  const deps = { listings, listingPages, brokers, media, storage };
-  return { deps, listings, media, mine, mute, listing, signed };
+  const tourScenes = createInMemoryTourSceneRepository();
+  const deps = { listings, listingPages, brokers, media, tourScenes, storage };
+  return { deps, listings, media, tourScenes, mine, mute, listing, signed };
 }
 
 const codeOf = async (promise: Promise<unknown>) => {
@@ -332,6 +334,51 @@ describe("getPublicListing", () => {
     expect(text).not.toContain("Nota privada");
     expect(text).not.toContain("Casa 7");
     expect(text).not.toContain("Camino Inventado");
+  });
+
+  it("el recorrido 3D trae solo las vistas listas, en su orden y firmadas (F13-T18)", async () => {
+    const s = await setup();
+    await setListingPage(s.deps, ADMIN, { listingId: s.listing.id, enabled: true });
+    const scene = (name: string, checksum: string, sortOrder: number) =>
+      s.tourScenes.create({
+        brokerId: s.mine.id,
+        listingId: s.listing.id,
+        name,
+        sortOrder,
+        storagePath: `tour/${checksum}.spz`,
+        bytes: 10,
+        checksum,
+        startCamera: null,
+        flip: false,
+      });
+    const living = await scene("Living", "b", 1);
+    const exterior = await scene("Exterior", "a", 0);
+    await scene("Pendiente", "c", 2);
+    await s.tourScenes.markReady(living.id, 10);
+    await s.tourScenes.markReady(exterior.id, 10);
+    await s.tourScenes.update(exterior.id, {
+      startCamera: { position: [1, 2, 3], target: [0, 0, 0] },
+      flip: true,
+    });
+    const { view } = await getPublicListing(s.deps, { slug: "casa-paine", ttlSeconds: 60 });
+    if (!view.available) throw new Error("debería estar disponible");
+    expect(view.tour3d).toEqual([
+      {
+        id: exterior.id,
+        name: "Exterior",
+        url: "https://r2.test/tour/a.spz?ttl=60",
+        startCamera: { position: [1, 2, 3], target: [0, 0, 0] },
+        flip: true,
+      },
+      {
+        id: living.id,
+        name: "Living",
+        url: "https://r2.test/tour/b.spz?ttl=60",
+        startCamera: null,
+        flip: false,
+      },
+    ]);
+    expect(s.signed).not.toContain("tour/c.spz");
   });
 
   it("una propiedad cerrada responde available: false sin leer medios", async () => {

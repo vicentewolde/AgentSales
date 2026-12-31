@@ -130,6 +130,27 @@ Una definición del corredor con el mismo `key` **sobrescribe** la global. Únic
 
 Único: `(broker_id, external_ref)`. Ese par es la llave de la **importación idempotente**.
 
+### listing_tour_scenes — vistas del recorrido 3D propio (F13 §4.5, ADR-0050)
+Cada fila es un escaneo *Gaussian splat* en formato SPZ (lo exporta Scaniverse) que la página pública muestra con «Ver el recorrido 3D». Aparte de `media` a propósito (D18): la preparación, los publicadores y la IA no la ven. La lee y escribe `TourSceneRepository`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | uuid PK | |
+| broker_id | uuid FK → `brokers` | El dueño de la propiedad |
+| listing_id | uuid FK → `listings` | |
+| name | text | «Exterior», «Living»: 1 a 40 caracteres (`CHECK listing_tour_scenes_name`, y core antes) |
+| sort_order | integer, default 0 | El orden en la página (`PUT /listings/:id/tour/order`) |
+| status | text, default `pending` | `pending` hasta que la API revisa la cabecera SPZ al completar; `ready` se muestra (`CHECK listing_tour_scenes_status`) |
+| storage_path | text, único | `brokers/{broker}/listings/{propiedad}/tour/{sha256}.spz` en R2 |
+| bytes | bigint | Tamaño exacto (la URL prefirmada solo acepta ese largo); hasta 60 MB (`TOUR_SCENE.maxBytes`) |
+| checksum | text | sha256 del archivo (la URL prefirmada lo exige) |
+| point_count | integer null | Los puntos del escaneo, leídos de la cabecera al completar |
+| start_camera | jsonb null | `{ position: [x, y, z], target: [x, y, z] }` (`tourCameraSchema`): dónde parte la cámara; sin él, el origen del escaneo mirando adelante |
+| flip | boolean, default false | Dar vuelta la escena (180° en X) |
+| created_at, updated_at | timestamptz | |
+
+Únicos: `storage_path` y `(listing_id, checksum)` (el mismo archivo en la misma propiedad es la misma vista; `TOUR_SCENE_CONFLICT` en una carrera). Índice `(listing_id, sort_order)`. Hasta 8 vistas por propiedad (core). Se borran con el corredor (purga de ADR-0035; sus archivos caen con el prefijo `brokers/{id}/`).
+
 ### media — fotos, videos y derivados
 | Columna | Tipo | Notas |
 |---|---|---|
@@ -486,6 +507,10 @@ Son **aditivas salvo la `0015`**, que además quita el `NOT NULL` de `listing_id
 
 **F13 (página pública, ADR-0047):** `0031_f13_pagina_publica` (T02) agrega a `listings` `page_enabled` (`boolean not null default false`), `page_slug` (único, con su `CHECK` de formato), `page_tour_url`, `page_aerial_media_id` (FK a `media`, `ON DELETE SET NULL`) y `page_area` (jsonb): aditiva; con todo apagado nada cambia, la versión anterior no las lee, y volver atrás no pide deshacerla. Se borran con el corredor (la purga borra sus propiedades).
 
+**F13 (recorrido 3D propio, ADR-0050):** `0032_f13_recorrido_3d` (T18) agrega la tabla `listing_tour_scenes`: aditiva; la versión anterior no la lee, y volver atrás no pide deshacerla.
+
+**F13 etapa 2 (respuestas en Instagram, ADR-0049):** `0033_f13_respuestas_instagram` (T09) agrega las tablas `ig_keyword_triggers`, `ig_conversations` e `ig_messages` con sus tipos, las columnas `replies_*` de `platform_accounts` y el valor `instagram` de `lead_source`: aditiva; la versión anterior no las lee, y volver atrás no pide deshacerla (el valor del tipo queda sin uso).
+
 **F9.8 (YouTube, ADR-0045):** `0030_youtube` suma `youtube` al enum `platform` (`ALTER TYPE … ADD VALUE`): aditiva; la versión anterior no tiene cuentas de YouTube, y volver atrás no pide deshacerla (un valor de enum no se quita).
 
 **Hashtags por idioma (2026-11-21):** `0029_hashtags_por_idioma` agrega `editorial_profiles.hashtags_by_language` (`jsonb not null default '{}'`): aditiva; con `{}` todo sigue como antes, la versión anterior no la lee, y volver atrás no pide deshacerla.
@@ -503,7 +528,7 @@ Son **aditivas salvo la `0015`**, que además quita el `NOT NULL` de `listing_id
 El registro verificable de una propiedad: uno por propiedad (`listing_id` único). `status` (`draft`, `approved`, `withdrawn`), `payload` (jsonb: lo declarado, la política y las afirmaciones con su procedencia; lo valida `@agentsales/registry`), `content_hash` (sha256 del contenido canónico: si cambia al reconstruir, vuelve a `draft` y se quita la aprobación), `approved_at`, `approved_by`. Se borra con el corredor (`broker-purge`).
 
 ## `leads` y `lead_events` (F10, migración 0023)
-`leads`: un lead por `(broker_id, source, external_id)` (idempotente). Atribución: `listing_id`, `ad_id`, `campaign`. `name_encrypted`, `phone_encrypted` y `email_encrypted` van cifrados con el id del lead como dato asociado y quedan nulos al borrarlo (`erased_at`). `consent` (jsonb) guarda lo aceptado y cuándo; desde F13-T08 también su base (`basis`: `consent`, dijo que sí a que lo contacten, o `request`, pidió la información; sin la clave es `consent`). Desde F13-T08, `source` puede ser `instagram` (migración 0032): el contacto es el nombre de usuario (en `name_encrypted`, sin teléfono ni correo) y `external_id` es el HMAC del IGSID, nunca el IGSID. `status`: `new`, `contacted`, `visit_scheduled`, `won`, `lost`. `lead_events`: cambios de estado, asignaciones y borrado, sin datos personales. Se borran con el corredor.
+`leads`: un lead por `(broker_id, source, external_id)` (idempotente). Atribución: `listing_id`, `ad_id`, `campaign`. `name_encrypted`, `phone_encrypted` y `email_encrypted` van cifrados con el id del lead como dato asociado y quedan nulos al borrarlo (`erased_at`). `consent` (jsonb) guarda lo aceptado y cuándo; desde F13-T08 también su base (`basis`: `consent`, dijo que sí a que lo contacten, o `request`, pidió la información; sin la clave es `consent`). Desde F13-T08, `source` puede ser `instagram` (migración 0033): el contacto es el nombre de usuario (en `name_encrypted`, sin teléfono ni correo) y `external_id` es el HMAC del IGSID, nunca el IGSID. `status`: `new`, `contacted`, `visit_scheduled`, `won`, `lost`. `lead_events`: cambios de estado, asignaciones y borrado, sin datos personales. Se borran con el corredor.
 
 ## `lead_webhook_keys` (F10, migración 0024)
 Una fila por corredor con el `secret_hash` (sha256) del secreto del webhook de ManyChat; el secreto en claro se muestra una sola vez al generarlo o rotarlo. Se borra con el corredor.
@@ -520,7 +545,7 @@ Todas aditivas (tablas nuevas y una columna que acepta `null`). Los valores de t
 - **`post_card_texts`** (`post_id`, `language`, `position` PK; `role` `cover|point`, `headline`, `subtitle`, `approved`): los textos de las láminas. La IA los escribe con `approved = false` y no pisa un idioma que el operador ya revisó.
 - Borrar un corredor (ADR-0035) borra también todo lo anterior (`broker-purge.ts`).
 
-## Respuestas en Instagram (F13 etapa 2, migración 0032, ADR-0049)
+## Respuestas en Instagram (F13 etapa 2, migración 0033, ADR-0049)
 Todas aditivas. Los valores salen de las tuplas de core (`IG_*`, `PUBLISH_MODES`) como `pgEnum`.
 - **`platform_accounts.replies_enabled`** (bool, `false`), **`replies_daily_cap`** (int, 30, de 1 a 200), **`replies_leads_enabled`** (bool, `false`: anotar como interesado a quien comentó, P3, apagado hasta la revisión legal) y **`replies_signature`** (texto, null: el nombre con que firma «te paso con…»). Se leen con `InstagramReplyRepository`, no en la entidad `PlatformAccount`.
 - **`ig_keyword_triggers`** (`id`, `broker_id`, `account_id`, `listing_id`, `keyword` normalizada `^[a-z0-9]{2,30}$`, `media_external_id` null = todos los posts, `reply_text` hasta 600, `enabled` `false`): una por propiedad y cuenta (único `(listing_id, account_id)`) y la misma palabra no se repite en una cuenta con el mismo alcance (único `(account_id, keyword, coalesce(media_external_id, ''))`).

@@ -71,6 +71,9 @@ import {
   TOKEN_EXPIRED_REASONS,
   TOKEN_REFRESH_SKIP_REASONS,
   TONE_MAX,
+  TOUR_SCENE,
+  TOUR_SCENE_STATUSES,
+  tourCameraSchema,
   USER_ROLES,
   WEEK_PROBLEM_KINDS,
   YOUTUBE_PRIVACY_STATUSES,
@@ -295,6 +298,18 @@ export const publicListingResponseSchema = z.discriminatedUnion("available", [
         }),
       ),
       tourUrl: z.string().nullable(),
+      /** El recorrido 3D propio (spec F13 §4.5): las vistas listas, en su orden. */
+      tour3d: z.array(
+        z
+          .object({
+            id: z.string(),
+            name: z.string(),
+            url: z.string(),
+            startCamera: tourCameraSchema.nullable(),
+            flip: z.boolean(),
+          })
+          .strict(),
+      ),
       aerialVideoUrl: z.string().nullable(),
       area: z.object({ lat: z.number(), lng: z.number(), radiusM: z.number() }).nullable(),
       whatsapp: z.object({ number: z.string(), text: z.string() }).nullable(),
@@ -302,6 +317,73 @@ export const publicListingResponseSchema = z.discriminatedUnion("available", [
     .strict(),
 ]);
 export type PublicListingResponse = PublicListing;
+
+// El recorrido 3D propio de una propiedad (spec F13 §4.5, ADR-0050). Validar cada campo es de core.
+
+/** El tope de un archivo SPZ (60 MB), para que la CLI y el panel avisen antes de subir. */
+export const TOUR_SCENE_MAX_BYTES = TOUR_SCENE.maxBytes;
+
+/** `:id` (la propiedad) y `:sceneId` (la vista). */
+export const tourSceneParamSchema = z.object({ id: z.uuid(), sceneId: z.uuid() });
+
+/** `POST /listings/:id/tour/scenes`: el nombre, el tamaño exacto y el sha256 del archivo. */
+export const tourSceneUploadBodySchema = z
+  .object({
+    name: z.string().max(200),
+    size: z.number().int().positive(),
+    sha256: z.string().max(64),
+    startCamera: tourCameraSchema.nullable().optional(),
+    flip: z.boolean().optional(),
+  })
+  .strict();
+export type TourSceneUploadBody = z.infer<typeof tourSceneUploadBodySchema>;
+
+/** Una vista como la ven el panel y la CLI (sin la clave de R2 ni el sha256). */
+export const tourSceneJsonSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  sortOrder: z.number().int(),
+  status: z.enum(TOUR_SCENE_STATUSES),
+  bytes: z.number().int(),
+  pointCount: z.number().int().nullable(),
+  startCamera: tourCameraSchema.nullable(),
+  flip: z.boolean(),
+  createdAt: z.string(),
+  /** La URL firmada (1 hora) de una vista lista, para verla en el panel; `null` si está pendiente. */
+  url: z.string().nullable(),
+});
+export type TourSceneJson = z.infer<typeof tourSceneJsonSchema>;
+
+/** `POST /listings/:id/tour/scenes`: la vista y su `PUT` a R2 (`null` si ya estaba lista). */
+export const tourSceneUploadResponseSchema = z.object({
+  scene: tourSceneJsonSchema,
+  upload: z.object({ url: z.string(), headers: z.record(z.string(), z.string()) }).nullable(),
+});
+export type TourSceneUploadResponse = z.infer<typeof tourSceneUploadResponseSchema>;
+
+/** Una vista (`complete` y `PATCH`). */
+export const tourSceneResponseSchema = z.object({ scene: tourSceneJsonSchema });
+export type TourSceneResponse = z.infer<typeof tourSceneResponseSchema>;
+
+/** `GET /listings/:id/tour` y `PUT /listings/:id/tour/order`: las vistas en su orden. */
+export const tourScenesResponseSchema = z.object({ scenes: z.array(tourSceneJsonSchema) });
+export type TourScenesResponse = z.infer<typeof tourScenesResponseSchema>;
+
+/** `PATCH /listings/:id/tour/scenes/:sceneId`: sin el campo, queda como estaba. */
+export const tourScenePatchBodySchema = z
+  .object({
+    name: z.string().max(200).optional(),
+    startCamera: tourCameraSchema.nullable().optional(),
+    flip: z.boolean().optional(),
+  })
+  .strict();
+export type TourScenePatchBody = z.infer<typeof tourScenePatchBodySchema>;
+
+/** `PUT /listings/:id/tour/order`: todas las vistas, en el orden nuevo. */
+export const tourOrderBodySchema = z
+  .object({ sceneIds: z.array(z.uuid()).max(TOUR_SCENE.maxScenes) })
+  .strict();
+export type TourOrderBody = z.infer<typeof tourOrderBodySchema>;
 
 /**
  * Una pista de la biblioteca de música (`GET /music/tracks`, F9.5-T19): sus datos del catálogo,

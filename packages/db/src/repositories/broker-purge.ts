@@ -30,6 +30,7 @@ import {
   leads,
   leadWebhookKeys,
   listings,
+  listingTourScenes,
   loginChallenges,
   media,
   planRuns,
@@ -152,8 +153,13 @@ export function createBrokerPurgeRepository(db: SchemaDatabase): BrokerPurgeRepo
 
     async storageRefs(brokerId) {
       return withDbErrors(async () => {
-        const [mediaRows, uploadRows, postRows, importRows] = await Promise.all([
+        const [mediaRows, tourRows, uploadRows, postRows, importRows] = await Promise.all([
           db.select({ key: media.storagePath }).from(media).where(mediaOf(db, brokerId)),
+          // F13 §4.5: los escaneos del recorrido 3D también son medios de sus propiedades.
+          db
+            .select({ key: listingTourScenes.storagePath })
+            .from(listingTourScenes)
+            .where(eq(listingTourScenes.brokerId, brokerId)),
           db
             .select({ key: postUploads.objectPath })
             .from(postUploads)
@@ -165,7 +171,7 @@ export function createBrokerPurgeRepository(db: SchemaDatabase): BrokerPurgeRepo
             .where(eq(importRuns.brokerId, brokerId)),
         ]);
         return {
-          mediaKeys: mediaRows.map(({ key }) => key),
+          mediaKeys: [...mediaRows, ...tourRows].map(({ key }) => key),
           uploadKeys: uploadRows.map(({ key }) => key),
           postIds: postRows.map(({ id }) => id),
           importRunIds: importRows.map(({ id }) => id),
@@ -405,6 +411,19 @@ export function createBrokerPurgeRepository(db: SchemaDatabase): BrokerPurgeRepo
               .delete(registryRecords)
               .where(eq(registryRecords.brokerId, brokerId))
               .returning({ id: registryRecords.id }),
+          );
+          // 5b. Las vistas del recorrido 3D de sus propiedades (F13 §4.5), antes de las propiedades.
+          note(
+            "listing_tour_scenes",
+            await tx
+              .delete(listingTourScenes)
+              .where(
+                or(
+                  eq(listingTourScenes.brokerId, brokerId),
+                  inArray(listingTourScenes.listingId, own.listingIds),
+                ) as SQL,
+              )
+              .returning({ id: listingTourScenes.id }),
           );
           // 5. Las propiedades (los valores de sus campos van en `attributes`), las cuentas con sus
           // credenciales cifradas, los campos propios del corredor y sus cargas.

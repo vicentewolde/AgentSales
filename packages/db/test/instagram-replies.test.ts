@@ -15,7 +15,7 @@ import {
 } from "../src/schema.js";
 import { createTestDatabase, type TestDatabase } from "./pglite.js";
 
-// F13-T09 (spec F13 §7.4.3): palabras, conversaciones y registro sobre PGlite con la migración 0032.
+// F13-T09 (spec F13 §7.4.3): palabras, conversaciones y registro sobre PGlite con la migración 0033.
 
 describe("InstagramReplyRepository (Drizzle sobre PGlite)", () => {
   let testDb: TestDatabase;
