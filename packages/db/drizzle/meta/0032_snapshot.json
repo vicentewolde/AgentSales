@@ -1,5 +1,5 @@
 {
-  "id": "2f8cdee1-285b-4b23-bb2e-fe772baa918f",
+  "id": "3689b5d0-c7be-4af9-a935-c6b57dfa10f1",
   "prevId": "dc71d06e-5656-4aed-9445-fa2b0152ec32",
   "version": "7",
   "dialect": "postgresql",
@@ -1476,758 +1476,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.ig_conversations": {
-      "name": "ig_conversations",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "broker_id": {
-          "name": "broker_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "igsid_hash": {
-          "name": "igsid_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "igsid_encrypted": {
-          "name": "igsid_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "username_encrypted": {
-          "name": "username_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lead_id": {
-          "name": "lead_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "listing_id": {
-          "name": "listing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "state": {
-          "name": "state",
-          "type": "ig_conversation_state",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'auto'"
-        },
-        "human_since": {
-          "name": "human_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_inbound_at": {
-          "name": "last_inbound_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "ig_conversations_account_igsid_unique": {
-          "name": "ig_conversations_account_igsid_unique",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "igsid_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_conversations_broker_state_idx": {
-          "name": "ig_conversations_broker_state_idx",
-          "columns": [
-            {
-              "expression": "broker_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ig_conversations_broker_id_brokers_id_fk": {
-          "name": "ig_conversations_broker_id_brokers_id_fk",
-          "tableFrom": "ig_conversations",
-          "tableTo": "brokers",
-          "columnsFrom": [
-            "broker_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ig_conversations_account_id_platform_accounts_id_fk": {
-          "name": "ig_conversations_account_id_platform_accounts_id_fk",
-          "tableFrom": "ig_conversations",
-          "tableTo": "platform_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ig_conversations_lead_id_leads_id_fk": {
-          "name": "ig_conversations_lead_id_leads_id_fk",
-          "tableFrom": "ig_conversations",
-          "tableTo": "leads",
-          "columnsFrom": [
-            "lead_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ig_conversations_listing_id_listings_id_fk": {
-          "name": "ig_conversations_listing_id_listings_id_fk",
-          "tableFrom": "ig_conversations",
-          "tableTo": "listings",
-          "columnsFrom": [
-            "listing_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.ig_keyword_triggers": {
-      "name": "ig_keyword_triggers",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "broker_id": {
-          "name": "broker_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "listing_id": {
-          "name": "listing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "keyword": {
-          "name": "keyword",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "media_external_id": {
-          "name": "media_external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_text": {
-          "name": "reply_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "ig_keyword_triggers_listing_account_unique": {
-          "name": "ig_keyword_triggers_listing_account_unique",
-          "columns": [
-            {
-              "expression": "listing_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_keyword_triggers_keyword_unique": {
-          "name": "ig_keyword_triggers_keyword_unique",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "keyword",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "coalesce(\"media_external_id\", '')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_keyword_triggers_broker_idx": {
-          "name": "ig_keyword_triggers_broker_idx",
-          "columns": [
-            {
-              "expression": "broker_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ig_keyword_triggers_broker_id_brokers_id_fk": {
-          "name": "ig_keyword_triggers_broker_id_brokers_id_fk",
-          "tableFrom": "ig_keyword_triggers",
-          "tableTo": "brokers",
-          "columnsFrom": [
-            "broker_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ig_keyword_triggers_account_id_platform_accounts_id_fk": {
-          "name": "ig_keyword_triggers_account_id_platform_accounts_id_fk",
-          "tableFrom": "ig_keyword_triggers",
-          "tableTo": "platform_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ig_keyword_triggers_listing_id_listings_id_fk": {
-          "name": "ig_keyword_triggers_listing_id_listings_id_fk",
-          "tableFrom": "ig_keyword_triggers",
-          "tableTo": "listings",
-          "columnsFrom": [
-            "listing_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ig_keyword_triggers_keyword_format": {
-          "name": "ig_keyword_triggers_keyword_format",
-          "value": "\"ig_keyword_triggers\".\"keyword\" ~ '^[a-z0-9]{2,30}$'"
-        },
-        "ig_keyword_triggers_reply_text_len": {
-          "name": "ig_keyword_triggers_reply_text_len",
-          "value": "\"ig_keyword_triggers\".\"reply_text\" IS NULL OR char_length(\"ig_keyword_triggers\".\"reply_text\") <= 600"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.ig_messages": {
-      "name": "ig_messages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "broker_id": {
-          "name": "broker_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reply_to_id": {
-          "name": "reply_to_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "direction": {
-          "name": "direction",
-          "type": "ig_message_direction",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "ig_message_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origin": {
-          "name": "origin",
-          "type": "ig_event_origin",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "external_id": {
-          "name": "external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "media_external_id": {
-          "name": "media_external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "trigger_id": {
-          "name": "trigger_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "listing_id": {
-          "name": "listing_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "intent": {
-          "name": "intent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text_in_encrypted": {
-          "name": "text_in_encrypted",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text_out": {
-          "name": "text_out",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mode": {
-          "name": "mode",
-          "type": "publish_mode",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "ig_message_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "skip_reason": {
-          "name": "skip_reason",
-          "type": "ig_skip_reason",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "llm_usage": {
-          "name": "llm_usage",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "occurred_at": {
-          "name": "occurred_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "ig_messages_account_direction_external_unique": {
-          "name": "ig_messages_account_direction_external_unique",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "direction",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "external_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_messages_reply_to_unique": {
-          "name": "ig_messages_reply_to_unique",
-          "columns": [
-            {
-              "expression": "reply_to_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_messages_broker_created_idx": {
-          "name": "ig_messages_broker_created_idx",
-          "columns": [
-            {
-              "expression": "broker_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_messages_account_created_idx": {
-          "name": "ig_messages_account_created_idx",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_messages_conversation_idx": {
-          "name": "ig_messages_conversation_idx",
-          "columns": [
-            {
-              "expression": "conversation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_messages_trigger_idx": {
-          "name": "ig_messages_trigger_idx",
-          "columns": [
-            {
-              "expression": "trigger_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ig_messages_text_in_idx": {
-          "name": "ig_messages_text_in_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"ig_messages\".\"text_in_encrypted\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ig_messages_broker_id_brokers_id_fk": {
-          "name": "ig_messages_broker_id_brokers_id_fk",
-          "tableFrom": "ig_messages",
-          "tableTo": "brokers",
-          "columnsFrom": [
-            "broker_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ig_messages_account_id_platform_accounts_id_fk": {
-          "name": "ig_messages_account_id_platform_accounts_id_fk",
-          "tableFrom": "ig_messages",
-          "tableTo": "platform_accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "ig_messages_conversation_id_ig_conversations_id_fk": {
-          "name": "ig_messages_conversation_id_ig_conversations_id_fk",
-          "tableFrom": "ig_messages",
-          "tableTo": "ig_conversations",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ig_messages_reply_to_id_ig_messages_id_fk": {
-          "name": "ig_messages_reply_to_id_ig_messages_id_fk",
-          "tableFrom": "ig_messages",
-          "tableTo": "ig_messages",
-          "columnsFrom": [
-            "reply_to_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "ig_messages_trigger_id_ig_keyword_triggers_id_fk": {
-          "name": "ig_messages_trigger_id_ig_keyword_triggers_id_fk",
-          "tableFrom": "ig_messages",
-          "tableTo": "ig_keyword_triggers",
-          "columnsFrom": [
-            "trigger_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "ig_messages_listing_id_listings_id_fk": {
-          "name": "ig_messages_listing_id_listings_id_fk",
-          "tableFrom": "ig_messages",
-          "tableTo": "listings",
-          "columnsFrom": [
-            "listing_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.import_runs": {
       "name": "import_runs",
       "schema": "",
@@ -2863,6 +2111,183 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.listing_tour_scenes": {
+      "name": "listing_tour_scenes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "broker_id": {
+          "name": "broker_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "listing_id": {
+          "name": "listing_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "storage_path": {
+          "name": "storage_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bytes": {
+          "name": "bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checksum": {
+          "name": "checksum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "point_count": {
+          "name": "point_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "start_camera": {
+          "name": "start_camera",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flip": {
+          "name": "flip",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "listing_tour_scenes_listing_order_idx": {
+          "name": "listing_tour_scenes_listing_order_idx",
+          "columns": [
+            {
+              "expression": "listing_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "listing_tour_scenes_broker_id_brokers_id_fk": {
+          "name": "listing_tour_scenes_broker_id_brokers_id_fk",
+          "tableFrom": "listing_tour_scenes",
+          "tableTo": "brokers",
+          "columnsFrom": [
+            "broker_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "listing_tour_scenes_listing_id_listings_id_fk": {
+          "name": "listing_tour_scenes_listing_id_listings_id_fk",
+          "tableFrom": "listing_tour_scenes",
+          "tableTo": "listings",
+          "columnsFrom": [
+            "listing_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "listing_tour_scenes_storage_path_unique": {
+          "name": "listing_tour_scenes_storage_path_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "storage_path"
+          ]
+        },
+        "listing_tour_scenes_listing_checksum_unique": {
+          "name": "listing_tour_scenes_listing_checksum_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "listing_id",
+            "checksum"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "listing_tour_scenes_status": {
+          "name": "listing_tour_scenes_status",
+          "value": "\"listing_tour_scenes\".\"status\" IN ('pending', 'ready')"
+        },
+        "listing_tour_scenes_name": {
+          "name": "listing_tour_scenes_name",
+          "value": "char_length(\"listing_tour_scenes\".\"name\") BETWEEN 1 AND 40"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.listings": {
@@ -3793,33 +3218,6 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
-        "replies_enabled": {
-          "name": "replies_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "replies_daily_cap": {
-          "name": "replies_daily_cap",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 30
-        },
-        "replies_leads_enabled": {
-          "name": "replies_leads_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "replies_signature": {
-          "name": "replies_signature",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -3864,12 +3262,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "platform_accounts_replies_daily_cap": {
-          "name": "platform_accounts_replies_daily_cap",
-          "value": "\"platform_accounts\".\"replies_daily_cap\" BETWEEN 1 AND 200"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.platform_catalog": {
@@ -5690,73 +5083,6 @@
         "list"
       ]
     },
-    "public.ig_conversation_state": {
-      "name": "ig_conversation_state",
-      "schema": "public",
-      "values": [
-        "auto",
-        "human"
-      ]
-    },
-    "public.ig_event_origin": {
-      "name": "ig_event_origin",
-      "schema": "public",
-      "values": [
-        "webhook",
-        "poll",
-        "simulate"
-      ]
-    },
-    "public.ig_message_direction": {
-      "name": "ig_message_direction",
-      "schema": "public",
-      "values": [
-        "in",
-        "out"
-      ]
-    },
-    "public.ig_message_kind": {
-      "name": "ig_message_kind",
-      "schema": "public",
-      "values": [
-        "comment",
-        "dm",
-        "echo",
-        "private_reply",
-        "dm_reply",
-        "handoff"
-      ]
-    },
-    "public.ig_message_status": {
-      "name": "ig_message_status",
-      "schema": "public",
-      "values": [
-        "received",
-        "processed",
-        "skipped",
-        "simulated",
-        "sending",
-        "sent",
-        "failed",
-        "outcome_unknown"
-      ]
-    },
-    "public.ig_skip_reason": {
-      "name": "ig_skip_reason",
-      "schema": "public",
-      "values": [
-        "cap",
-        "conversation_cap",
-        "duplicate",
-        "window_expired",
-        "comment_too_old",
-        "page_off",
-        "trigger_off",
-        "own_account",
-        "human_conversation",
-        "replies_off"
-      ]
-    },
     "public.import_run_status": {
       "name": "import_run_status",
       "schema": "public",
@@ -5781,8 +5107,7 @@
       "schema": "public",
       "values": [
         "manychat",
-        "manual",
-        "instagram"
+        "manual"
       ]
     },
     "public.lead_status": {
@@ -5956,14 +5281,6 @@
         "unpublished",
         "cancelled",
         "outcome_unknown"
-      ]
-    },
-    "public.publish_mode": {
-      "name": "publish_mode",
-      "schema": "public",
-      "values": [
-        "dry-run",
-        "live"
       ]
     },
     "public.registry_status": {

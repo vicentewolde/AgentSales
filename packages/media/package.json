@@ -23,6 +23,11 @@
       "@agentsales/source": "./src/cards-entry.ts",
       "types": "./dist/src/cards-entry.d.ts",
       "default": "./dist/src/cards-entry.js"
+    },
+    "./splat": {
+      "@agentsales/source": "./src/splat.ts",
+      "types": "./dist/src/splat.d.ts",
+      "default": "./dist/src/splat.js"
     }
   },
   "scripts": {

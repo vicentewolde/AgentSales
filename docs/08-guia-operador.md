@@ -357,7 +357,7 @@ Cada propiedad y cada post con video puede llevar **música de fondo** de una bi
 
 ## La página pública de una propiedad (F13)
 
-Cada propiedad puede tener una página propia y bonita en `https://<tu dominio>/p/<nombre>` (fotos, ficha, precio, comuna, recorrido 3D, video aéreo y el botón de WhatsApp), para la bio y los posts. **Nace apagada** y nunca muestra las notas internas, el número de departamento ni la dirección exacta (salvo que la propiedad diga mostrarla). Una propiedad pausada, cerrada o archivada muestra «Esta propiedad ya no está disponible», sin datos.
+Cada propiedad puede tener una página propia y bonita en `https://<tu dominio>/p/<nombre>` (fotos, ficha, precio, comuna, recorrido 3D propio o externo, video aéreo y el botón de WhatsApp), para la bio y los posts. **Nace apagada** y nunca muestra las notas internas, el número de departamento ni la dirección exacta (salvo que la propiedad diga mostrarla). Una propiedad pausada, cerrada o archivada muestra «Esta propiedad ya no está disponible», sin datos.
 
 **Desde el panel:** en el detalle de la propiedad, el bloque **«Página pública»**:
 - **Encender la página** pide confirmar ahí mismo (es publicar). Si tu marca no tiene WhatsApp, marca que va sin botón de contacto (o agrégalo antes en Mi marca).
@@ -373,6 +373,22 @@ pnpm -s cli listing page <propiedad> --slug casa-huelquen --tour-url https://my.
   --aerial <id_del_video> --approx-area -33.812,-70.735,500   # guarda sin encender ni apagar
 ```
 `ninguno` (o `ninguna` en la zona) quita un dato; `--allow-no-contact` enciende sin WhatsApp de la marca. El id del video sale de `pnpm -s cli listing <propiedad> --json`.
+
+### Recorrido 3D propio (escaneos de Scaniverse, F13 §4.5)
+
+Además del enlace a un recorrido externo, la página puede mostrar **tu propio recorrido 3D**: los escaneos que haces con **Scaniverse** en el teléfono, vistos dentro de tu dominio, sin Matterport ni otro servicio. Cada escaneo es una **vista** con nombre («Exterior», «Living»…), hasta 8 por propiedad y 60 MB cada una. Quien abre la página ve el botón **«Ver el recorrido 3D»**; el visor (y el archivo) se cargan recién al tocarlo, con un botón por vista y **«Volver al inicio»**. Si su navegador no tiene WebGL, se lo dice.
+
+1. **Exporta desde Scaniverse** cada escaneo como **SPZ** (Compartir → Exportar → formato SPZ) y pásalo al computador. AgentSales revisa que el archivo sea de verdad un SPZ antes de subirlo y otra vez en el servidor.
+2. **Súbelo** desde el panel (bloque «Página pública» → «Recorrido 3D propio»: nombre, archivo y **Subir el escaneo**) o desde la CLI:
+   ```bash
+   pnpm -s cli listing tour <propiedad> add exterior.spz --name "Exterior"
+   pnpm -s cli listing tour <propiedad> add living.spz --name "Living"
+   pnpm -s cli listing tour <propiedad>                     # las vistas, en orden, con su id
+   ```
+3. **Elige desde dónde parte la cámara.** Lo mejor es cerca de donde estabas con el teléfono (lejos se ven manchas de lo que no escaneaste). En el panel, **«Ver y elegir el inicio»** abre el escaneo: mueve la vista y toca **«Usar esta vista como inicio»**. Si la escena quedó cabeza abajo, **«Dar vuelta»**. En la CLI: `listing tour <propiedad> edit <id_vista> --camera 0,0.2,0 --target -3.4,0.3,-0.3` (o `--camera ninguna` para volver al origen) y `--flip`/`--no-flip`.
+4. **Ordena y quita:** con ↑ ↓ y **Quitar** en el panel, o `listing tour <propiedad> order <id_vista…>` y `listing tour <propiedad> remove <id_vista>` (pregunta; `--yes`).
+
+Las vistas se ven en cuanto la página está encendida. **Una vez, en el servidor:** la regla de CORS del bucket de producción debe aceptar también `GET` desde tu dominio (el navegador baja el escaneo directo de R2); `ENV_FILE=.env.production pnpm storage:check --origin https://agentsales.agentpey.com` avisa si falta (`docs/10-despliegue.md`).
 
 ## Conseguir imagen para un post sin fotos (F9.5-T25)
 

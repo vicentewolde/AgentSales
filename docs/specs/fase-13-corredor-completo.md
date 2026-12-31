@@ -34,7 +34,7 @@ Que cada propiedad pueda tener, con un clic del corredor, una página pública y
 - Una propiedad cerrada, archivada o en borrador muestra «Esta propiedad ya no está disponible» sin datos.
 
 ## 3. Fuera de alcance (etapa 1)
-- Escena 3D continua (*Gaussian splatting*) dentro de la página: exige un visor nuevo (dependencia nueva, ADR aparte). Lote 2 de la etapa 1, si el operador lo pide.
+- ~~Escena 3D continua (*Gaussian splatting*) dentro de la página~~: el operador la pidió el 2026-12-30; queda en la etapa 1 como **recorrido 3D propio** (sección 4.5, ADR-0050).
 - Mapa satelital dentro de la página: exige un proveedor de mapas y sus términos. Por ahora, el video aéreo que sube el operador (Google Earth Studio) y el texto de la zona.
 - Formulario de contacto que guarde el lead (etapa 4; reusa `receiveLead` con consentimiento).
 - Dominio propio por corredor y posicionamiento en buscadores: la página lleva `noindex` hasta que el operador diga lo contrario.
@@ -64,6 +64,33 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 - **D5.** El nombre se sugiere de la propiedad (`casa-huelquen-paine`) y, si choca, se le agrega un número.
 - **D6.** Estructural (superficie pública nueva sin sesión): ADR-0047.
 
+### 4.5 Recorrido 3D propio (agregado el 2026-12-30)
+Pedido del operador el 30-dic, con un prototipo que ya funciona (tres escaneos de Huelquén hechos con Scaniverse en el teléfono y vistos con three.js y Spark). El recorrido externo (`page_tour_url`) sigue como alternativa.
+
+**Qué es:** el corredor exporta desde Scaniverse un escaneo *Gaussian splat* en formato **SPZ** (gzip; al descomprimir, la cabecera de 16 bytes empieza con `NGSP`, versión y número de puntos) y lo sube como una **vista** de la propiedad («Exterior», «Living»…). Quien abre `/p/:slug` ve el botón «Recorrido 3D»; al tocarlo se carga el visor (y recién ahí las librerías y el archivo), con un botón por vista y «Volver al inicio». Todo desde el propio dominio y R2, sin servicios externos.
+
+#### 4.5.1 Contratos
+- `POST /listings/:id/tour/scenes` `{ name, size, sha256 }` (sesión, `listings.manage`) → `201 { scene, upload: { url, headers } | null }`: crea la vista **pendiente** y firma un `PUT` directo a R2 (ADR-0025) con su tamaño y su sha256 (1 hora). El mismo archivo pedido otra vez es la misma vista (`upload` nuevo si sigue pendiente; `null` si ya está lista). Errores: `TOUR_SCENE_INVALID` (nombre, tamaño o sha256), `TOUR_SCENE_TOO_LARGE` (413, más de 60 MB), `TOUR_SCENES_LIMIT` (409, más de 8 vistas).
+- `POST /listings/:id/tour/scenes/:sceneId/complete` → la vista lista. La API revisa en R2 que el objeto exista con ese tamaño y lee solo su comienzo para validar la cabecera SPZ (gzip, `NGSP`, versión 1 a 3, entre 1 y 20 millones de puntos). Si no es un SPZ, borra el objeto y la vista y responde `TOUR_SCENE_FILE_INVALID` (400); si el objeto no llegó, `TOUR_SCENE_UPLOAD_MISSING` (409; se puede volver a subir).
+- `GET /listings/:id/tour` → `{ scenes: [{ id, name, sortOrder, status, bytes, pointCount, startCamera, flip, url|null }] }` (la URL firmada solo en las listas, para «Elegir el inicio» en el panel).
+- `PATCH /listings/:id/tour/scenes/:sceneId` `{ name?, startCamera?|null, flip? }` → la vista. `startCamera` es `{ position: [x, y, z], target: [x, y, z] }` (números finitos entre -1000 y 1000, posición distinta del objetivo).
+- `PUT /listings/:id/tour/order` `{ sceneIds }` → la lista en ese orden (todas las vistas, sin repetir).
+- `DELETE /listings/:id/tour/scenes/:sceneId` → `204`; borra la fila y después el objeto de R2.
+- `GET /public/listings/:slug` suma `tour3d: [{ id, name, url, startCamera, flip }]` (solo las listas, en su orden, firmadas por 1 hora como las fotos; `[]` si no hay). Una propiedad no disponible no lo trae.
+- **CLI:** `listing tour <id_propiedad> list`, `add <archivo.spz> --name "Exterior" [--camera x,y,z --target x,y,z] [--flip]` (revisa la cabecera antes de subir, calcula el sha256 en streaming y muestra el avance), `edit <id_vista> [--name] [--camera … --target …|--camera ninguna] [--flip|--no-flip]`, `order <id_vista…>` y `remove <id_vista>` (pregunta; `--yes`).
+
+#### 4.5.2 Datos
+Tabla nueva **`listing_tour_scenes`** (migración aditiva): `id`, `broker_id`, `listing_id`, `name` (1 a 40 caracteres), `sort_order`, `status` (`pending`, `ready`), `storage_path` (única; `brokers/{broker}/listings/{propiedad}/tour/{sha256}.spz`), `bytes`, `checksum` (sha256), `point_count` (al completar), `start_camera` (jsonb, opcional), `flip` (por defecto `false`), fechas. Única `(listing_id, checksum)`. Se borra con el corredor (purga de ADR-0035; los archivos caen con el prefijo `brokers/{id}/`).
+
+#### 4.5.3 Decisiones
+- **D18. Un medio de la propiedad en su propia tabla.** Un SPZ no es foto ni video: si entrara en `media`, la preparación (sharp y ffmpeg), los publicadores y la IA lo verían. Va en `listing_tour_scenes`, con la misma identidad (sha256 en la clave), la misma subida directa a R2 y el mismo borrado que los demás medios.
+- **D19. Validar sin descargar entero.** Al completar, la API lee solo el comienzo del objeto (hasta 64 KB), lo descomprime parcialmente y valida la cabecera; el tope de 60 MB va en la firma del `PUT` (R2 rechaza otro largo) y en la tabla. La CLI y el panel revisan la cabecera antes de subir, para avisar sin gastar la subida.
+- **D20. Varias vistas con nombre y orden**, hasta 8 por propiedad. La página muestra las listas, en su orden; las pendientes no salen.
+- **D21. El punto inicial de la cámara es opcional** (`start_camera`). La lección del prototipo: la cámara debe partir cerca del origen del escaneo (donde estaba el teléfono); lejos se ven las manchas de lo no escaneado. Sin él, la cámara parte en el origen mirando hacia adelante. En el panel, «Elegir el inicio» abre el visor y guarda la vista actual; en la CLI, `--camera` y `--target`. `flip` da vuelta la escena (algunos exportes quedan cabeza abajo).
+- **D22. Carga diferida.** El visor (three.js y Spark, unos 3,5 MB) va en un trozo aparte que se pide con `import()` solo al tocar «Recorrido 3D»; el panel y la primera pintura de la página no lo cargan. El archivo de la vista se baja con `fetch` desde la URL firmada recién entonces. Sin WebGL, la página dice que el navegador no puede mostrar 3D y no carga nada más.
+- **D23. Dependencias nuevas en `apps/web`:** `three@0.180.0` (motor 3D y controles de órbita), `@sparkjsdev/spark@2.4.0` (el visor de *Gaussian splats* que lee SPZ, MIT, de World Labs) y `@types/three` (solo desarrollo). Spark compila WebAssembly y usa un *worker* desde un `blob:`, así que la CSP del panel suma `'wasm-unsafe-eval'` en `script-src` y `worker-src 'self' blob:` (ADR-0050).
+- **D24. La bajada es directa de R2**, como las fotos y el video aéreo (sin pasar por el servidor del Dell). Como `fetch` lee el archivo, la regla de CORS del bucket de producción debe aceptar también `GET` desde el dominio del panel (paso del operador; `pnpm storage:check` lo avisa).
+
 ## 5. Tareas (etapa 1)
 
 | Id | Qué | Lote |
@@ -74,6 +101,10 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 | F13-T04 | Web: la página pública `/p/:slug` (diseño del prototipo de Huelquén, móvil primero, galería, botón de WhatsApp, recorrido 3D, video aéreo) | 2 ✅ |
 | F13-T05 | Panel y CLI: bloque «Página pública» en la propiedad (encender, nombre, extras, copiar enlace) y `listing page` | 2 ✅ |
 | F13-T06 | Piloto: cargar la casa de Huelquén como propiedad, encender su página con instrucción del operador y ponerla en la bio | 3 (operador) |
+| F13-T18 | Recorrido 3D, core y base: `parseSpzHeader`, validación de nombre, tamaño y cámara, casos de uso (`requestTourSceneUpload`, `completeTourScene`, `listTourScenes`, `updateTourScene`, `orderTourScenes`, `removeTourScene`) y `tour3d` en `getPublicListing`; tabla `listing_tour_scenes`, repositorio y purga (sección 4.5) | 4 ✅ |
+| F13-T19 | Recorrido 3D, API: rutas de la sección 4.5.1 en `ROUTE_ACCESS`, lectura del comienzo del objeto con gunzip parcial, `tour3d` en la ruta pública y la CSP con `'wasm-unsafe-eval'` y `worker-src blob:`; `storage:check` avisa si el CORS no acepta `GET` | 4 ✅ |
+| F13-T20 | Recorrido 3D, web: botón «Recorrido 3D» en `/p/:slug` con el visor en carga diferida (vistas, «Volver al inicio», sin WebGL); en el bloque «Página pública», subir el `.spz` (sha256 y avance), renombrar, ordenar, dar vuelta, quitar y «Elegir el inicio» | 4 ✅ |
+| F13-T21 | Recorrido 3D, CLI y docs: `listing tour` (list, add, edit, order y remove); `CLAUDE.md`, `docs/02-modelo-datos.md`, `docs/08-guia-operador.md`, `docs/01-arquitectura.md` y la nota del CORS en `docs/10-despliegue.md` | 4 ✅ |
 
 ### Hecho cuando (etapa 1)
 - [ ] Una propiedad con la página apagada responde 404 en `/public/listings/:slug`, igual que un nombre que no existe.
@@ -81,11 +112,13 @@ Migración aditiva en `listings`: `page_enabled boolean not null default false`,
 - [ ] Una propiedad cerrada o archivada responde `available: false` y sin datos.
 - [ ] El enlace compartido muestra foto, título y precio (prueba de las etiquetas Open Graph).
 - [ ] La página se ve bien a 400 px y en escritorio, en claro y oscuro.
+- [ ] Recorrido 3D: un archivo que no es SPZ (o pasa de 60 MB) se rechaza antes de quedar en la página; la página pública trae solo las vistas listas, firmadas; el visor no se carga hasta tocar «Recorrido 3D» (el trozo del visor no está en el del panel) y sin WebGL se explica (pruebas de core, de la ruta y del panel).
 - [ ] `pnpm check` en verde; nada llama a servicios externos en las pruebas.
 
 ## 6. Dependencias y bloqueos del operador
 - El WhatsApp del corredor `vicentewolde-propiedades` en su perfil (hoy falta).
-- El material de Huelquén: videos, el enlace de Matterport y el video aéreo.
+- El material de Huelquén: videos, el enlace de Matterport (o los escaneos `.spz` de Scaniverse para el recorrido propio) y el video aéreo.
+- Para el recorrido 3D propio: agregar `GET` a la regla de CORS del bucket de producción (D24).
 - Decidir si la página se muestra con el dominio `agentsales.agentpey.com` o con uno propio más adelante.
 
 ## 7. Etapa 2 · Respuestas en Instagram
@@ -199,13 +232,13 @@ Que el corredor publique un post o reel con «comenta CASA y te mando el recorri
 - **P7.** Cuando algo pasa al corredor, ¿basta con la agenda y «Hoy», o quieres un aviso al teléfono (exige elegir un servicio de correo o mensajería: F10-T06b)?
 
 ### 7.8 Decisiones del operador (2026-12-30)
-- **D18 (P1).** Se parte con la **consulta cada 2 minutos** con la cuenta propia, sin esperar el App Review; el webhook firmado queda listo para cuando Meta apruebe.
-- **D19 (P2).** Responde la cuenta de Instagram de la marca `vicentewolde-propiedades` (**@vicentewolde.propiedades**), y «te paso con…» firma **«Vicente»** (`replies_signature` de la cuenta; sin firma, el nombre del corredor).
-- **D20 (P3).** Sí se anota como interesado a quien solo comentó (base «pidió información», sin teléfono ni correo), pero como cambia una regla de F10 queda detrás de un **ajuste por cuenta apagado por defecto** (`replies_leads_enabled`, `accounts replies <id> --leads on`). Antes de encenderlo: **revisión del abogado** (tarea pendiente en `docs/ESTADO.md`). Solo se anota si la respuesta salió de verdad (no en simulación).
-- **D21 (P4).** La primera respuesta automática de cada conversación dice «(respuesta automática)».
-- **D22 (P5).** Tope de **30** mensajes automáticos al día por cuenta (por defecto; de 1 a 200).
-- **D23 (P6).** No se responde en público al comentario.
-- **D24 (P7).** Basta con la agenda (`cli agenda` y el panel); el aviso al teléfono queda fuera de alcance.
+- **D25 (P1).** Se parte con la **consulta cada 2 minutos** con la cuenta propia, sin esperar el App Review; el webhook firmado queda listo para cuando Meta apruebe.
+- **D26 (P2).** Responde la cuenta de Instagram de la marca `vicentewolde-propiedades` (**@vicentewolde.propiedades**), y «te paso con…» firma **«Vicente»** (`replies_signature` de la cuenta; sin firma, el nombre del corredor).
+- **D27 (P3).** Sí se anota como interesado a quien solo comentó (base «pidió información», sin teléfono ni correo), pero como cambia una regla de F10 queda detrás de un **ajuste por cuenta apagado por defecto** (`replies_leads_enabled`, `accounts replies <id> --leads on`). Antes de encenderlo: **revisión del abogado** (tarea pendiente en `docs/ESTADO.md`). Solo se anota si la respuesta salió de verdad (no en simulación).
+- **D28 (P4).** La primera respuesta automática de cada conversación dice «(respuesta automática)».
+- **D29 (P5).** Tope de **30** mensajes automáticos al día por cuenta (por defecto; de 1 a 200).
+- **D30 (P6).** No se responde en público al comentario.
+- **D31 (P7).** Basta con la agenda (`cli agenda` y el panel); el aviso al teléfono queda fuera de alcance.
 
 ## 8. Cambios
 - 2026-12-29: borrador inicial. Prototipo a mano de la página de Huelquén publicado como artifact privado para validar el diseño.
@@ -229,7 +262,15 @@ Que el corredor publique un post o reel con «comenta CASA y te mando el recorri
   - **«Ya no está disponible»** no dice por qué (pausada, vendida o retirada): «Gracias por tu interés». Una página apagada, inexistente o con un nombre inválido dice «Esta página no existe» y no se reintenta.
   - **Pendiente de mirar a ojo (el operador):** la página a 400 px y en escritorio, en claro y oscuro (criterio de «Hecho cuando»); en este equipo no hay Chromium de Playwright para capturas.
 - 2026-12-30: etapa 2 (respuestas en Instagram) especificada en la sección 7, con la nota `docs/integraciones/instagram-mensajes.md` y ADR-0049 (propuesto). Hallazgo principal: según la doc de Meta, los webhooks de Instagram exigen la app en Live y acceso avanzado (App Review), aunque la cuenta sea propia; por eso la etapa entra también por consulta periódica (D8).
-- 2026-12-30: el operador respondió P1 a P7 (§7.8, D18 a D24); ADR-0049 pasa a aceptado. Lote 1 de la etapa 2 (T07 a T09: core y base). Decisiones tomadas al implementar (la opción que expone menos datos):
+- 2026-12-30: el operador pidió el **recorrido 3D propio** dentro de la etapa 1 (sección 4.5, D18 a D24, tareas T18 a T21, ADR-0050): escaneos SPZ de Scaniverse como vistas de la propiedad, visor con three.js y Spark en carga diferida.
+- 2026-12-30: lote 4 (T18 a T21) hecho. Decisiones tomadas al implementar:
+  - **Códigos de error:** `TOUR_SCENE_FILE_INVALID` (400) para lo que no es SPZ, `TOUR_SCENE_UPLOAD_MISSING` (409), `TOUR_SCENES_LIMIT` (409), `TOUR_SCENE_TOO_LARGE` (413), `TOUR_SCENE_CONFLICT` (409) y `TOUR_ORDER_INVALID` (400).
+  - **La cabecera** la lee `@agentsales/media/splat` (solo `node:zlib`, sin sharp): la API pide el objeto en streaming, lee 64 KB y descomprime hasta 64 bytes (una bomba gzip no ocupa memoria). La CLI usa lo mismo antes de subir; el panel, `DecompressionStream` del navegador.
+  - **Quitar** borra la fila y después el archivo; si R2 falla, la vista igual queda quitada y el archivo cae con la purga del prefijo del corredor. Una vista que quedó pendiente (subida a medias) se ve como «Sin terminar» en el panel y la CLI: se completa subiendo el mismo archivo o se quita. No hay limpieza automática de pendientes (cada una pesa como mucho 60 MB y la ve el operador).
+  - **La CSP** suma `'wasm-unsafe-eval'` y `worker-src 'self' blob:` en todo el panel (no solo en `/p/:slug`), para que «Ver y elegir el inicio» funcione también en el detalle de la propiedad.
+  - **Sin WebGL** se revisa antes de pedir el trozo del visor (`TourDialog`): no se baja nada.
+  - **Pendiente de mirar a ojo (el operador):** el visor con los escaneos reales de Huelquén en el teléfono y en escritorio (en este equipo no hay navegador para capturas); y agregar `GET` al CORS del bucket de producción.
+- 2026-12-30: el operador respondió P1 a P7 (§7.8, D25 a D31); ADR-0049 pasa a aceptado. Lote 1 de la etapa 2 (T07 a T09: core y base). Decisiones tomadas al implementar (la opción que expone menos datos):
   - **Comentarios que no calzan no se guardan:** el ingreso compara con las palabras de la cuenta (también las apagadas, para dejar el salto `trigger_off` en el registro) y descarta lo demás sin escribir.
   - **El eco** de un mensaje propio se guarda como evento de entrada `echo` (sin su texto). Es del sistema si su `mid` es el de un mensaje enviado o si hubo un envío en esa conversación en los últimos 2 minutos (el eco puede llegar antes de anotar el id); si no, lo escribió el corredor a mano y la conversación pasa a él (D14).
   - **«Mandar una vez»:** lo que sale se anota antes de llamar a Meta (`sending`, único por evento con `reply_to_id`); si la respuesta se pierde (`IG_UNAVAILABLE`, `IG_ABORTED`, `IG_UNEXPECTED_RESPONSE` o un error que no es de Meta) queda `outcome_unknown`, y un reintento del job que encuentra `sending` lo pasa a `outcome_unknown` sin volver a mandar. Estado nuevo `sending` (no estaba en §7.4.3).

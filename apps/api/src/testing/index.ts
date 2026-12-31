@@ -20,6 +20,7 @@ import {
   type MercadoLibreAuth,
   type SessionClient,
   type TikTokAuth,
+  TOUR_SCENE,
   type XAuth,
   type YouTubeAuth,
 } from "@agentsales/core";
@@ -55,10 +56,12 @@ import {
   createInMemoryPostRepository,
   createInMemoryPostUploadRepository,
   createInMemoryPublicationRepository,
+  createInMemoryTourSceneRepository,
   createInMemoryUserRepositories,
   type InMemoryMediaStorage,
   type InMemoryUserRepositories,
 } from "@agentsales/core/testing";
+import { gunzipHead } from "@agentsales/media/splat";
 import { type AppDeps, createApp } from "../app.js";
 import type { AuthDeps } from "../auth.js";
 import { createRequestContext } from "../request-context-node.js";
@@ -533,6 +536,10 @@ export function testDeps(overrides: Partial<AppDeps> = {}): AppDeps {
     listingPages: createInMemoryListingPageRepository({
       listings: { get: async (id) => (await listingsRef?.get(id)) ?? null },
     }),
+    // F13 §4.5: el recorrido 3D, con el gunzip real sobre el almacenamiento de la app.
+    tourScenes: createInMemoryTourSceneRepository({ newId: randomUUID }),
+    readTourSceneHead: async (path) =>
+      gunzipHead((await deps.storage.get(path)).subarray(0, TOUR_SCENE.headReadBytes)),
     brokers,
     media: createInMemoryMediaRepository(),
     fieldDefinitions: createInMemoryFieldDefinitionRepository(),

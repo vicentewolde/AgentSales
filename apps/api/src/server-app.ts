@@ -99,7 +99,9 @@ export const STOCK_PREVIEW_ORIGINS = ["https://pixabay.com", "https://cdn.pixaba
 
 /**
  * La CSP del panel (spec F8 §4.3): todo del mismo origen, salvo los medios y las subidas a R2 (y,
- * desde F9.5-T25, las miniaturas de la biblioteca).
+ * desde F9.5-T25, las miniaturas de la biblioteca). Desde F13 §4.5 (ADR-0050), el visor del
+ * recorrido 3D (Spark) compila su WebAssembly (`'wasm-unsafe-eval'`, no `'unsafe-eval'`), corre un
+ * *worker* nacido de un `blob:` y baja el escaneo de R2 con `fetch` (`connect-src`).
  */
 export function contentSecurityPolicy(storageOrigin: string) {
   return {
@@ -108,7 +110,8 @@ export function contentSecurityPolicy(storageOrigin: string) {
     formAction: ["'self'"],
     frameAncestors: ["'none'"],
     objectSrc: ["'none'"],
-    scriptSrc: ["'self'"],
+    scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+    workerSrc: ["'self'", "blob:"],
     styleSrc: ["'self'"],
     fontSrc: ["'self'", "data:"],
     imgSrc: ["'self'", "data:", "blob:", storageOrigin, ...STOCK_PREVIEW_ORIGINS],

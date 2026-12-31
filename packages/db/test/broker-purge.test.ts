@@ -24,6 +24,7 @@ import {
   leads,
   leadWebhookKeys,
   listings,
+  listingTourScenes,
   loginChallenges,
   media,
   planRuns,
@@ -237,6 +238,15 @@ async function seedBroker(
   await db
     .insert(registryRecords)
     .values({ listingId: l, brokerId: b, payload: {}, contentHash: "a".repeat(64) });
+  // F13 §4.5: una vista del recorrido 3D propio de la propiedad.
+  await db.insert(listingTourScenes).values({
+    listingId: l,
+    brokerId: b,
+    name: "Exterior",
+    storagePath: `brokers/${b}/listings/${l}/tour/escena.spz`,
+    bytes: 10,
+    checksum: "escena",
+  });
   const [original] = await db
     .insert(media)
     .values({
@@ -504,6 +514,7 @@ describe("BrokerPurgeRepository (PGlite)", () => {
       "post_uploads",
       "post_image_runs",
       "registry_records",
+      "listing_tour_scenes",
       "lead_events",
       "lead_webhook_keys",
       "leads",
@@ -547,6 +558,7 @@ describe("BrokerPurgeRepository (PGlite)", () => {
         `brokers/${target.broker.id}/listings/${target.listingId}/original/aereo.mp4`,
         `brokers/${target.broker.id}/listings/${target.listingId}/processed/ig_4x5/a-v1.jpg`,
         `brokers/${target.broker.id}/listings/${target.listingId}/rendered/cover/x.jpg`,
+        `brokers/${target.broker.id}/listings/${target.listingId}/tour/escena.spz`,
         `posts/${target.postId}/original/b.jpg`,
       ].sort(),
     );
@@ -571,6 +583,7 @@ describe("BrokerPurgeRepository (PGlite)", () => {
       ig_conversations: 1,
       ig_keyword_triggers: 1,
       registry_records: 1,
+      listing_tour_scenes: 1,
       lead_events: 1,
       lead_webhook_keys: 1,
       leads: 1,

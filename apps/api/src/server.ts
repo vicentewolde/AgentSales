@@ -64,6 +64,7 @@ import {
   createPostUploadRepository,
   createPublicationRepository,
   createSessionRepository,
+  createTourSceneRepository,
   createUserRepository,
   createWorkerHeartbeatRepository,
   readServerVersion,
@@ -77,6 +78,7 @@ import {
 // La subruta: sharp solo para el logo, sin ffmpeg ni el navegador del resto del paquete.
 import { renderStyledCard } from "@agentsales/media/cards";
 import { createLogoNormalizer } from "@agentsales/media/logo";
+import { createTourSceneHeadReader } from "@agentsales/media/splat";
 import {
   createInstagramAuth,
   createMercadoLibreAuth,
@@ -215,6 +217,8 @@ const rateLimit = {
 };
 // F13 (ADR-0047): la página pública de cada propiedad (la API y las etiquetas Open Graph).
 const listingPages = createListingPageRepository(database.db);
+// F13 §4.5 (ADR-0050): las vistas del recorrido 3D propio.
+const tourScenes = createTourSceneRepository(database.db);
 const media = createMediaRepository(database.db);
 
 const app = createApp({
@@ -253,6 +257,8 @@ const app = createApp({
   listings: createListingRepository(database.db),
   // F13 (ADR-0047): la página pública de cada propiedad.
   listingPages,
+  tourScenes,
+  readTourSceneHead: createTourSceneHeadReader(storage),
   brokers,
   media,
   fieldDefinitions: createFieldDefinitionRepository(database.db),
@@ -493,7 +499,7 @@ const serverApp = createServerApp(app, {
   https,
   allowedHosts: access.allowedHosts,
   publicPage: {
-    meta: (slug) => publicListingMeta({ listingPages, brokers, media, storage }, slug),
+    meta: (slug) => publicListingMeta({ listingPages, brokers, media, tourScenes, storage }, slug),
     rateLimit,
   },
 });

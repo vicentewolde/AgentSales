@@ -51,6 +51,13 @@ export const ROUTE_ACCESS: Readonly<Record<string, RoutePolicy>> = {
   "PUT /listings/:id/page": "session",
   // F13-T05: el estado de la página para el panel y la CLI (lo ajeno es 404: `ownedBy` y core).
   "GET /listings/:id/page": "session",
+  // F13 §4.5 (ADR-0050): el recorrido 3D propio, sus vistas SPZ (`listings.manage` en core).
+  "GET /listings/:id/tour": "session",
+  "POST /listings/:id/tour/scenes": "session",
+  "POST /listings/:id/tour/scenes/:sceneId/complete": "session",
+  "PATCH /listings/:id/tour/scenes/:sceneId": "session",
+  "PUT /listings/:id/tour/order": "session",
+  "DELETE /listings/:id/tour/scenes/:sceneId": "session",
   "POST /listings/:id/content-runs": "session",
   "GET /listings/:id/content": "session",
   "GET /listings/:id/publications": "session",

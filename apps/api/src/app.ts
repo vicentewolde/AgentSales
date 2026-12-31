@@ -43,6 +43,8 @@ import {
   type PublishMode,
   type RawBrokerSheet,
   type Subject,
+  type TourSceneHeadReader,
+  type TourSceneRepository,
   type XAuth,
 } from "@agentsales/core";
 import { Hono, type MiddlewareHandler } from "hono";
@@ -72,6 +74,7 @@ import {
   listingInstagramRoutes,
 } from "./routes/instagram.js";
 import { brokerLeadRoutes, leadRoutes, leadWebhookRoutes } from "./routes/leads.js";
+import { listingTourRoutes } from "./routes/listing-tour.js";
 import { listingRoutes } from "./routes/listings.js";
 import { type MetaSignatureVerifier, metaRoutes } from "./routes/meta.js";
 import { musicRoutes } from "./routes/music.js";
@@ -119,6 +122,13 @@ export type AppDeps = {
   listings: ListingRepository;
   /** La página pública de cada propiedad (F13, ADR-0047). */
   listingPages: ListingPageRepository;
+  /** El recorrido 3D propio de cada propiedad: sus vistas SPZ (spec F13 §4.5, ADR-0050). */
+  tourScenes: TourSceneRepository;
+  /**
+   * Lee el comienzo de un escaneo en R2 y lo descomprime en parte, para validar su cabecera
+   * (`readTourSceneHead` con `node:zlib`, lo compone `server.ts`).
+   */
+  readTourSceneHead: TourSceneHeadReader;
   brokers: BrokerRepository;
   media: MediaRepository;
   fieldDefinitions: FieldDefinitionRepository;
@@ -499,6 +509,8 @@ export function createApp(input: AppDeps) {
     .route("/users", userRoutes(deps))
     // Encadenadas con `.route()`, así `AppType` conserva el esquema de cada ruta (ADR-0011).
     .route("/listings", listingRoutes({ ...deps, statusChange: operationDeps(publicationDeps) }))
+    // F13 §4.5 (ADR-0050): el recorrido 3D propio de la propiedad.
+    .route("/listings", listingTourRoutes(deps))
     .route("/listings", listingContentRoutes(contentDeps))
     .route("/listings", listingPublicationRoutes(publicationDeps))
     .route("/publications", publicationRoutes(publicationDeps))

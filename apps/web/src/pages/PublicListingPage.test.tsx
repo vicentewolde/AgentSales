@@ -89,7 +89,7 @@ async function setup({
         }
       : {}),
   });
-  return { ...h, listing };
+  return { ...h, listing, broker };
 }
 
 describe("página pública /p/:slug (F13-T04)", () => {
@@ -211,6 +211,43 @@ describe("página pública /p/:slug (F13-T04)", () => {
       await screen.findByRole("heading", { name: "No pudimos cargar la propiedad" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Volver a intentar" })).toBeTruthy();
+  });
+
+  it("el recorrido 3D propio: un botón que abre el visor recién al tocarlo (F13-T20)", async () => {
+    const h = await setup({ extras: false });
+    const scene = await h.deps.tourScenes.create({
+      brokerId: h.broker.id,
+      listingId: h.listing.id,
+      name: "Exterior",
+      sortOrder: 0,
+      storagePath: "tour/a.spz",
+      bytes: 10,
+      checksum: "a",
+      startCamera: null,
+      flip: false,
+    });
+    await h.deps.tourScenes.markReady(scene.id, 100);
+    await h.deps.tourScenes.create({
+      brokerId: h.broker.id,
+      listingId: h.listing.id,
+      name: "Pendiente",
+      sortOrder: 1,
+      storagePath: "tour/b.spz",
+      bytes: 10,
+      checksum: "b",
+      startCamera: null,
+      flip: false,
+    });
+    h.renderApp("/p/casa-huelquen");
+    const open = await screen.findByRole("button", { name: "Ver el recorrido 3D" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText(/Pendiente/)).toBeNull();
+    fireEvent.click(open);
+    // jsdom no tiene WebGL: el diálogo lo explica y no carga el visor.
+    const dialog = screen.getByRole("dialog", { name: /Recorrido 3D/ });
+    expect(within(dialog).getByRole("status").textContent).toMatch(/no puede mostrar/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

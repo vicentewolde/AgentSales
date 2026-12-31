@@ -321,8 +321,15 @@ describe("cabeceras de seguridad", () => {
 
   it("la CSP no permite scripts de otro origen ni en línea", () => {
     const policy = contentSecurityPolicy(STORAGE_ORIGIN);
-    expect(policy.scriptSrc).toEqual(["'self'"]);
+    // F13 §4.5 (ADR-0050): solo compilar WebAssembly (el visor 3D), nunca `'unsafe-eval'`.
+    expect(policy.scriptSrc).toEqual(["'self'", "'wasm-unsafe-eval'"]);
     expect(policy.objectSrc).toEqual(["'none'"]);
+  });
+
+  it("el visor del recorrido 3D puede crear su worker desde un blob y bajar de R2 (F13 §4.5)", () => {
+    const policy = contentSecurityPolicy(STORAGE_ORIGIN);
+    expect(policy.workerSrc).toEqual(["'self'", "blob:"]);
+    expect(policy.connectSrc).toContain(STORAGE_ORIGIN);
   });
 });
 
